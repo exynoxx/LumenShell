@@ -130,12 +130,9 @@ public class TrayBar : Gtk.Box {
     const float BOX_RADIUS = 18.0f;
 
     // icon_row's allocation isn't final on the first paint; redraw on every layout
-    // change so the resting box matches its width. Also re-centres the reveal circle.
+    // change so the resting box matches its width.
     public override void size_allocate (int width, int height, int baseline) {
         base.size_allocate (width, height, baseline);
-        Graphene.Point c;
-        if (icon_row.compute_point (reveal, { icon_row.get_width () / 2.0f, icon_row.get_height () / 2.0f }, out c))
-            reveal.origin = c;
         queue_draw ();
     }
 

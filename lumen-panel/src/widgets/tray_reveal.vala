@@ -1,6 +1,6 @@
 // Single-child circular reveal: the child is always allocated its full natural size
-// at a fixed corner, and one eased `fraction` grows a circle from `origin` (the tray
-// icon row's centre) until it covers the box. Nothing is scaled or re-laid-out, so
+// at a fixed corner, and one eased `fraction` grows a circle from that corner (bottom-
+// right, or top-right for a top panel) until it covers the box. Nothing is scaled or re-laid-out, so
 // the child never visibly resizes mid-animation.
 public class TrayReveal : Gtk.Widget {
 
@@ -19,9 +19,6 @@ public class TrayReveal : Gtk.Widget {
     // Painted here, inside the circle, so box and content reveal as one shape.
     Gdk.RGBA bg_color;
     float bg_radius;
-
-    // Circle centre in this widget's coordinates; set by the owner on allocation.
-    public Graphene.Point origin;
 
     public signal void animation_done ();
     public signal void fraction_changed (double fraction);
@@ -132,11 +129,11 @@ public class TrayReveal : Gtk.Widget {
 
         bool clip = _fraction < 1.0;
         if (clip) {
-            // Radius that just covers the farthest corner from the origin.
-            float dx = float.max (origin.x, w - origin.x), dy = float.max (origin.y, h - origin.y);
-            float r = (float) (_fraction * Math.sqrtf (dx * dx + dy * dy));
+            // Centred on the anchored corner; full radius reaches the opposite one.
+            float cy = anchor_top ? 0.0f : h;
+            float r = (float) (_fraction * Math.sqrtf (w * w + h * h));
             var circle = Graphene.Rect ();
-            circle.init (origin.x - r, origin.y - r, 2 * r, 2 * r);
+            circle.init (w - r, cy - r, 2 * r, 2 * r);
             var rr = Gsk.RoundedRect ();
             rr.init_from_rect (circle, r);
             s.push_rounded_clip (rr);
