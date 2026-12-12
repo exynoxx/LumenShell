@@ -47,8 +47,12 @@ public class AppEntry {
             }
             foreach (var a in argv) spawn += a;
 
+            // DO_NOT_REAP_CHILD: without it GLib double-forks, pkexec gets
+            // reparented to init and refuses ("dead parents").
+            Pid pid;
             Process.spawn_async(null, spawn, null,
-                                SpawnFlags.SEARCH_PATH, null, null);
+                                SpawnFlags.SEARCH_PATH | SpawnFlags.DO_NOT_REAP_CHILD, null, out pid);
+            ChildWatch.add(pid, (p, s) => Process.close_pid(p));
         } catch (Error e) {
             stderr.printf("Failed to run %s as root: %s\n", display_name, e.message);
         }
