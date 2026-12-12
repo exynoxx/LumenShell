@@ -3,6 +3,13 @@ project('lumenshell', ['c', 'vala'],
   default_options: ['buildtype=release']
 )
 
+# The C here is almost all valac output, which trips -Wunused-*, -Wdiscarded-qualifiers,
+# -Wincompatible-pointer-types etc. by the hundreds in code we don't write. The
+# hand-written C (wlhooks) is its own subproject, so it keeps its warnings.
+add_project_arguments('-w', language: 'c')
+# Gtk.StyleContext is deprecated as a class, but add_provider_for_display has no replacement.
+add_project_arguments('--enable-deprecated', language: 'vala')
+
 cc = meson.get_compiler('c')
 fs = import('fs')
 

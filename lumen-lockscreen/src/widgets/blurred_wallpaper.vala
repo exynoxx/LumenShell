@@ -13,7 +13,7 @@ public class BlurredWallpaper : GLib.Object {
         string key = path;
         Posix.Stat st;
         if (Posix.stat(path, out st) == 0)
-            key = "%s:%lld".printf(path, (int64) st.st_mtime);
+            key = "%s:%s".printf(path, ((int64) st.st_mtime).to_string());
 
         if (cached != null && cached_key == key) return cached;
 

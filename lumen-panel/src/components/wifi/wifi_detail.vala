@@ -293,9 +293,8 @@ public class WifiDetail : CcListDetail {
             else if (net.is_saved)                  saved.add (net);
             else                                    others.add (net);
         }
-        CompareDataFunc<WifiNet> by_signal = (a, b) => b.signal - a.signal;
-        saved.sort (by_signal);
-        others.sort (by_signal);
+        saved.sort ((a, b) => b.signal - a.signal);
+        others.sort ((a, b) => b.signal - a.signal);
 
         // Flatten in display order so index_of()/selection stays consistent.
         var ordered = new Gee.ArrayList<WifiNet> ();
