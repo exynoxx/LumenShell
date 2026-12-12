@@ -94,6 +94,7 @@ package adds a "LumenShell" entry to the display manager's session menu.
     -Dwith_panel_push=%{plugins} \
     -Dwith_startup_zoom=%{plugins} \
     -Dwith_night_light=%{plugins} \
+    -Dwith_depth_push=%{plugins} \
     -Dwith_lockscreen=%{?with_lockscreen:enabled}%{!?with_lockscreen:disabled} \
     -Dwith_polkit_agent=%{?with_polkit_agent:enabled}%{!?with_polkit_agent:disabled}
 %meson_build

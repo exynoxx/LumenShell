@@ -631,7 +631,8 @@ if get_option('with_desktop_peek') \
    or get_option('with_fly_peek') \
    or get_option('with_panel_push') \
    or get_option('with_startup_zoom') \
-   or get_option('with_night_light')
+   or get_option('with_night_light') \
+   or get_option('with_depth_push')
   add_languages('cpp', native: false)
 endif
 
@@ -665,6 +666,10 @@ endif
 
 if get_option('with_night_light')
   subdir('wayfire-plugins/night-light')
+endif
+
+if get_option('with_depth_push')
+  subdir('wayfire-plugins/depth-push')
 endif
 
 # --- dev environment (`meson devenv -C build`) ---
