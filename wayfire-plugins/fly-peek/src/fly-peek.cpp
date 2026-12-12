@@ -2,19 +2,23 @@
 // screen edge, inner rings first. Closing runs the same animation backwards.
 //
 // The compositor only sees the drawer as one surface, so during the animation the
-// real drawer is kept live but invisible (alpha-0 transformer, so it still gets
-// frame callbacks) and is re-rendered every frame into `drawer_buf`. The fly node
-// then draws that buffer cut into grid cells via texture source boxes. Where the
-// grid is comes from lumen-drawer itself: `lumen-peek/grid {x,y,w,h,cols,rows}`,
-// surface-local, sent whenever its grid is allocated.
+// real drawer's node stays disabled and the tiles node draws the drawer's current
+// buffer cut into grid cells via texture source boxes (zero-copy; a render into
+// `drawer_buf` only when the surface has subsurfaces or a crop/transform). Frame
+// callbacks are sent by hand so the drawer keeps drawing. Where the grid is comes
+// from lumen-drawer itself: `lumen-peek/grid {x,y,w,h,cols,rows}`, surface-local,
+// sent whenever its grid is allocated.
+//
+// Coordinates are output-local logical px everywhere except texture source boxes,
+// which are buffer px (logical x scale).
 
-#include <wayfire/view-transform.hpp>
 #include <wayfire/render-manager.hpp>
 #include <wayfire/option-wrapper.hpp>
 #include <wayfire/config/types.hpp>
 #include <wayfire/util/duration.hpp>
 #include <wayfire/signal-definitions.hpp>
 #include <wayfire/scene-operations.hpp>
+#include <wayfire/unstable/wlr-surface-node.hpp>
 #include "ipc_wrapper.hpp"
 #include "log.hpp"
 #include "peek_helpers.hpp"
@@ -32,25 +36,24 @@
 
 namespace
 {
-constexpr const char *DRAWER_TRANSFORMER_NAME = "wayfire-fly-peek-hide";
-
-// Last grid the drawer reported, surface-local. Plugin-wide: there is one drawer.
+// Last grid the drawer reported, surface-local; empty until it reports.
+// Plugin-wide: there is one drawer.
 struct grid_report_t
 {
-    bool valid = false;
     wf::geometry_t rect{};
     int cols = 1, rows = 1;
 } g_grid;
 }
 
-// Front of BOTTOM, above the (invisible) drawer: the drawer's last frame, sliced.
+// Front of BOTTOM, where the (disabled) drawer would be: the drawer's frame, sliced.
 class fly_tiles_node_t : public wf::scene::node_t
 {
   public:
-    wf::geometry_t geo;               // full output, output-relative
-    wlr_texture *tex = nullptr;       // drawer render, output-sized
-    float scale  = 1.0f;              // buffer px per logical px
-    wf::geometry_t grid{};            // output-local; empty = no grid known
+    wf::geometry_t geo;               // full output
+    wf::texture_t tex;                // drawer frame; null texture = draw nothing
+    wf::geometry_t tex_rect{};        // where `tex` sits
+    float scale  = 1.0f;              // tex buffer px per logical px
+    wf::geometry_t grid{};            // empty = no grid known
     int cols = 1, rows = 1;
     double p = 0.0;                   // 0 = all off-screen, 1 = all home
     double stagger = 0.25;            // per-ring start delay, fraction of the run
@@ -82,20 +85,19 @@ class fly_tiles_render_instance_t :
 
     void render(const wf::scene::render_instruction_t& data) override
     {
-        if (!self->tex)
+        if (!self->tex.texture)
         {
             return;
         }
 
         const auto damage = data.damage & self->geo;
-        wf::texture_t tex;
-        tex.texture = self->tex;
+        wf::texture_t tex = self->tex;
 
         // Search bar, page dots: everything outside the grid fades in late.
         const float chrome = (float) lumen::smoothstep(0.5, 1.0, self->p);
         if (chrome > 0.0f)
         {
-            data.pass->add_texture(tex, data.target, self->geo, damage ^ self->grid, chrome);
+            data.pass->add_texture(tex, data.target, self->tex_rect, damage ^ self->grid, chrome); // ^ = subtract
         }
 
         if ((self->grid.width <= 0) || (self->grid.height <= 0))
@@ -107,9 +109,8 @@ class fly_tiles_render_instance_t :
         const double cw = (double) self->grid.width / self->cols;
         const double ch = (double) self->grid.height / self->rows;
         const int kmax  = (std::min(self->cols, self->rows) - 1) / 2;
-        const double span = std::max(0.05, 1.0 - self->stagger * kmax);
         // ponytail: recomputed per frame (O(cells^2) angle scan, ~600 ops for 6x4); cache per open if grids get big.
-        const auto paths  = fly::paths(self->grid.x, self->grid.y, self->grid.width, self->grid.height,
+        const auto paths = fly::paths(self->grid.x, self->grid.y, self->grid.width, self->grid.height,
             self->cols, self->rows, W, H, self->scatter, self->seed);
 
         for (int r = 0; r < self->rows; r++)
@@ -117,15 +118,14 @@ class fly_tiles_render_instance_t :
             for (int c = 0; c < self->cols; c++)
             {
                 const wlr_fbox cell{self->grid.x + c * cw, self->grid.y + r * ch, cw, ch};
-                // Ring 0 is the border; inner rings start first.
+                // Ring 0 is the border.
                 const int k = std::min({c, self->cols - 1 - c, r, self->rows - 1 - r});
-                const double t = std::clamp((self->p - (kmax - k) * self->stagger) / span, 0.0, 1.0);
+                const double t = fly::ring_progress(self->p, k, kmax, self->stagger);
                 const double rest = std::pow(1.0 - t, 3.0); // easeOutCubic, mirrored on close
+                const auto [dx, dy] = paths[r * self->cols + c];
 
-                const double dx = paths[r * self->cols + c].x, dy = paths[r * self->cols + c].y;
-
-                const float s = self->scale;
-                tex.source_box = wlr_fbox{cell.x * s, cell.y * s, cw * s, ch * s};
+                const float s = self->scale; // logical -> buffer px
+                tex.source_box = wlr_fbox{(cell.x - self->tex_rect.x) * s, (cell.y - self->tex_rect.y) * s, cw * s, ch * s};
                 const wlr_fbox dst{cell.x + dx * rest, cell.y + dy * rest, cw, ch};
                 data.pass->add_texture(tex, data.target, dst, damage);
             }
@@ -153,17 +153,24 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
 
     wf::animation::simple_animation_t anim{duration_opt};
 
+    // IDLE     drawer node disabled; no backdrop or tiles; no frame hook.
+    // OPENING  backdrop + tiles in the scene, drawer node still disabled (the tiles
+    //          draw its frame), frame hook on, progress 0 -> 1.
+    // OPEN     drawer node enabled and focused: the real, interactive drawer. Tiles
+    //          draw nothing, frame hook off, so an idle open drawer costs nothing.
+    // CLOSING  as OPENING with progress -> 0; ends in hard_reset() -> IDLE.
+    // Toggle: IDLE -> OPENING, OPENING/OPEN -> CLOSING; ignored while CLOSING.
     enum class state_t { IDLE, OPENING, OPEN, CLOSING };
     state_t state = state_t::IDLE;
 
     wf::auxilliary_buffer_t screenshot_buf;
     std::vector<wf::auxilliary_buffer_t> levels;
-    wf::auxilliary_buffer_t drawer_buf;
+    wf::auxilliary_buffer_t drawer_buf; // fallback copy of the drawer, see capture_drawer()
     std::shared_ptr<lumen::blur_backdrop_node_t> backdrop_node;
     std::shared_ptr<fly_tiles_node_t> tiles_node;
 
     wayfire_view drawer_view;
-    std::shared_ptr<wf::scene::view_2d_transformer_t> drawer_tr;
+    bool drawer_shown = true; // a freshly mapped view's node is enabled
 
     // No grab: the revealed grid must stay clickable.
     wf::plugin_activation_data_t activation = {
@@ -185,11 +192,9 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             return;
         }
 
-        drawer_view = ev->view;
-        if (state == state_t::IDLE)
-        {
-            set_drawer_visible(false);
-        }
+        drawer_view  = ev->view;
+        drawer_shown = true;
+        show_drawer(state == state_t::OPEN);
     };
 
     wf::signal::connection_t<wf::view_unmapped_signal> on_view_unmapped =
@@ -197,28 +202,35 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
     {
         if (ev->view == drawer_view)
         {
-            drawer_tr.reset();
-            drawer_view = nullptr;
+            drawer_view  = nullptr;
+            drawer_shown = true;
+            if (tiles_node)
+            {
+                tiles_node->tex = {};
+            }
         }
     };
 
     wf::effect_hook_t on_frame = [this] ()
     {
         apply_progress((double) anim);
-
-        if (!anim.running())
+        if (anim.running())
         {
-            if (state == state_t::OPENING)
-            {
-                apply_progress(1.0);
-                // Hand over to the real, interactive drawer.
-                show_real_drawer(true);
-                state = state_t::OPEN;
-                output->render->rem_effect(&on_frame);
-            } else if (state == state_t::CLOSING)
-            {
-                hard_reset();
-            }
+            return;
+        }
+
+        if (state == state_t::OPENING)
+        {
+            // Hand over to the real, interactive drawer.
+            tiles_node->tex = {};
+            drawer_buf.free();
+            show_drawer(true);
+            lumen::focus_view(drawer_view);
+            state = state_t::OPEN;
+            output->render->rem_effect(&on_frame);
+        } else if (state == state_t::CLOSING)
+        {
+            hard_reset();
         }
     };
 
@@ -228,12 +240,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         output->add_activator(toggle_opt, &on_toggle);
         output->connect(&on_view_mapped);
         output->connect(&on_view_unmapped);
-
-        drawer_view = lumen::find_bottom_view(output, drawer_app_id_opt);
-        if (drawer_view)
-        {
-            set_drawer_visible(false);
-        }
+        show_drawer(false);
     }
 
     void fini() override
@@ -246,7 +253,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             hard_reset();
         }
         // Don't leave the drawer stuck hidden on unload.
-        set_drawer_visible(true);
+        show_drawer(true);
         drawer_view = nullptr;
     }
 
@@ -273,8 +280,10 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
 
         if (state == state_t::OPEN)
         {
-            show_real_drawer(false);
+            // Hook was removed once settled; nothing else drives frames.
+            show_drawer(false);
             output->render->add_effect(&on_frame, wf::OUTPUT_EFFECT_PRE);
+            output->render->schedule_redraw();
         }
 
         state = state_t::CLOSING;
@@ -290,13 +299,14 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             return false;
         }
 
-        if (!g_grid.valid)
+        if (g_grid.rect.width <= 0)
         {
             fly_log("start_open: no grid reported by the drawer yet; icons will only fade");
         }
 
         const auto rel = output->get_relative_geometry();
-        if (!capture_output() || !lumen::build_blur(screenshot_buf, levels, blur_levels_opt))
+        if (!lumen::capture_below_bottom(output, screenshot_buf) ||
+            !lumen::build_blur(screenshot_buf, levels, blur_levels_opt, (float) (double) dim_opt))
         {
             fly_log("start_open: capture/blur failed");
             screenshot_buf.free();
@@ -306,7 +316,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         }
 
         backdrop_node = std::make_shared<lumen::blur_backdrop_node_t>(rel,
-            screenshot_buf.get_texture(), levels[0].get_texture(), (float) (double) dim_opt);
+            screenshot_buf.get_texture(), levels[0].get_texture());
         wf::scene::add_front(output->node_for_layer(wf::scene::layer::BACKGROUND), backdrop_node);
 
         // The snapshot stands in for the windows; the panel (TOP) stays live.
@@ -317,10 +327,6 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         tiles_node->scatter = scatter_opt;
         tiles_node->seed    = (uint32_t) std::rand();
         wf::scene::add_front(output->node_for_layer(wf::scene::layer::BOTTOM), tiles_node);
-
-        set_drawer_visible(true);
-        lumen::focus_view(drawer_view);
-        show_real_drawer(false);
 
         apply_progress(0.0);
         output->render->add_effect(&on_frame, wf::OUTPUT_EFFECT_PRE);
@@ -337,105 +343,76 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         output->render->damage_whole();
     }
 
-    // The real drawer is visible only when settled open; while animating it is
-    // drawn at alpha 0 and the tiles node shows its sliced copy instead.
-    void show_real_drawer(bool show)
+    // Each animated frame: hand the tiles the drawer's current frame. Its node is
+    // disabled, so Wayfire sends it no frame callbacks; sending them here keeps a
+    // commit landing mid-animation (e.g. the page reset on ESC) from popping in.
+    void capture_drawer()
     {
         if (!drawer_view)
         {
             return;
         }
 
-        auto tnode = drawer_view->get_transformed_node();
-        if (!show && !drawer_tr)
+        auto root = drawer_view->get_surface_root_node();
+        const auto o = root->get_bounding_box();
+        wf::scene::wlr_surface_node_t *main = nullptr;
+        for (auto& ch : root->get_children())
         {
-            drawer_tr = std::make_shared<wf::scene::view_2d_transformer_t>(drawer_view);
-            drawer_tr->alpha = 0.0f;
-            tnode->add_transformer(drawer_tr, wf::TRANSFORMER_2D, DRAWER_TRANSFORMER_NAME);
-        } else if (show && drawer_tr)
-        {
-            tnode->rem_transformer(drawer_tr);
-            drawer_tr.reset();
+            if ((main = dynamic_cast<wf::scene::wlr_surface_node_t*>(ch.get())))
+            {
+                break;
+            }
         }
 
-        if (tiles_node)
+        const auto zc = main ? main->to_texture() : std::nullopt;
+        const auto mb = main ? main->get_bounding_box() : wf::geometry_t{};
+        if (zc && zc->texture && !zc->source_box && (zc->transform == WL_OUTPUT_TRANSFORM_NORMAL) &&
+            (root->get_children().size() == 1) && (mb.width > 0))
         {
-            tiles_node->tex = nullptr;
+            tiles_node->tex      = *zc;
+            tiles_node->tex_rect = {o.x, o.y, mb.width, mb.height};
+            tiles_node->scale    = (float) zc->texture->width / mb.width;
+        } else if (lumen::capture_node(output, root, output->get_relative_geometry(), drawer_buf, 0.0f))
+        {
+            // Subsurfaces, a crop or a rotated buffer: draw the whole surface tree instead.
+            tiles_node->tex          = {};
+            tiles_node->tex.texture  = drawer_buf.get_texture();
+            tiles_node->tex_rect     = output->get_relative_geometry();
+            tiles_node->scale        = output->handle ? output->handle->scale : 1.0f;
+        } else
+        {
+            tiles_node->tex = {};
         }
+
+        if (main)
+        {
+            main->send_frame_done(false);
+        }
+
+        // The drawer avoids the panel's exclusive zone: shift by its origin.
+        tiles_node->grid  = g_grid.rect;
+        tiles_node->grid.x += o.x;
+        tiles_node->grid.y += o.y;
+        tiles_node->cols  = g_grid.cols;
+        tiles_node->rows  = g_grid.rows;
     }
 
-    // Re-rendered each frame (below the alpha transformer) so a commit landing
-    // mid-animation, e.g. the page reset on ESC, shows up instead of popping in.
-    void capture_drawer()
+    // The one switch for the real drawer. set_node_enabled is a counter, so this
+    // only toggles on a change; drawer_shown tracks which way it is.
+    void show_drawer(bool show)
     {
-        if (!drawer_view || !drawer_tr)
+        if (!drawer_view)
+        {
+            drawer_view = lumen::find_bottom_view(output, drawer_app_id_opt);
+        }
+
+        if (!drawer_view || (show == drawer_shown))
         {
             return;
         }
 
-        const auto rel    = output->get_relative_geometry();
-        const float scale = output->handle ? output->handle->scale : 1.0f;
-        if (drawer_buf.allocate({rel.width, rel.height}, scale) ==
-            wf::buffer_reallocation_result_t::FAILED)
-        {
-            return;
-        }
-
-        auto surface = drawer_view->get_surface_root_node();
-        std::vector<wf::scene::render_instance_uptr> instances;
-        surface->gen_render_instances(instances, [] (const wf::region_t&) {}, output);
-
-        wf::render_target_t target{drawer_buf};
-        target.geometry     = rel;
-        target.scale        = scale;
-        target.wl_transform = WL_OUTPUT_TRANSFORM_NORMAL;
-
-        wf::render_pass_params_t params;
-        params.instances        = &instances;
-        params.target           = target;
-        params.damage           = wf::region_t{rel};
-        params.background_color = {0.0, 0.0, 0.0, 0.0};
-        params.reference_output = output;
-        params.flags            = wf::RPASS_CLEAR_BACKGROUND;
-        wf::render_pass_t::run(params);
-
-        tiles_node->tex   = drawer_buf.get_texture();
-        tiles_node->scale = scale;
-        tiles_node->grid  = {};
-        if (g_grid.valid)
-        {
-            // The drawer avoids the panel's exclusive zone: shift by its origin.
-            const auto o = surface->get_bounding_box();
-            tiles_node->grid = g_grid.rect;
-            tiles_node->grid.x += o.x;
-            tiles_node->grid.y += o.y;
-            tiles_node->cols = g_grid.cols;
-            tiles_node->rows = g_grid.rows;
-        }
-    }
-
-    void set_drawer_visible(bool visible)
-    {
-        lumen::set_view_visible(drawer_view, output, drawer_app_id_opt, visible);
-    }
-
-    // Wallpaper + windows only; the live panel isn't doubled by a frozen copy.
-    bool capture_output()
-    {
-        const wf::scene::layer skipped[] = {wf::scene::layer::BOTTOM,
-            wf::scene::layer::TOP, wf::scene::layer::OVERLAY};
-        for (auto l : skipped)
-        {
-            wf::scene::set_node_enabled(output->node_for_layer(l), false);
-        }
-
-        const bool ok = lumen::capture_output(output, screenshot_buf, 1.0f);
-        for (auto l : skipped)
-        {
-            wf::scene::set_node_enabled(output->node_for_layer(l), true);
-        }
-
-        return ok;
+        drawer_shown = show;
+        wf::scene::set_node_enabled(drawer_view->get_root_node(), show);
     }
 
     void hard_reset()
@@ -454,12 +431,10 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         drawer_buf.free();
         levels.clear();
 
-        show_real_drawer(true);
-
         if (state != state_t::IDLE)
         {
             wf::scene::set_node_enabled(output->node_for_layer(wf::scene::layer::WORKSPACE), true);
-            set_drawer_visible(false);
+            show_drawer(false);
             output->render->rem_effect(&on_frame);
             output->deactivate_plugin(&activation);
         }
@@ -474,8 +449,6 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
 
 struct wayfire_fly_peek_plugin_t : lumen::ipc_plugin_t<wayfire_fly_peek_t>
 {
-    wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> repo;
-
     wf::ipc::method_callback on_grid = [] (const wf::json_t& data) -> wf::json_t
     {
         wf::json_t res;
@@ -491,7 +464,6 @@ struct wayfire_fly_peek_plugin_t : lumen::ipc_plugin_t<wayfire_fly_peek_t>
         g_grid.rect  = {data["x"].as_int(), data["y"].as_int(), data["w"].as_int(), data["h"].as_int()};
         g_grid.cols  = std::max(1, data["cols"].as_int());
         g_grid.rows  = std::max(1, data["rows"].as_int());
-        g_grid.valid = (g_grid.rect.width > 0) && (g_grid.rect.height > 0);
         fly_log("grid %d,%d %dx%d cols=%d rows=%d", g_grid.rect.x, g_grid.rect.y,
             g_grid.rect.width, g_grid.rect.height, g_grid.cols, g_grid.rows);
         res["result"] = "ok";
@@ -504,12 +476,12 @@ struct wayfire_fly_peek_plugin_t : lumen::ipc_plugin_t<wayfire_fly_peek_t>
     void init() override
     {
         ipc_plugin_t::init();
-        repo->register_method("lumen-peek/grid", on_grid);
+        ipc_repo->register_method("lumen-peek/grid", on_grid);
     }
 
     void fini() override
     {
-        repo->unregister_method("lumen-peek/grid");
+        ipc_repo->unregister_method("lumen-peek/grid");
         ipc_plugin_t::fini();
     }
 };

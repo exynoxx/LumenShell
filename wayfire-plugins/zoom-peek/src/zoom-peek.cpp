@@ -182,7 +182,7 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
         const auto rel = output->get_relative_geometry();
         H = rel.height;
 
-        if (!capture_output() || !build_blur())
+        if (!lumen::capture_below_bottom(output, screenshot_buf) || !build_blur())
         {
             zoom_log("start_open: capture/blur failed");
             screenshot_buf.free();
@@ -192,8 +192,7 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
         }
 
         backdrop_node = std::make_shared<lumen::blur_backdrop_node_t>(rel,
-            screenshot_buf.get_texture(), levels[0].get_texture(),
-            (float) (double) dim_opt);
+            screenshot_buf.get_texture(), levels[0].get_texture());
         wf::scene::add_front(output->node_for_layer(wf::scene::layer::BACKGROUND),
             backdrop_node);
 
@@ -270,30 +269,9 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
         lumen::set_view_visible(drawer_view, output, drawer_app_id_opt, visible);
     }
 
-    // Wallpaper + windows only: BOTTOM/TOP/OVERLAY (drawer, panel, OSD) are
-    // left out so the live panel isn't doubled by a frozen, blurred copy.
-    bool capture_output()
-    {
-        const wf::scene::layer skipped[] = {wf::scene::layer::BOTTOM,
-            wf::scene::layer::TOP, wf::scene::layer::OVERLAY};
-        for (auto l : skipped)
-        {
-            wf::scene::set_node_enabled(output->node_for_layer(l), false);
-        }
-
-        const bool ok = lumen::capture_output(output, screenshot_buf, 1.0f);
-
-        for (auto l : skipped)
-        {
-            wf::scene::set_node_enabled(output->node_for_layer(l), true);
-        }
-
-        return ok;
-    }
-
     bool build_blur()
     {
-        return lumen::build_blur(screenshot_buf, levels, blur_levels_opt);
+        return lumen::build_blur(screenshot_buf, levels, blur_levels_opt, (float) (double) dim_opt);
     }
 
     void hard_reset()

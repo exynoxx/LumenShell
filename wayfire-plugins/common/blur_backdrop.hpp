@@ -2,6 +2,8 @@
 
 // Shared by zoom-peek and fly-peek: a full-output node that cross-fades a frozen
 // screenshot into a blurred, dimmed copy, and the once-per-open blur that feeds it.
+// Placed at the front of BACKGROUND, so it sits under the drawer (BOTTOM) and the
+// live panel (TOP) and stands in for the wallpaper and windows.
 
 #include <wayfire/scene.hpp>
 #include <wayfire/scene-render.hpp>
@@ -26,12 +28,11 @@ class blur_backdrop_node_t : public wf::scene::node_t
   public:
     wf::geometry_t geo;              // full output, output-relative {0,0,W,H}
     wlr_texture   *sharp   = nullptr;
-    wlr_texture   *blurred = nullptr;
+    wlr_texture   *blurred = nullptr; // already dimmed by build_blur
     float blur = 0.0f;               // 0 = sharp, 1 = fully blurred + dimmed
-    float dim  = 0.0f;               // black overlay alpha at blur == 1
 
-    blur_backdrop_node_t(wf::geometry_t g, wlr_texture *s, wlr_texture *b, float d) :
-        wf::scene::node_t(false), geo(g), sharp(s), blurred(b), dim(d)
+    blur_backdrop_node_t(wf::geometry_t g, wlr_texture *s, wlr_texture *b) :
+        wf::scene::node_t(false), geo(g), sharp(s), blurred(b)
     {}
 
     std::string stringify() const override
@@ -54,6 +55,14 @@ class blur_backdrop_render_instance_t :
   public:
     using simple_render_instance_t::simple_render_instance_t;
 
+    // Both textures are opaque, so nothing below (the wallpaper) needs drawing.
+    void schedule_instructions(std::vector<wf::scene::render_instruction_t>& instructions,
+        const wf::render_target_t& target, wf::region_t& damage) override
+    {
+        simple_render_instance_t::schedule_instructions(instructions, target, damage);
+        damage ^= self->geo; // ^ = subtract
+    }
+
     void render(const wf::scene::render_instruction_t& data) override
     {
         const auto damage = data.damage & self->geo;
@@ -73,12 +82,6 @@ class blur_backdrop_render_instance_t :
             tex.filter_mode = WLR_SCALE_FILTER_BILINEAR;
             data.pass->add_texture(tex, data.target, self->geo, damage, b);
         }
-
-        if (self->dim > 0.0f)
-        {
-            data.pass->add_rect({0.0, 0.0, 0.0, self->dim * b}, data.target,
-                self->geo, damage);
-        }
     }
 };
 
@@ -92,10 +95,11 @@ inline void blur_backdrop_node_t::gen_render_instances(
 
 // Blurred once per open, not per frame: bilinear blits halve `src` `n` times,
 // then double it back up to half size. Each upsample smooths the previous one,
-// giving a soft pyramid blur with no shaders. On success levels[0] is the blur.
+// giving a soft pyramid blur with no shaders. On success levels[0] is the blur,
+// darkened by `dim` (black overlay alpha), so the cross-fade dims for free.
 // ponytail: pyramid blur, swap for a dual-Kawase GLES pass if it looks blocky.
 inline bool build_blur(wf::auxilliary_buffer_t& src,
-    std::vector<wf::auxilliary_buffer_t>& levels, int n)
+    std::vector<wf::auxilliary_buffer_t>& levels, int n, float dim)
 {
     levels.clear();
     levels.resize(n);
@@ -126,6 +130,24 @@ inline bool build_blur(wf::auxilliary_buffer_t& src,
     }
 
     levels.resize(1);
+    if (dim > 0.0f)
+    {
+        const auto sz = levels[0].get_size();
+        const wf::geometry_t box{0, 0, sz.width, sz.height};
+        wf::render_target_t target{levels[0]};
+        target.geometry = box;
+
+        std::vector<wf::scene::render_instance_uptr> none;
+        wf::render_pass_params_t params;
+        params.instances = &none;
+        params.target    = target;
+        params.damage    = wf::region_t{box};
+        wf::render_pass_t pass{params};
+        pass.run_partial();
+        pass.add_rect({0.0, 0.0, 0.0, dim}, target, box, params.damage);
+        pass.submit();
+    }
+
     return levels[0].get_texture() != nullptr;
 }
 }

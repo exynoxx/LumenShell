@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <random>
 #include <vector>
 
 namespace fly
@@ -16,12 +17,15 @@ struct vec
     double x, y;
 };
 
-// Stable [0,1) per (seed, i): a cheap integer hash, no RNG state to carry.
-inline double hash01(uint32_t seed, uint32_t i)
+// Eased-in fraction [0,1] of ring k's flight at overall progress p (0..1).
+// Ring 0 is the grid border, kmax the innermost ring. Inner rings start first:
+// ring k waits (kmax - k) * stagger, then flies for `span`, sized so the border
+// ring lands exactly at p = 1. The 0.05 floor keeps span > 0, but past
+// kmax * stagger > 0.95 the outer rings no longer finish by p = 1.
+inline double ring_progress(double p, int k, int kmax, double stagger)
 {
-    uint32_t x = seed ^ (i * 0x9E3779B9u);
-    x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16;
-    return (x >> 8) / 16777216.0;
+    const double span = std::max(0.05, 1.0 - stagger * kmax);
+    return std::clamp((p - (kmax - k) * stagger) / span, 0.0, 1.0);
 }
 
 // Full-travel offset for each cell (row-major): moving the cell by it puts the
@@ -53,7 +57,7 @@ inline std::vector<vec> paths(double gx, double gy, double gw, double gh, int co
         for (int j = 0; j < n; j++)
         {
             const double d = std::fabs(std::remainder(ang[i] - ang[j], 2 * M_PI));
-            if ((j != i) && (d > 1e-9))
+            if (d > 1e-9)
             {
                 gap = std::min(gap, d);
             }
@@ -61,8 +65,9 @@ inline std::vector<vec> paths(double gx, double gy, double gw, double gh, int co
 
         // Keyed by the ray, not the cell: cells on one ray must wobble together or
         // their paths fan out across each other.
-        const uint32_t ray = (uint32_t) std::llround((ang[i] + M_PI) * 1e5);
-        const double a  = ang[i] + std::clamp(scatter, 0.0, 1.0) * 0.9 * (hash01(seed, ray) - 0.5) * gap;
+        std::minstd_rand rng(seed ^ (uint32_t) std::llround((ang[i] + M_PI) * 1e5));
+        const double h  = (rng() - 1) / (double) rng.max(); // [0,1)
+        const double a  = ang[i] + std::clamp(scatter, 0.0, 1.0) * 0.9 * (h - 0.5) * gap;
         const double dx = std::cos(a), dy = std::sin(a);
         const double x0 = gx + (i % cols) * cw, y0 = gy + (i / cols) * ch;
 
