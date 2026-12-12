@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<wayfire>
+  <plugin name="wayfire-fly-peek">
+    <_short>Fly Peek</_short>
+    <_long>The frozen desktop fades into a blur while the lumen-drawer icons fly in from the nearest screen edge, inner rings first. Closing plays it backwards. The panel stays live on top.</_long>
+    <category>Desktop</category>
+    <option name="toggle" type="activator">
+      <_short>Toggle</_short>
+      <default>&lt;super&gt; KEY_S</default>
+    </option>
+    <option name="duration" type="animation">
+      <_short>Animation duration</_short>
+      <_long>Keep the easing linear: each icon already eases out on its own, and closing replays the run backwards.</_long>
+      <default>550ms linear</default>
+    </option>
+    <option name="stagger" type="double">
+      <_short>Ring stagger</_short>
+      <_long>Start delay between grid rings, as a fraction of the animation. Inner rings move first.</_long>
+      <default>0.25</default>
+      <min>0.0</min>
+      <max>0.45</max>
+      <precision>0.05</precision>
+    </option>
+    <option name="blur_levels" type="int">
+      <_short>Blur strength</_short>
+      <_long>Number of halving steps in the background blur; each one roughly doubles the blur radius.</_long>
+      <default>5</default>
+      <min>1</min>
+      <max>8</max>
+    </option>
+    <option name="dim" type="double">
+      <_short>Background dim</_short>
+      <_long>Opacity of the black layer over the blurred background, so grid labels stay legible.</_long>
+      <default>0.25</default>
+      <min>0.0</min>
+      <max>1.0</max>
+      <precision>0.05</precision>
+    </option>
+    <option name="drawer_app_id" type="string">
+      <_short>Desktop grid app-id</_short>
+      <_long>App-id (layer-shell namespace) of the desktop grid surface. It is kept hidden while the reveal is closed.</_long>
+      <default>lumen-drawer</default>
+    </option>
+  </plugin>
+</wayfire>
