@@ -40,7 +40,11 @@ public class TrayReveal : Gtk.Widget {
         set {
             if (_child != null) _child.unparent ();
             _child = value;
-            if (_child != null) _child.set_parent (this);
+            if (_child != null) {
+                _child.set_parent (this);
+                // Built ahead of the first open: stay unmapped until revealed.
+                _child.set_child_visible (_target || tick_id != 0);
+            }
             queue_resize ();
         }
     }
@@ -70,7 +74,7 @@ public class TrayReveal : Gtk.Widget {
             tick_id = 0;
             // Unmap when collapsed, so hidden CC widgets stop polling and drawing.
             if (anim_to == 0.0 && _child != null) _child.set_child_visible (false);
-            // tick_id is 0 now, so on collapse surface_full flips false: shrink once.
+            // tick_id is 0 now, so on collapse measure() drops to zero: shrink once.
             queue_resize ();
             animation_done ();
             return GLib.Source.REMOVE;
@@ -96,19 +100,19 @@ public class TrayReveal : Gtk.Widget {
         natural = 0;
         minimum_baseline = -1;
         natural_baseline = -1;
-        if (_child == null || !_child.visible) return;
+        // Collapsed: zero, without measuring the hidden CC on every panel relayout.
+        if (_child == null || !_child.visible || !(_target || tick_id != 0)) return;
 
         int cmin, cnat, ib, nb;
         _child.measure (orientation, -1, out cmin, out cnat, out ib, out nb);
         // Full extent for the whole open cycle, so the surface resizes only twice.
         // Must be the MINIMUM: GTK only grows a layer-shell surface to the content's minimum.
-        bool surface_full = _target || tick_id != 0;
-        minimum = surface_full ? cnat : 0;
+        minimum = cnat;
         natural = minimum;
     }
 
     public override void size_allocate (int width, int height, int baseline) {
-        if (_child == null) return;
+        if (_child == null || !_child.get_child_visible ()) return;
 
         int cw_min, cw_nat, ch_min, ch_nat, ib, nb;
         _child.measure (Gtk.Orientation.HORIZONTAL, -1, out cw_min, out cw_nat, out ib, out nb);

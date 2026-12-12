@@ -75,6 +75,9 @@ public class TrayBar : Gtk.Box {
         // leave the desktop sunk.
         PeekIpc.depth_stop ();
 #endif
+        // Build the CC once the applets are added (after this constructor), so the first
+        // open doesn't construct and style it on the animation's first frame.
+        GLib.Idle.add (() => { ensure_cc (); return GLib.Source.REMOVE; });
         reveal.animation_done.connect (() => {
             // While expanded the invisible row sits over the CC; its clicks must fall through.
             icon_row.can_target = !reveal.revealed;
