@@ -34,6 +34,13 @@ option(
 )
 
 option(
+  'with_fly_peek',
+  type: 'boolean',
+  value: true,
+  description: 'Build the wayfire-fly-peek Wayfire plugin (the desktop blurs while the grid icons fly in from the nearest screen edge, inner rings first; needs Wayfire 0.10 dev headers).',
+)
+
+option(
   'with_panel_push',
   type: 'boolean',
   value: true,

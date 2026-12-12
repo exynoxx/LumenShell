@@ -60,34 +60,31 @@ inline void focus_view(wayfire_view view)
     }
 }
 
-// Renders the global scene as seen on `output` into `buf` (layout geometry,
-// output scale, NORMAL transform). Disable layers around the call to leave them
-// out. On failure `buf` is freed and false returned.
-inline bool capture_output(wf::output_t *output, wf::auxilliary_buffer_t& buf,
-    float clear_alpha)
+// Renders `node` into `buf`, sized to `geo` (in the node's parent coordinates)
+// at the output scale, NORMAL transform. On failure `buf` is freed and false returned.
+inline bool capture_node(wf::output_t *output, wf::scene::node_ptr node, wf::geometry_t geo,
+    wf::auxilliary_buffer_t& buf, float clear_alpha)
 {
-    const auto layout = output->get_layout_geometry();
     const float scale = output->handle ? output->handle->scale : 1.0f;
-    if ((layout.width <= 0) || (layout.height <= 0))
+    if ((geo.width <= 0) || (geo.height <= 0) ||
+        (buf.allocate({geo.width, geo.height}, scale) == wf::buffer_reallocation_result_t::FAILED))
     {
+        buf.free();
         return false;
     }
 
-    buf.allocate({layout.width, layout.height}, scale);
-
     std::vector<wf::scene::render_instance_uptr> instances;
-    wf::get_core().scene()->gen_render_instances(instances,
-        [] (const wf::region_t&) {}, output);
+    node->gen_render_instances(instances, [] (const wf::region_t&) {}, output);
 
     wf::render_target_t target{buf};
-    target.geometry     = layout;
+    target.geometry     = geo;
     target.scale        = scale;
     target.wl_transform = WL_OUTPUT_TRANSFORM_NORMAL;
 
     wf::render_pass_params_t params;
     params.instances        = &instances;
     params.target           = target;
-    params.damage           = wf::region_t{layout};
+    params.damage           = wf::region_t{geo};
     params.background_color = {0.0, 0.0, 0.0, clear_alpha};
     params.reference_output = output;
     params.flags            = wf::RPASS_CLEAR_BACKGROUND;
@@ -100,5 +97,31 @@ inline bool capture_output(wf::output_t *output, wf::auxilliary_buffer_t& buf,
     }
 
     return true;
+}
+
+// The global scene as seen on `output` (layout geometry). Disable layers around
+// the call to leave them out.
+inline bool capture_output(wf::output_t *output, wf::auxilliary_buffer_t& buf, float clear_alpha)
+{
+    return capture_node(output, wf::get_core().scene(), output->get_layout_geometry(), buf, clear_alpha);
+}
+
+// Wallpaper + windows only, opaque: BOTTOM/TOP/OVERLAY (drawer, panel, OSD) are
+// left out so the live panel isn't doubled by a frozen, blurred copy.
+inline bool capture_below_bottom(wf::output_t *output, wf::auxilliary_buffer_t& buf)
+{
+    const wf::scene::layer skipped[] = {wf::scene::layer::BOTTOM, wf::scene::layer::TOP, wf::scene::layer::OVERLAY};
+    for (auto l : skipped)
+    {
+        wf::scene::set_node_enabled(output->node_for_layer(l), false);
+    }
+
+    const bool ok = capture_output(output, buf, 1.0f);
+    for (auto l : skipped)
+    {
+        wf::scene::set_node_enabled(output->node_for_layer(l), true);
+    }
+
+    return ok;
 }
 }

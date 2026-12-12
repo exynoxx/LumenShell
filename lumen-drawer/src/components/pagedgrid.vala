@@ -6,6 +6,7 @@ public class PagedGrid : Gtk.Box {
 
     private Adw.Carousel carousel;
     private int active_page = 0;
+    private string last_grid = "";
 
     public PagedGrid(AppEntry[] apps) {
         Object(orientation: Gtk.Orientation.VERTICAL, spacing: 0);
@@ -27,6 +28,24 @@ public class PagedGrid : Gtk.Box {
         for (int p = 0; p < page_count; p++) carousel.append(build_page(apps, p));
 
         append(carousel);
+    }
+
+    // Tell fly-peek where the cells are (surface-local) so it can slice them.
+    // From snapshot, not size_allocate: Gtk.Box allocates through its layout
+    // manager, so a size_allocate override never runs. Sent only on change, and
+    // from an idle because blocking IPC has no place inside a frame.
+    public override void snapshot(Gtk.Snapshot s) {
+        base.snapshot(s);
+        var root = get_root() as Gtk.Widget;
+        Graphene.Rect b = Graphene.Rect();
+        if (root == null || !compute_bounds(root, out b)) return;
+        int mx = LumenDrawer.DrawerConfig.margin_x, my = LumenDrawer.DrawerConfig.margin_y;
+        var data = "{\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"cols\":%d,\"rows\":%d}".printf(
+            (int) b.origin.x + mx, (int) b.origin.y + my, (int) b.size.width - 2 * mx, (int) b.size.height - 2 * my,
+            LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows);
+        if (data == last_grid) return;
+        last_grid = data;
+        Idle.add(() => { LumenCommon.WayfireIpc.send_method("lumen-peek/grid", data); return Source.REMOVE; });
     }
 
     private void on_carousel_page_changed(uint index) {

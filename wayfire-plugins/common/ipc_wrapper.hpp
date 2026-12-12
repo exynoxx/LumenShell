@@ -21,7 +21,10 @@ namespace lumen
 template<class Instance>
 class ipc_plugin_t : public wf::per_output_plugin_t<Instance>
 {
+  protected:
     wf::shared_data::ref_ptr_t<wf::ipc::method_repository_t> ipc_repo;
+
+  private:
     std::string prefix;
 
     Instance *instance_for_active_output()
