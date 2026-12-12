@@ -22,8 +22,8 @@
       <precision>0.05</precision>
     </option>
     <option name="scatter" type="double">
-      <_short>Edge scatter</_short>
-      <_long>How far along its edge each icon's start point is randomised. 0 slides icons straight in level with their cell; 1 lets them start anywhere on the edge.</_long>
+      <_short>Path scatter</_short>
+      <_long>Icons fly in along rays from the grid centre. This randomises each ray's angle, never so far that two icons' paths cross. 0 = an even fan.</_long>
       <default>0.7</default>
       <min>0.0</min>
       <max>1.0</max>

@@ -25,3 +25,6 @@ install_data(
   'metadata/wayfire-fly-peek.xml',
   install_dir: metadatadir,
 )
+
+test('fly-paths', executable('test-fly-paths', '../../tests/fly_paths.cpp',
+  cpp_args: ['-std=c++17'], build_by_default: false))

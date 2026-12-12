@@ -19,6 +19,7 @@
 #include "log.hpp"
 #include "peek_helpers.hpp"
 #include "blur_backdrop.hpp"
+#include "fly_paths.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -43,14 +44,6 @@ struct grid_report_t
 }
 
 // Front of BOTTOM, above the (invisible) drawer: the drawer's last frame, sliced.
-// Stable [0,1) per (seed, cell): a cheap integer hash, no RNG state to carry.
-inline double hash01(uint32_t seed, uint32_t i)
-{
-    uint32_t x = seed ^ (i * 0x9E3779B9u);
-    x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16;
-    return (x >> 8) / 16777216.0;
-}
-
 class fly_tiles_node_t : public wf::scene::node_t
 {
   public:
@@ -61,7 +54,7 @@ class fly_tiles_node_t : public wf::scene::node_t
     int cols = 1, rows = 1;
     double p = 0.0;                   // 0 = all off-screen, 1 = all home
     double stagger = 0.25;            // per-ring start delay, fraction of the run
-    double scatter = 0.7;             // 0 = start level with the cell, 1 = anywhere on the edge
+    double scatter = 0.7;             // 0 = straight out from the grid centre, 1 = max wobble
     uint32_t seed  = 0;               // per open, so close retraces the same paths
 
     explicit fly_tiles_node_t(wf::geometry_t g) : wf::scene::node_t(false), geo(g)
@@ -115,6 +108,9 @@ class fly_tiles_render_instance_t :
         const double ch = (double) self->grid.height / self->rows;
         const int kmax  = (std::min(self->cols, self->rows) - 1) / 2;
         const double span = std::max(0.05, 1.0 - self->stagger * kmax);
+        // ponytail: recomputed per frame (O(cells^2) angle scan, ~600 ops for 6x4); cache per open if grids get big.
+        const auto paths  = fly::paths(self->grid.x, self->grid.y, self->grid.width, self->grid.height,
+            self->cols, self->rows, W, H, self->scatter, self->seed);
 
         for (int r = 0; r < self->rows; r++)
         {
@@ -126,34 +122,7 @@ class fly_tiles_render_instance_t :
                 const double t = std::clamp((self->p - (kmax - k) * self->stagger) / span, 0.0, 1.0);
                 const double rest = std::pow(1.0 - t, 3.0); // easeOutCubic, mirrored on close
 
-                // Nearest screen edge to the cell centre; ties go to left/right.
-                const double cx = cell.x + cw / 2, cy = cell.y + ch / 2;
-                const double m  = std::min({cx, W - cx, cy, H - cy});
-                double dx = 0, dy = 0;
-                if (m == cx)
-                {
-                    dx = -(cell.x + cw);
-                } else if (m == W - cx)
-                {
-                    dx = W - cell.x;
-                } else if (m == cy)
-                {
-                    dy = -(cell.y + ch);
-                } else
-                {
-                    dy = H - cell.y;
-                }
-
-                // Start somewhere random along that edge, so icons converge on
-                // their cells at angles instead of marching in rows/columns.
-                const double u = hash01(self->seed, r * self->cols + c);
-                if (dx != 0)
-                {
-                    dy = (u * (H - ch) - cell.y) * self->scatter;
-                } else
-                {
-                    dx = (u * (W - cw) - cell.x) * self->scatter;
-                }
+                const double dx = paths[r * self->cols + c].x, dy = paths[r * self->cols + c].y;
 
                 const float s = self->scale;
                 tex.source_box = wlr_fbox{cell.x * s, cell.y * s, cw * s, ch * s};
