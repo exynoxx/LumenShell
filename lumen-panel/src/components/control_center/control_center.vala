@@ -50,6 +50,18 @@ public class ControlCenter : Gtk.Box {
     }
 
     void build_home () {
+        // Header: clock left, power actions right.
+        var header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
+        header.add_css_class ("cc-header");
+        header.append (new Clock (logind));
+        var power = mods.lookup ("exit");
+        if (power != null) {
+            var tile = power.home_tile ();
+            tile.hexpand = true;
+            header.append (tile);
+        }
+        home.append (header);
+
         var wifi = mods.lookup ("wifi");
         var bt   = mods.lookup ("bluetooth");
         if (wifi != null && bt != null) {
@@ -70,15 +82,6 @@ public class ControlCenter : Gtk.Box {
 
         var battery = mods.lookup ("battery");
         if (battery != null) home.append (wrap_card (battery.home_tile ()));
-
-        var power = mods.lookup ("exit");
-        if (power != null) {
-            // Dock to the bottom: home is stretched to the tallest page (vhomogeneous).
-            var power_tile = power.home_tile ();
-            power_tile.vexpand = true;
-            power_tile.valign  = Gtk.Align.END;
-            home.append (power_tile);
-        }
     }
 
     // Inline, not a module: brightness has no tray icon.
