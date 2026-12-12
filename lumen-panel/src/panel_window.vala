@@ -5,7 +5,7 @@ public class PanelWindow : Gtk.ApplicationWindow {
     public enum Mode { NORMAL, HIDDEN, PUSH }
 
     TrayBar? tray;                  // null when this panel shows no tray
-    Gtk.Box  root;
+    new Gtk.Box root;
 
     Mode mode = Mode.NORMAL;
     // HIDDEN and PUSH share the slide/sliver auto-reveal machinery.

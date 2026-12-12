@@ -70,7 +70,7 @@ public class PowerProfileClient : GLib.Object {
         return PowerProfile.UNKNOWN;
     }
 
-    public void set(PowerBackend backend, PowerProfile profile) {
+    public new void set(PowerBackend backend, PowerProfile profile) {
         if (backend == PowerBackend.PPD) {
             string name = profile_to_ppd_name(profile);
             var p = ensure_ppd();

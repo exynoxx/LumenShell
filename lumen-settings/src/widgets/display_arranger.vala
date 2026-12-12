@@ -64,7 +64,7 @@ namespace LumenSettings {
             else { min = nat = CANVAS_H; }
         }
 
-        void compute_transform() {
+        new void compute_transform() {
             int w = get_width(), h = get_height();
             int maxx = 0, maxy = 0;
             min_x = int.MAX; min_y = int.MAX;

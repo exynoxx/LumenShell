@@ -193,11 +193,11 @@ public class BtctlClient : GLib.Object {
         }
     }
 
-    public void connect(string mac) {
+    public new void connect(string mac) {
         LumenCommon.Proc.spawn_detached(new string[] { "bluetoothctl", "connect", mac });
     }
 
-    public void disconnect(string mac) {
+    public new void disconnect(string mac) {
         LumenCommon.Proc.spawn_detached(new string[] { "bluetoothctl", "disconnect", mac });
     }
 

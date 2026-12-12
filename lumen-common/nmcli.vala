@@ -237,7 +237,7 @@ public class NmcliClient : GLib.Object {
     }
 
     // Blocking for seconds while NetworkManager associates — worker thread only.
-    public WifiConnectResult connect(string ssid, string password, bool from_saved) {
+    public new WifiConnectResult connect(string ssid, string password, bool from_saved) {
         if (from_saved)
             return run_connect(new string[] { "nmcli", "connection", "up", "id", ssid });
         if (password == "")
@@ -309,7 +309,7 @@ public class NmcliClient : GLib.Object {
         return saved;
     }
 
-    public void disconnect() {
+    public new void disconnect() {
         string dev = get_wifi_device();
         if (dev == "") return;
         LumenCommon.Proc.spawn_detached(new string[] { "nmcli", "device", "disconnect", dev });

@@ -125,7 +125,7 @@ namespace LumenSettings {
             return int64.try_parse(s.strip(), out v) ? v : dflt;
         }
         protected override void write_int(string key, int64 value) {
-            put(key, "%lld".printf(value));
+            put(key, value.to_string());
         }
         protected override bool read_bool(string key, bool dflt) {
             var s = get_str(key);

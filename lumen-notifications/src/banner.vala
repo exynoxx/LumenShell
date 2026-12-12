@@ -8,7 +8,7 @@ public class Banner : Gtk.Box {
     private Gtk.Label      title_lbl;
     private Gtk.Label      body_lbl;
     private Gtk.Box        actions_row;
-    private bool           has_default = false;
+    private new bool       has_default = false;
     private string[]       current_actions = {};
     // What the icon was last resolved from (themed name, or file path + mtime);
     // null forces the next set_icon() to resolve.
