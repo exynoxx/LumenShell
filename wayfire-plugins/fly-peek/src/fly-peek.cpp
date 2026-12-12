@@ -22,6 +22,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstdlib>
 #include <memory>
 #include <vector>
 
@@ -41,6 +43,14 @@ struct grid_report_t
 }
 
 // Front of BOTTOM, above the (invisible) drawer: the drawer's last frame, sliced.
+// Stable [0,1) per (seed, cell): a cheap integer hash, no RNG state to carry.
+inline double hash01(uint32_t seed, uint32_t i)
+{
+    uint32_t x = seed ^ (i * 0x9E3779B9u);
+    x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16;
+    return (x >> 8) / 16777216.0;
+}
+
 class fly_tiles_node_t : public wf::scene::node_t
 {
   public:
@@ -51,6 +61,8 @@ class fly_tiles_node_t : public wf::scene::node_t
     int cols = 1, rows = 1;
     double p = 0.0;                   // 0 = all off-screen, 1 = all home
     double stagger = 0.25;            // per-ring start delay, fraction of the run
+    double scatter = 0.7;             // 0 = start level with the cell, 1 = anywhere on the edge
+    uint32_t seed  = 0;               // per open, so close retraces the same paths
 
     explicit fly_tiles_node_t(wf::geometry_t g) : wf::scene::node_t(false), geo(g)
     {}
@@ -132,6 +144,17 @@ class fly_tiles_render_instance_t :
                     dy = H - cell.y;
                 }
 
+                // Start somewhere random along that edge, so icons converge on
+                // their cells at angles instead of marching in rows/columns.
+                const double u = hash01(self->seed, r * self->cols + c);
+                if (dx != 0)
+                {
+                    dy = (u * (H - ch) - cell.y) * self->scatter;
+                } else
+                {
+                    dx = (u * (W - cw) - cell.x) * self->scatter;
+                }
+
                 const float s = self->scale;
                 tex.source_box = wlr_fbox{cell.x * s, cell.y * s, cw * s, ch * s};
                 const wlr_fbox dst{cell.x + dx * rest, cell.y + dy * rest, cw, ch};
@@ -154,6 +177,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
     wf::option_wrapper_t<wf::activatorbinding_t> toggle_opt{"wayfire-fly-peek/toggle"};
     wf::option_wrapper_t<std::string> drawer_app_id_opt{"wayfire-fly-peek/drawer_app_id"};
     wf::option_wrapper_t<double> stagger_opt{"wayfire-fly-peek/stagger"};
+    wf::option_wrapper_t<double> scatter_opt{"wayfire-fly-peek/scatter"};
     wf::option_wrapper_t<int> blur_levels_opt{"wayfire-fly-peek/blur_levels"};
     wf::option_wrapper_t<double> dim_opt{"wayfire-fly-peek/dim"};
     wf::option_wrapper_t<wf::animation_description_t> duration_opt{"wayfire-fly-peek/duration"};
@@ -321,6 +345,8 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
 
         tiles_node = std::make_shared<fly_tiles_node_t>(rel);
         tiles_node->stagger = stagger_opt;
+        tiles_node->scatter = scatter_opt;
+        tiles_node->seed    = (uint32_t) std::rand();
         wf::scene::add_front(output->node_for_layer(wf::scene::layer::BOTTOM), tiles_node);
 
         set_drawer_visible(true);

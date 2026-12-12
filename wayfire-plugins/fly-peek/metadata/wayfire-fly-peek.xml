@@ -21,6 +21,14 @@
       <max>0.45</max>
       <precision>0.05</precision>
     </option>
+    <option name="scatter" type="double">
+      <_short>Edge scatter</_short>
+      <_long>How far along its edge each icon's start point is randomised. 0 slides icons straight in level with their cell; 1 lets them start anywhere on the edge.</_long>
+      <default>0.7</default>
+      <min>0.0</min>
+      <max>1.0</max>
+      <precision>0.05</precision>
+    </option>
     <option name="blur_levels" type="int">
       <_short>Blur strength</_short>
       <_long>Number of halving steps in the background blur; each one roughly doubles the blur radius.</_long>
