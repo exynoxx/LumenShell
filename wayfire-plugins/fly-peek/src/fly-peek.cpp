@@ -297,6 +297,11 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             return false;
         }
 
+        if (!g_grid.valid)
+        {
+            fly_log("start_open: no grid reported by the drawer yet; icons will only fade");
+        }
+
         const auto rel = output->get_relative_geometry();
         if (!capture_output() || !lumen::build_blur(screenshot_buf, levels, blur_levels_opt))
         {
@@ -492,6 +497,8 @@ struct wayfire_fly_peek_plugin_t : lumen::ipc_plugin_t<wayfire_fly_peek_t>
         g_grid.cols  = std::max(1, data["cols"].as_int());
         g_grid.rows  = std::max(1, data["rows"].as_int());
         g_grid.valid = (g_grid.rect.width > 0) && (g_grid.rect.height > 0);
+        fly_log("grid %d,%d %dx%d cols=%d rows=%d", g_grid.rect.x, g_grid.rect.y,
+            g_grid.rect.width, g_grid.rect.height, g_grid.cols, g_grid.rows);
         res["result"] = "ok";
         return res;
     };

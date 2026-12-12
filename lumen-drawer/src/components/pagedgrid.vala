@@ -31,13 +31,11 @@ public class PagedGrid : Gtk.Box {
     }
 
     // Tell fly-peek where the cells are (surface-local) so it can slice them.
-    // Deferred: blocking IPC has no place inside an allocation pass.
-    public override void size_allocate(int width, int height, int baseline) {
-        base.size_allocate(width, height, baseline);
-        Idle.add(() => { report_grid(); return Source.REMOVE; });
-    }
-
-    private void report_grid() {
+    // From snapshot, not size_allocate: Gtk.Box allocates through its layout
+    // manager, so a size_allocate override never runs. Sent only on change, and
+    // from an idle because blocking IPC has no place inside a frame.
+    public override void snapshot(Gtk.Snapshot s) {
+        base.snapshot(s);
         var root = get_root() as Gtk.Widget;
         Graphene.Rect b = Graphene.Rect();
         if (root == null || !compute_bounds(root, out b)) return;
@@ -47,7 +45,7 @@ public class PagedGrid : Gtk.Box {
             LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows);
         if (data == last_grid) return;
         last_grid = data;
-        LumenCommon.WayfireIpc.send_method("lumen-peek/grid", data);
+        Idle.add(() => { LumenCommon.WayfireIpc.send_method("lumen-peek/grid", data); return Source.REMOVE; });
     }
 
     private void on_carousel_page_changed(uint index) {
