@@ -47,8 +47,6 @@ namespace LumenSettings {
             };
             set_content(split);
 
-            rebuild_stack();
-
             sidebar.page_selected.connect(show_page);
             sidebar.select_first();
 
@@ -68,8 +66,10 @@ namespace LumenSettings {
         }
 
         void show_page(string id) {
-            stack.set_visible_child_name(id);
             var page = registry.lookup(id);
+            // Built on first selection: pages spawn processes and do sync DBus/Wayland work.
+            if (stack.get_child_by_name(id) == null) stack.add_named(page.build(), id);
+            stack.set_visible_child_name(id);
             content_page.title = page.title;
             restart_target = page.restart_target();
             restart_btn.visible = restart_target != null;
@@ -88,13 +88,6 @@ namespace LumenSettings {
                         comm, restart_target));
             } catch (GLib.SpawnError e) {
                 warning("lumen-settings: failed to restart %s: %s", restart_target, e.message);
-            }
-        }
-
-        void rebuild_stack() {
-            for (uint i = 0; i < registry.size; i++) {
-                var page = registry.get_at(i);
-                stack.add_named(page.build(), page.id);
             }
         }
     }
