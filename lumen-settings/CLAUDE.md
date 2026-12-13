@@ -19,6 +19,7 @@ Writes `~/.config/lumen-shell/` files, then restarts the page's `restart_target(
 ## Pages / rows
 
 - `pages/input_common.vala`: `SettingsRows` (abstract read/write × string/int/bool + shared row builders), backends `JsonRows`, `IniRows`, `InputSection : IniRows`. Pick a backend, don't hand-roll row plumbing.
+- Rows that apply to only some values of a `ComboRow`: `combo.show_only_for(row, { "value", ... })`, not a subtitle note. (Drawer: slide direction ← reveal style; Panel: auto-hide opacity ← mode.)
 - Users page: display language = AccountsService `SetLanguage` (GDM turns it into `LANG`); formats = `LC_*` in `Paths.formats_env_conf()` (environment.d) because GDM imports the systemd user env and never sources profile.d — Fedora's `~/.i18n` is dead. Default apps mirror GNOME Settings (one content type + globs over the app's `get_supported_types()`). **No password row:** `SetPassword` needs auth_admin + a pre-crypted hash that bypasses PAM quality checks and the keyring; the only alternative is scraping passwd via a pty.
 - Display page writes `display-profiles.json` (on "Keep") and per-connector `wayfire.ini [output:NAME]`; output client is wlr-output-management via wlhooks on GTK's wl_display.
 - Panel page splits one RGB into "normal"/"auto-hide" opacity sliders → `panel.background` / `panel.autohide-background`.

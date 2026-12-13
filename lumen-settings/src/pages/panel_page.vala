@@ -151,6 +151,7 @@ namespace LumenSettings {
                 theme.save();
             });
             behavior_group.add(autohide_opacity_row);
+            mode_row.show_only_for(autohide_opacity_row, { "hidden", "push" });
 
             string[] hover_labels = { "Flat", "Chip", "Lift" };
             string[] hover_values = { "flat", "chip", "lift" };

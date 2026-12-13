@@ -55,9 +55,10 @@ namespace LumenSettings {
 
             string[] dir_labels = { "Down from top", "Up from bottom" };
             string[] dir_values = { "top", "bottom" };
-            reveal.add(slide_rows.combo_row("direction", "Slide direction",
-                dir_labels, dir_values, "top",
-                "edge the drawer slides in from (slide-down reveal only)"));
+            var dir_row = slide_rows.combo_row("direction", "Slide direction",
+                dir_labels, dir_values, "top", "edge the drawer slides in from");
+            reveal.add(dir_row);
+            style_row.show_only_for(dir_row, { "slide" });
 
             page.add(reveal);
 #endif
