@@ -69,7 +69,7 @@ def install_ubuntu():
         'localsearch',
         # Runtime tools the panel/osdctl/settings shell out to.
         'pulseaudio-utils',   # pactl
-        'bluez',              # bluetoothctl
+        'bluez',              # bluetoothd (DBus)
         'network-manager',    # nmcli
         'pkexec',
         'pciutils',           # lspci (Settings > System)
