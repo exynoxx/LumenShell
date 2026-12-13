@@ -9,7 +9,7 @@ public class SniItem : Gtk.Button {
     string path;
 
     Gtk.Image image;
-    DBusProxy? proxy = null;
+    DBusProxy proxy;   // set in init() before input or signals are wired
     uint refresh_timer = 0;
     string? menu_path = null;
     string  status = "Active";
@@ -120,7 +120,6 @@ public class SniItem : Gtk.Button {
     }
 
     void call_ignore (string method, Variant args) {
-        if (proxy == null) return;
         proxy.call.begin(method, args, DBusCallFlags.NONE, -1, null, (o, res) => {
             try { ((DBusProxy) o).call.end(res); }
             catch (Error e) { /* item went away or refused; ignore */ }
@@ -128,7 +127,6 @@ public class SniItem : Gtk.Button {
     }
 
     async void refresh () {
-        if (proxy == null) return;
         Variant reply;
         try {
             reply = yield proxy.call(

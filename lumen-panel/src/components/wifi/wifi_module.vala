@@ -17,8 +17,7 @@ public class WifiModule : GLib.Object {
         row.set_on (service.enabled);
         string sub;
         if (!service.enabled)                                       sub = "Off";
-        else if (service.connected_ssid != "" && service.connected_ssid != "--")
-                                                                    sub = service.connected_ssid;
+        else if (service.connected)                                 sub = service.connected_ssid;
         else if (service.ethernet_connected)                        sub = "Ethernet";
         else                                                        sub = "On";
         row.set_subtitle (sub);

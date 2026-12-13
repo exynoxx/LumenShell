@@ -1,5 +1,7 @@
 using Gee;
 
+// Every child is an AppEntry (the launcher lives in PanelWindow), so child
+// walks cast directly.
 public class AppBar : Gtk.Box {
 
     HashMap<string, AppEntry> entries_by_app_id = new HashMap<string, AppEntry>();
@@ -63,8 +65,7 @@ public class AppBar : Gtk.Box {
     // drop its taskbar membership on this panel accordingly.
     void on_output_changed (uint id, string output) {
         if (only_output == null) return;
-        var t = ToplevelStore.instance.find(id);
-        if (t == null) return;
+        var t = ToplevelStore.instance.find(id);   // emitted only for a known toplevel
         bool present = entries_by_window.has_key(id);
         bool want = accepts(t);
         if (want && !present) on_added(t);
@@ -88,7 +89,7 @@ public class AppBar : Gtk.Box {
         // The previously-active entry must repaint to clear its indicator.
         Gtk.Widget? w = get_first_child();
         while (w != null) {
-            if (w is AppEntry) w.queue_draw();
+            w.queue_draw();
             w = w.get_next_sibling();
         }
     }
@@ -120,7 +121,7 @@ public class AppBar : Gtk.Box {
         drag_order.clear();
         Gtk.Widget? w = get_first_child();
         while (w != null) {
-            if (w is AppEntry) drag_order.add((AppEntry) w);
+            drag_order.add((AppEntry) w);
             w = w.get_next_sibling();
         }
         dragged = entry;
@@ -200,18 +201,16 @@ public class AppBar : Gtk.Box {
         bool busy = dragged != null;
         Gtk.Widget? c = get_first_child();
         while (c != null) {
-            if (c is AppEntry) {
-                var e = (AppEntry) c;
-                if (e != dragged) {
-                    double diff = e.drag_target_x - e.drag_offset_x;
-                    if (Math.fabs(diff) > 0.5) {
-                        e.drag_offset_x += diff * k;
-                        e.queue_draw();
-                        busy = true;
-                    } else if (e.drag_offset_x != e.drag_target_x) {
-                        e.drag_offset_x = e.drag_target_x;
-                        e.queue_draw();
-                    }
+            var e = (AppEntry) c;
+            if (e != dragged) {
+                double diff = e.drag_target_x - e.drag_offset_x;
+                if (Math.fabs(diff) > 0.5) {
+                    e.drag_offset_x += diff * k;
+                    e.queue_draw();
+                    busy = true;
+                } else if (e.drag_offset_x != e.drag_target_x) {
+                    e.drag_offset_x = e.drag_target_x;
+                    e.queue_draw();
                 }
             }
             c = c.get_next_sibling();
@@ -246,10 +245,8 @@ public class AppBar : Gtk.Box {
         var sb = new StringBuilder();
         Gtk.Widget? w = get_first_child();
         while (w != null) {
-            if (w is AppEntry) {
-                var e = (AppEntry) w;
-                if (e.is_pinned) { sb.append(e.app_id); sb.append("\n"); }
-            }
+            var e = (AppEntry) w;
+            if (e.is_pinned) { sb.append(e.app_id); sb.append("\n"); }
             w = w.get_next_sibling();
         }
         try {

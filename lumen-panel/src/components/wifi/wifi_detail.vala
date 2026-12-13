@@ -328,7 +328,7 @@ public class WifiDetail : CcListDetail {
     void update_view () {
         sync_header (service.enabled, service.scanning);
 
-        bool has_conn = service.connected_ssid != "" && service.connected_ssid != "--";
+        bool has_conn = service.connected;
         int  saved_n  = 0;
         int  others_n = 0;
         foreach (var net in sorted_nets) {

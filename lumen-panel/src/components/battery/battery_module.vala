@@ -77,8 +77,8 @@ public class BatteryModule : GLib.Object {
 
         if      (raw == "charging")        status_lbl.label = "Charging";
         else if (raw == "discharging")     status_lbl.label = "On battery";
-        else if (raw.contains ("full"))    status_lbl.label = "Full";
-        else                               status_lbl.label = raw.length > 0 ? raw : "Unknown";
+        else if (raw == "full")            status_lbl.label = "Full";
+        else                               status_lbl.label = "Unknown";
     }
 
     string profile_label (PowerProfile p) {

@@ -37,7 +37,7 @@ public class BatteryService : GLib.Object {
     public string icon_name () {
         if (ac_online)                return "wired";
         if (raw_status == "charging") return "charging";
-        if (raw_status == "discharging" || raw_status.contains ("full"))
+        if (raw_status == "discharging" || raw_status == "full")
             return percent >= 70 ? "high" : percent > 30 ? "mid" : "low";
         return "nobattery";
     }

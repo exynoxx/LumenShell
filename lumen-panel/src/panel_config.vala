@@ -61,7 +61,7 @@ public class PanelConfig {
     }
 
     // tray_order plus any catalog ids it lacks (so new applets appear after an
-    // upgrade), minus disabled and unknown ids.
+    // upgrade), minus disabled ids. Unknown ids fall through make_tray()'s switch.
     public static string[] tray_enabled_order () {
         var order = new Gee.ArrayList<string>();
         foreach (var id in tray_order) order.add(id);
@@ -75,18 +75,9 @@ public class PanelConfig {
 
         string[] result = {};
         foreach (var id in order) {
-            if (id in tray_disabled) continue;
-            if (!catalog_has(id)) continue;
-            result += id;
+            if (!(id in tray_disabled)) result += id;
         }
         return result;
-    }
-
-    static bool catalog_has (string id) {
-        foreach (var info in LumenTray.CATALOG) {
-            if (info.id == id) return true;
-        }
-        return false;
     }
 
     static OpenIndicator parse_indicator (string? s) {

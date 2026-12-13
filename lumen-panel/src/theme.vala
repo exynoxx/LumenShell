@@ -1,15 +1,11 @@
 public class Theme : GLib.Object {
 
-    // Set by install(); never-instantiated class, so no static initializer.
-    static LumenCommon.Palette? palette;
+    // Set by install(), which App.activate() runs before building any widget;
+    // never-instantiated class, so no static initializer.
+    static LumenCommon.Palette palette;
 
     // For code paths that draw with Gdk.RGBA, where CSS @-references don't apply.
     public static Gdk.RGBA color (string json_key, string fallback) {
-        if (palette == null) {
-            var c = Gdk.RGBA();
-            c.parse(fallback);
-            return c;
-        }
         return palette.color(json_key, fallback);
     }
 

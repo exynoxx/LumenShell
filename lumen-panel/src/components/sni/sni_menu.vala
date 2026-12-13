@@ -4,7 +4,7 @@ public class SniMenu : GLib.Object {
 
     string bus;
     string path;
-    DBusProxy? proxy = null;
+    DBusProxy proxy;   // set in open() before any row exists
     Gtk.Popover? root = null;
 
     public SniMenu (string bus, string path) {
@@ -147,19 +147,17 @@ public class SniMenu : GLib.Object {
     // The node from the initial full-tree GetLayout is kept as a fallback.
     async void open_submenu (Gtk.Widget row, int id, Variant fallback, Gtk.Popover owner) {
         Variant node = fallback;
-        if (proxy != null) {
-            try {
-                yield proxy.call("AboutToShow", new Variant("(i)", id),
-                                 DBusCallFlags.NONE, -1, null);
-            } catch (Error e) { /* optional; ignore */ }
-            try {
-                var reply = yield proxy.call(
-                    "GetLayout",
-                    new Variant("(ii^as)", id, -1, new string[] {}),
-                    DBusCallFlags.NONE, -1, null);
-                node = reply.get_child_value(1);
-            } catch (Error e) { /* stale tree is better than none */ }
-        }
+        try {
+            yield proxy.call("AboutToShow", new Variant("(i)", id),
+                             DBusCallFlags.NONE, -1, null);
+        } catch (Error e) { /* optional; ignore */ }
+        try {
+            var reply = yield proxy.call(
+                "GetLayout",
+                new Variant("(ii^as)", id, -1, new string[] {}),
+                DBusCallFlags.NONE, -1, null);
+            node = reply.get_child_value(1);
+        } catch (Error e) { /* stale tree is better than none */ }
 
         var sub = new Gtk.Popover() {
             autohide = true,
@@ -174,7 +172,6 @@ public class SniMenu : GLib.Object {
     }
 
     void send_event (int id) {
-        if (proxy == null) return;
         proxy.call.begin(
             "Event",
             new Variant("(isvu)", id, "clicked", new Variant.int32(0), (uint32) 0),

@@ -7,16 +7,28 @@ public enum PowerBackend { NONE, PPD, TLP }
 // its mode commands need root, so writes go through pkexec.
 public class PowerProfileClient : GLib.Object {
 
+    // Resolved once in detect_backend(); every PPD-only path runs only when it
+    // returned PPD, so ppd is non-null there.
     private DBusProxy? ppd = null;
-    private bool       ppd_tried = false;
 
     // PPD only: its PropertiesChanged arrived (ActiveProfile/Profiles changed).
     public signal void changed();
 
     // PPD and TLP are mutually exclusive in practice, so a live PPD wins.
+    // GDBusProxy keeps the ActiveProfile cache fresh via PropertiesChanged, so
+    // later reads of the one proxy stay live.
     public PowerBackend detect_backend() {
-        if (ensure_ppd() != null)
+        // Newer power-profiles-daemon renamed the service; try it first, then
+        // fall back to the legacy name still owned for compatibility (and the
+        // only name tuned-ppd exposes).
+        ppd = try_ppd("org.freedesktop.UPower.PowerProfiles",
+                      "/org/freedesktop/UPower/PowerProfiles")
+           ?? try_ppd("net.hadess.PowerProfiles",
+                      "/net/hadess/PowerProfiles");
+        if (ppd != null) {
+            ppd.g_properties_changed.connect(() => changed());
             return PowerBackend.PPD;
+        }
 
         if (Environment.find_program_in_path("tlp") != null
             || Environment.find_program_in_path("tlp-stat") != null)
@@ -73,8 +85,8 @@ public class PowerProfileClient : GLib.Object {
     public new void set(PowerBackend backend, PowerProfile profile) {
         if (backend == PowerBackend.PPD) {
             string name = profile_to_ppd_name(profile);
-            var p = ensure_ppd();
-            if (p == null || name == "") return;
+            var p = ppd;
+            if (name == "") return;
             // polkit allows this for the active session without a prompt; async and
             // errors swallowed (the next poll shows the real state).
             p.call.begin(
@@ -94,22 +106,6 @@ public class PowerProfileClient : GLib.Object {
         }
     }
 
-    // Cache one proxy for the lifetime of the client. GDBusProxy keeps the
-    // ActiveProfile cache fresh via PropertiesChanged, so later reads stay live.
-    private DBusProxy? ensure_ppd() {
-        if (ppd_tried) return ppd;
-        ppd_tried = true;
-        // Newer power-profiles-daemon renamed the service; try it first, then
-        // fall back to the legacy name still owned for compatibility (and the
-        // only name tuned-ppd exposes).
-        ppd = try_ppd("org.freedesktop.UPower.PowerProfiles",
-                      "/org/freedesktop/UPower/PowerProfiles")
-           ?? try_ppd("net.hadess.PowerProfiles",
-                      "/net/hadess/PowerProfiles");
-        if (ppd != null) ppd.g_properties_changed.connect(() => changed());
-        return ppd;
-    }
-
     private DBusProxy? try_ppd(string name, string path) {
         try {
             var p = new DBusProxy.for_bus_sync(
@@ -125,18 +121,13 @@ public class PowerProfileClient : GLib.Object {
     }
 
     private string ppd_active_profile() {
-        var p = ensure_ppd();
-        if (p == null) return "";
-        var ap = p.get_cached_property("ActiveProfile");
+        var ap = ppd.get_cached_property("ActiveProfile");
         return (ap != null && ap.is_of_type(VariantType.STRING)) ? ap.get_string() : "";
     }
 
     private PowerProfile[] ppd_list_profiles() {
         PowerProfile[] found = {};
-        var p = ensure_ppd();
-        if (p == null) return found;
-
-        var raw = p.get_cached_property("Profiles"); // aa{sv}
+        var raw = ppd.get_cached_property("Profiles"); // aa{sv}
         if (raw == null) return found;
 
         for (size_t i = 0; i < raw.n_children(); i++) {

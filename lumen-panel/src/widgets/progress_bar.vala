@@ -2,8 +2,9 @@ public class LumenProgressBar : Gtk.Widget {
 
     int _value = 0;
 
-    public Gdk.RGBA track_color = LumenCommon.Draw.rgba(0.10f, 0.11f, 0.16f, 1f);
-    public Gdk.RGBA fill_color  = LumenCommon.Draw.rgba(0.13f, 0.76f, 0.34f, 1f);
+    // Set by the sole owner (battery tile) before first draw.
+    public Gdk.RGBA track_color;
+    public Gdk.RGBA fill_color;
     public Gdk.RGBA text_color  = LumenCommon.Draw.rgba(1f,    1f,    1f,    0.65f);
 
     public LumenProgressBar () {

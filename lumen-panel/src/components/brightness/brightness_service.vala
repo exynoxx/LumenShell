@@ -27,9 +27,10 @@ public class BrightnessService : GLib.Object {
         if (available) read ();
     }
 
-    // Polled only while a slider is mapped (sysfs has no inotify).
+    // Polled only while a slider is mapped (sysfs has no inotify). The slider
+    // exists only when available, so neither watch() nor read() re-checks it.
     public void watch () {
-        if (!available || watchers++ > 0) return;
+        if (watchers++ > 0) return;
         read ();
         poll_timer = GLib.Timeout.add (POLL_MS, () => { read (); return Source.CONTINUE; });
     }
@@ -56,7 +57,7 @@ public class BrightnessService : GLib.Object {
     }
 
     void read () {
-        if (!available || writer.busy) return;
+        if (writer.busy) return;
         int cur = read_int (dir + "/brightness");
         int pct = (int) Math.round ((double) cur / max * 100.0);
         pct = pct.clamp (1, 100);

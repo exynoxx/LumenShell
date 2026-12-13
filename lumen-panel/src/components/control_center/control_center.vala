@@ -103,8 +103,7 @@ public class ControlCenter : Gtk.Box {
         });
         slider.unmap.connect (() => {
             brightness.unwatch ();
-            if (changed_id != 0) SignalHandler.disconnect (brightness, changed_id);
-            changed_id = 0;
+            SignalHandler.disconnect (brightness, changed_id);   // unmap always follows map
         });
         row.append (slider);
 
@@ -158,8 +157,7 @@ public class ControlCenter : Gtk.Box {
             var d = m.detail_view ();
             if (d == null) continue;
             stack.add_named (d, "detail:" + m.module_id ());
-            var cd = d as CcDetail;
-            if (cd != null) cd.back_requested.connect (show_home);
+            ((CcDetail) d).back_requested.connect (show_home);   // every detail is a CcDetail
         }
     }
 
