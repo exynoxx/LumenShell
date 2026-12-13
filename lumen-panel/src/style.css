@@ -427,26 +427,24 @@ button.cc-go label { font-size: 17px; font-weight: 700; }
     font-feature-settings: "tnum" 1;
 }
 
-/* Power actions row of round buttons. */
+/* Power actions: icon-only round buttons, top-right of the Control Center. */
 button.cc-power-btn {
-    background: alpha(@cc_button, 0.8);
+    background: none;
     color: @tray_text;
     border: none;
     box-shadow: none;
-    min-width: 54px;
-    min-height: 54px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0;
-    border-radius: 27px;
-    -gtk-icon-size: 22px;
+    border-radius: 17px;
     transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 button.cc-power-btn:hover  { background: alpha(@cc_button, 1.6); }
 button.cc-power-btn:active { background: alpha(@cc_button, 0.5); }
-.cc-power-label {
-    color: @tray_text_secondary;
-    font-size: 11px;
-    font-weight: 500;
-}
+
+/* Control Center header: clock left, power actions right. */
+.cc-header .clock { margin: 0; padding: 0 2px; }
+.cc-header .clock:hover { background: none; }
 
 /* Wi-Fi / Bluetooth power switch: red when off, green when on. */
 switch.lumen-switch {

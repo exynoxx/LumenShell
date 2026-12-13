@@ -59,14 +59,14 @@ The Vala binaries are independent processes. Cross-binary coordination is only D
 
 ## Build targets (meson.build)
 
-Always-on executables: `lumen-osd`, `lumen-panel`, `lumen-notifications`, `lumen-drawer`, `lumen-osdctl`, `lumen-session`, `lumen-settings` (via `subdir`). Feature-gated: `lumen-polkit-agent`, `lumen-lockscreen` + `lumen-lockctl`, `lumen-search`. Plus C++ `shared_module` Wayfire plugins (depth-push lives only on branch `tray-depth-reveal`; liblumen-ext/extensions only on branch `extensions`) under `wayfire-plugins/`, each behind a `with_<name>` option. `add_languages('cpp')` is pulled in lazily only when a plugin option is on, so the Vala-only tree builds without Wayfire/C++ headers.
+Always-on executables: `lumen-osd`, `lumen-panel`, `lumen-notifications`, `lumen-drawer`, `lumen-osdctl`, `lumen-session`, `lumen-settings` (via `subdir`). Feature-gated: `lumen-polkit-agent`, `lumen-lockscreen` + `lumen-lockctl`, `lumen-search`. Plus C++ `shared_module` Wayfire plugins (liblumen-ext/extensions only on branch `extensions`) under `wayfire-plugins/`, each behind a `with_<name>` option. `add_languages('cpp')` is pulled in lazily only when a plugin option is on, so the Vala-only tree builds without Wayfire/C++ headers.
 
 Options (`meson_options.txt`; booleans default `true`):
 
 | Option | Effect |
 |---|---|
 | `with_panel_peek` | Compiles `lumen-panel/src/peek_ipc.vala` + `gio-unix` + defines `PANEL_PEEK`. Off ⇒ panel with zero Wayfire coupling. |
-| `with_{desktop,curtain,slide,zoom,fly}_peek`, `with_startup_zoom`, `with_night_light`, `with_panel_push` | Build the matching `wayfire-plugins/<name>`. |
+| `with_{desktop,curtain,slide,zoom,fly}_peek`, `with_startup_zoom`, `with_night_light`, `with_panel_push`, `with_depth_push` | Build the matching `wayfire-plugins/<name>`. |
 | `with_polkit_agent` (feature, `auto`) | Needs `polkit-agent-1` + `polkit-gobject-1`. |
 | `with_search` (feature, `auto`) | Needs `tinysparql-3.0`. |
 | `with_lockscreen` (feature, `auto`) | Needs `gtk4-session-lock-0` + `pam`. |

@@ -28,4 +28,4 @@ C++17 Wayfire `shared_module`s, one per meson option `with_<name>`: plugin `wayf
 - Hidden build prereqs: **`glm-devel`** (Wayfire headers include `<glm/...>`, `wayfire.pc` doesn't list it) and `wlroots-0.19` dev.
 - Never mutate view geometry: animate `view_2d_transformer_t` (or a custom GLES node) keyed off the **transition value, NOT `anim.progress()`** — progress always runs 0→1 and breaks the restore direction.
 
-Not on master: `depth-push` (CC-open desktop sink + veil, `wayfire-depth-push/*`) exists only on branch `tray-depth-reveal`.
+`depth-push`: CC-open desktop sink + veil (`wayfire-depth-push/{start,stop}`), driven by lumen-panel's `TrayReveal`.

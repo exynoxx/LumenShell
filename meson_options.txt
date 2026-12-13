@@ -89,3 +89,10 @@ option(
   value: 'auto',
   description: 'Base PAM stack for lumen-lockscreen: system-auth (Fedora/Arch) or common (common-auth/common-account: Debian/Ubuntu/openSUSE). Auto: system-auth if /etc/pam.d/system-auth exists.',
 )
+
+option(
+  'with_depth_push',
+  type: 'boolean',
+  value: true,
+  description: 'Build the wayfire-depth-push Wayfire plugin (sinks and dims the desktop while lumen-panel\'s Control Center is open; needs Wayfire 0.10 dev headers).',
+)
