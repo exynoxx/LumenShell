@@ -23,7 +23,7 @@ Tags:
    [desktop-peek.cpp:61-167,249-265; panel-push.cpp:65-198,275-291; curtain-peek.cpp:387-626; slide-peek.cpp:129-372; zoom-peek.cpp:151-358]
 2. `shrink` The drawer-view helpers (`is_/find_/set_*_visible`, `focus_desktop`, `on_view_mapped/unmapped`, init/fini restore) exist 3 times. Curtain and slide each copy them a second time for `widget_view`. Make one `common/` helper keyed by app-id. ~180
    [curtain-peek.cpp:421-449,639-723; slide-peek.cpp:166-195,392-476; zoom-peek.cpp:183-207,385-430]
-3. `shrink` The 7 per-plugin `meson.build` files (187 lines) differ only in the plugin name, and the root has 7 `if/subdir` blocks plus an `or` chain. Replace them with one `wayfire-plugins/meson.build` that loops over `[name, option]` pairs. ~150
+3. **[PARTLY DONE `5038d37`: root loops over the options; per-plugin `meson.build` files kept on purpose — self-contained plugins overrule dedup. Won't do.]** `shrink` The 7 per-plugin `meson.build` files (187 lines) differ only in the plugin name, and the root has 7 `if/subdir` blocks plus an `or` chain. Replace them with one `wayfire-plugins/meson.build` that loops over `[name, option]` pairs. ~150
    [wayfire-plugins/*/meson.build, meson.build:642-680]
 4. `native` The `/tmp/wayfire-*.log` logger (`peek_log`/`push_log`/`curtain_log`/`slide_log`/`zoom_log`) is copied 5 times. Wayfire's `LOGD`/`LOGI` (`<wayfire/util/log.hpp>`) already do this. ~95
    [desktop-peek.cpp:29-49, panel-push.cpp:29-49, curtain-peek.cpp:32-52, slide-peek.cpp:34-54, zoom-peek.cpp:34-54]
@@ -56,7 +56,7 @@ Tags:
 
 ## Parked code
 
-13. `delete` lumen-desktop is ~1,870 lines behind `if false` in meson. The `widget_app_id` option and `widget_view` code in curtain and slide (~50 lines with the XML) serve only it. Move it to `junkyard/`, or keep it parked knowingly.
+13. **[DONE: lumen-desktop removed in `3e82af5`; `widget_app_id`/`widget_view` leftovers removed in `4095c11`]** `delete` lumen-desktop is ~1,870 lines behind `if false` in meson. The `widget_app_id` option and `widget_view` code in curtain and slide (~50 lines with the XML) serve only it. Move it to `junkyard/`, or keep it parked knowingly.
 
 ## lumen-common / lumen-session / lumen-osdctl / lumen-lockctl (~330 lines)
 
@@ -274,15 +274,15 @@ Scope: branch `fly-peek` @ `2d9d49c`, read-only. Four Sonnet sweeps (panel; comm
 
 ## Efficiency
 
-- **E1 lumen-settings builds every page eagerly** — localectl spawn, several sync DBus calls, wlr roundtrips, Wayfire metadata XML parse, all before first paint. Lazy: `if (stack.get_child_by_name(id) == null) stack.add_named(page.build(), id);` in `show_page()`, drop `rebuild_stack()`. [lumen-settings/src/window.vala:94-99]
-- **E2 drawer loads N copies** — one window per monitor (CLAUDE.md wrongly says one), each with its own `AppInfo.get_all()`, AppEntries, SearchDb, PagedGrid; all N reload on every `AppInfoMonitor.changed`. Load once in `DrawerApp`; share `install_grid()` between `build_ui`/`reload`. [lumen-drawer/src/main.vala:44-50; window.vala:128-264]
-- **E3 lumen-search keystroke path** — `Fuzzy.match` decodes via `c.to_string().length` (a string alloc per char per item per keystroke); use `get_next_char`, run the greedy feasibility check before building `off`/`bon`. `match_dir` re-fetches home and fuzzy-matches every path segment for each failing term; reject first if the term isn't a subsequence of the whole dir. [lumen-search/src/fuzzy.vala:34-68; rank.vala:67-87,172-209]
+- **[DONE `23c84cf`]** **E1 lumen-settings builds every page eagerly** — localectl spawn, several sync DBus calls, wlr roundtrips, Wayfire metadata XML parse, all before first paint. Lazy: `if (stack.get_child_by_name(id) == null) stack.add_named(page.build(), id);` in `show_page()`, drop `rebuild_stack()`. [lumen-settings/src/window.vala:94-99]
+- **[DONE `0f5c90f`]** **E2 drawer loads N copies** — one window per monitor (CLAUDE.md wrongly says one), each with its own `AppInfo.get_all()`, AppEntries, SearchDb, PagedGrid; all N reload on every `AppInfoMonitor.changed`. Load once in `DrawerApp`; share `install_grid()` between `build_ui`/`reload`. [lumen-drawer/src/main.vala:44-50; window.vala:128-264]
+- **[DONE `973398f`]** **E3 lumen-search keystroke path** — `Fuzzy.match` decodes via `c.to_string().length` (a string alloc per char per item per keystroke); use `get_next_char`, run the greedy feasibility check before building `off`/`bon`. `match_dir` re-fetches home and fuzzy-matches every path segment for each failing term; reject first if the term isn't a subsequence of the whole dir. [lumen-search/src/fuzzy.vala:34-68; rank.vala:67-87,172-209]
 - **E4 JsonStore saves in hash order** — `HashTable` → every save reshuffles theme.json/panel.json keys. Keep a `Json.Object` (insertion-ordered); class gets shorter. [lumen-settings/src/stores/json_store.vala]
-- **E5 minor** — `PagedGrid.snapshot()` printf's JSON every frame before the dedupe (compare ints first) [lumen-drawer/src/components/pagedgrid.vala:37-49]; `push_desaturate` rebuilds a const matrix per snapshot (static) [lumen-panel/src/components/app.vala:605-618].
+- **[DONE `2a2aacb`]** **E5 minor** — `PagedGrid.snapshot()` printf's JSON every frame before the dedupe (compare ints first) [lumen-drawer/src/components/pagedgrid.vala:37-49]; `push_desaturate` rebuilds a const matrix per snapshot (static) [lumen-panel/src/components/app.vala:605-618].
 
 ## Over-engineering / duplication
 
-Already listed above and still open: plugin meson collapse (#3, now 8 files, ~225 lines; keep the `-Dwith_*` booleans, `get_option('with_' + p.underscorify())` works in a foreach), logger (#4 — cheaper fix: put the file under `$XDG_RUNTIME_DIR`, LOGD is ostream-style so not drop-in), capture_output (#7 — zoom/fly copies are now byte-identical), night-light ipc (#8 — leave, fan-out is its only user), osd `apply_position`, utils.vala wrappers, drawer one-line wrappers.
+Already listed above and still open: plugin meson collapse (#3 — **won't do**, per-plugin meson files are kept on purpose; only the root loop was done in `5038d37`), logger (#4 — cheaper fix: put the file under `$XDG_RUNTIME_DIR`, LOGD is ostream-style so not drop-in), capture_output (#7 — zoom/fly copies are now byte-identical), night-light ipc (#8 — leave, fan-out is its only user), osd `apply_position`, utils.vala wrappers, drawer one-line wrappers.
 
 Revision to #1/#2 above: **don't build a peek base class.** zoom vs fly differ in 278 of ~320 lines (dual anims, fly has no close path, different teardown orders). Take only a `lumen::drawer_slot_t` composition helper (view, map/unmap conns, hide-on-init / show-on-fini, `set_visible`) — centralises the `set_node_enabled` counter balance, ~30 lines/plugin. Also delete the redundant re-lookup after `set_*_visible(true)` [zoom-peek.cpp:205-208, slide-peek.cpp:279-282, curtain-peek.cpp:555-558].
 
