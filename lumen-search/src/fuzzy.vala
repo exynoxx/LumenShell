@@ -31,45 +31,61 @@ namespace LumenSearch {
             return 0;
         }
 
+        static unichar[] decode(string pattern, out bool sens) {
+            sens = false;
+            unichar[] pc = {};
+            unichar c = 0;
+            for (int i = 0; pattern.get_next_char(ref i, out c);) {
+                if (c.isupper()) sens = true;
+                pc += c;
+            }
+            return pc;
+        }
+
+        // Greedy forward subsequence pass (smart case); fills g with the matched char indices.
+        static bool greedy(unichar[] pc, bool sens, string text, int[] g) {
+            int pi = 0;
+            unichar c = 0;
+            for (int i = 0, j = 0; pi < pc.length && text.get_next_char(ref i, out c); j++)
+                if ((sens ? c : c.tolower()) == pc[pi]) g[pi++] = j;
+            return pi == pc.length;
+        }
+
+        // Cheap necessary condition for match(): pattern is a (smart-case) subsequence of text.
+        public static bool could_match(string pattern, string text) {
+            bool sens;
+            unichar[] pc = decode(pattern, out sens);
+            return greedy(pc, sens, text, new int[pc.length]);
+        }
+
         public static bool match(string pattern, string text, out int score, out int[] positions) {
             score = 0;
             positions = {};
             if (pattern == "") return true;
 
-            bool sens = false;
-            unichar[] pc = {};
-            for (int i = 0; i < pattern.length;) {
-                unichar c = pattern.get_char(i);
-                i += c.to_string().length;
-                if (c.isupper()) sens = true;
-                pc += c;
-            }
-            unichar[] tc = {};
-            int[] off = {};
-            int[] bon = {};
-            int prev = 1;
-            for (int i = 0; i < text.length;) {
-                unichar c = text.get_char(i);
-                off += i;
-                i += c.to_string().length;
-                tc += sens ? c : c.tolower();
+            bool sens;
+            unichar[] pc = decode(pattern, out sens);
+            int m = pc.length;
+            int[] g = new int[m];
+            // most items fail this greedy pass, before the per-char tables are built
+            if (!greedy(pc, sens, text, g)) return false;
+
+            unichar c = 0;
+            unichar[] tc = new unichar[text.length];
+            int[] off = new int[text.length];
+            int[] bon = new int[text.length];
+            int n = 0, prev = 1;
+            for (int i = 0, at = 0; text.get_next_char(ref i, out c); at = i, n++) {
+                off[n] = at;
+                tc[n] = sens ? c : c.tolower();
                 int k = cls(c);
-                bon += bonus_for(prev, k);
+                bon[n] = bonus_for(prev, k);
                 prev = k;
             }
-            int m = pc.length, n = tc.length;
-            if (m > n) return false;
-
-            // greedy forward pass: feasibility + V1 fallback
-            int[] g = new int[m];
-            int pi = 0;
-            for (int j = 0; j < n && pi < m; j++)
-                if (tc[j] == pc[pi]) g[pi++] = j;
-            if (pi < m) return false;
 
             if (n > MAX_DP_LEN) {
                 // backward tighten from the last matched char
-                pi = m - 1;
+                int pi = m - 1;
                 for (int j = g[m - 1]; j >= 0 && pi >= 0; j--)
                     if (tc[j] == pc[pi]) g[pi--] = j;
                 int sc = 0;

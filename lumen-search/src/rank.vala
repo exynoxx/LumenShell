@@ -64,12 +64,15 @@ namespace LumenSearch {
         }
 
         // Best single path segment (below $HOME when under it); positions are byte offsets in dir.
+        static string home = Environment.get_home_dir();
+        static string home_slash = home + "/";
+
         static bool match_dir(string term, string dir, out int score, out int[] pos) {
             score = 0; pos = {};
             int start = 0;
-            string home = Environment.get_home_dir();
             if (dir == home) return false;
-            if (dir.has_prefix(home + "/")) start = home.length;
+            if (dir.has_prefix(home_slash)) start = home.length;
+            if (!Fuzzy.could_match(term, dir.offset(start))) return false;
             bool found = false;
             while (start < dir.length) {
                 if (dir[start] == '/') { start++; continue; }
