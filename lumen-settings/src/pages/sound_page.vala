@@ -18,7 +18,6 @@ namespace LumenSettings {
         private delegate void SetBool(bool v);
 
         SoundService service;
-        PactlClient  pactl = new PactlClient();  // page-local, for over-100% writes
         bool syncing = false;
 
         // Output widgets
@@ -54,9 +53,6 @@ namespace LumenSettings {
         public Gtk.Widget build() {
             service   = new SoundService(true);
             app_rows  = new GLib.HashTable<string, AppRowWidgets>(str_hash, str_equal);
-            // No config key: the sink's own volume is the remembered state.
-            int raw_volume = pactl.query_volume_percent(150);
-            allow_over = raw_volume > 100;
 
             var page = new Adw.PreferencesPage();
 
@@ -70,9 +66,6 @@ namespace LumenSettings {
             page.add(build_apps_group());
             page.add(build_alerts_group());
 
-            syncing = true;
-            if (allow_over) out_scale.set_value(raw_volume);
-            syncing = false;
             service.state_changed.connect(sync_ui);
             sync_ui();
 
@@ -103,12 +96,7 @@ namespace LumenSettings {
             out_scale.value_changed.connect(() => {
                 if (syncing) return;
                 int v = (int) out_scale.get_value();
-                if (v <= 100) {
-                    service.change_volume(v);
-                } else {
-                    // Over-amplification: not clamped by change_volume().
-                    pactl.set_sink_volume_by_id(service.default_sink, v, 150);
-                }
+                service.change_volume(v, allow_over ? 150 : 100);
                 out_label.label = "%d%%".printf(v);
             });
 
@@ -257,8 +245,9 @@ namespace LumenSettings {
                 output_combo.repopulate(labels, values, service.default_sink);
             }
 
-            if (!out_dragging && (int) out_scale.get_value() != service.volume_percent
-                && !(allow_over && (int) out_scale.get_value() > 100)) {
+            // No config key: the sink's own volume is the remembered state.
+            if (service.volume_percent > 100 && !allow_over) allow_over_row.active = true;
+            if (!out_dragging && (int) out_scale.get_value() != service.volume_percent) {
                 out_scale.set_value(service.volume_percent);
             }
             out_label.label = "%d%%".printf((int) out_scale.get_value());

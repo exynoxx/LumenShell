@@ -66,9 +66,10 @@ common_net = files(
   'lumen-common/wifi_service.vala',
   'lumen-common/btctl.vala',
   'lumen-common/bluetooth_service.vala',
-  'lumen-common/sound_pactl.vala',
   'lumen-common/sound_service.vala',
 )
+# SoundService + osdctl volume keys.
+pulse_deps = [dependency('libpulse'), dependency('libpulse-mainloop-glib')]
 
 # + wayland + wlhooks.
 display_ctl_source = files(
@@ -227,7 +228,7 @@ executable('lumen-panel',
   panel_sources + panel_peek_sources + panel_resources + common_base + common_gtk + common_system + common_net,
   vala_args: panel_vala_args,
   c_args: lumen_datadir_c_args,
-  dependencies: panel_deps,
+  dependencies: panel_deps + pulse_deps,
   link_args: ['-Wl,--no-as-needed'],
   install: true,
 )
@@ -330,7 +331,7 @@ executable('lumen-drawer',
 )
 
 # --- lumen-osdctl ---
-osdctl_deps = [glib_dep, gio_dep, json_dep, wayland_dep, wlhooks_dep, m_dep]
+osdctl_deps = [glib_dep, gio_dep, json_dep, wayland_dep, wlhooks_dep, m_dep] + pulse_deps
 
 osdctl_vala_args = [
   '--vapidir=' + vapi_dir,

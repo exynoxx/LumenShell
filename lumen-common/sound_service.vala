@@ -1,11 +1,51 @@
 using GLib;
 
+public class SinkInfo : GLib.Object {
+    public string id;
+    public string name;
+
+    public SinkInfo(string id, string name) {
+        this.id   = id;
+        this.name = name;
+    }
+}
+
+public class SourceInfo : GLib.Object {
+    public string id;
+    public string name;
+    public bool   monitor;
+
+    public SourceInfo(string id, string name, bool monitor) {
+        this.id      = id;
+        this.name    = name;
+        this.monitor = monitor;
+    }
+}
+
+public class StreamInfo : GLib.Object {
+    public string index;
+    public string app_name;
+    public int    volume_pct;
+    public bool   muted;
+    public PulseAudio.CVolume cv;   // per-channel volume, scaled on write to keep balance
+
+    public StreamInfo(string index, string app_name, int volume_pct, bool muted) {
+        this.index      = index;
+        this.app_name   = app_name;
+        this.volume_pct = volume_pct;
+        this.muted      = muted;
+    }
+}
+
+// libpulse context on the GLib main loop (works on PipeWire via pipewire-pulse).
+// Any subscribed event re-reads everything, at most once per main-loop pass.
 public class SoundService : GLib.Object {
 
     public signal void state_changed();
     // Throttled to ~20 Hz.
     public signal void input_peak_changed(double peak);
 
+    // Unclamped: over-amplified devices read > 100.
     public int        volume_percent { get; private set; default = 0; }
     public bool       muted          { get; private set; default = false; }
     public string     default_sink   { get; private set; default = ""; }
@@ -17,241 +57,225 @@ public class SoundService : GLib.Object {
     public SourceInfo[] sources              = {};
     public StreamInfo[] sink_inputs          = {};
 
-    // Fallback poll, only while `pactl subscribe` isn't running.
-    private const uint POLL_MS = 1500;
-    private const uint EVENT_DEBOUNCE_MS = 150;
-
-    private PactlClient pactl          = new PactlClient();
+    private PulseAudio.GLibMainLoop pa_loop = new PulseAudio.GLibMainLoop();
+    private PulseAudio.Context      ctx;
     // Sources, sink inputs and input volume are only queried when set.
-    private bool        track_streams;
-    private bool        poll_in_flight = false;
-    private bool        poll_again     = false;
-    // `pactl info` is only re-read when this is set: every default change
-    // emits a server event, and card events can move the default too.
-    private bool        need_info      = true;
-    private string      last_signature = "";
-    private string[]?   known_sinks    = null;   // null until the first pass seeds it
-
-    private LumenCommon.LineWatcher watcher = new LumenCommon.LineWatcher();
-    private uint poll_timer  = 0;
-    private uint event_timer = 0;
-
-    private LumenCommon.Coalescer volume_out;
-    private LumenCommon.Coalescer volume_in;
-    private GLib.HashTable<string, LumenCommon.Coalescer> volume_streams =
-        new GLib.HashTable<string, LumenCommon.Coalescer>(str_hash, str_equal);
+    private bool track_streams;
+    private bool queued = false;
+    // Default-device volume/mute ops in flight. A read answered meanwhile may
+    // predate a later write (mid-drag), so its volume/mute are skipped; the
+    // last write's own change event brings the final value.
+    private int  writes = 0;
+    private string[]? known_sinks = null;   // null until the first pass seeds it
+    private PulseAudio.CVolume sink_cv;
+    private PulseAudio.CVolume source_cv;
+    // Filled by the list callbacks, published at end-of-list.
+    private SinkInfo[]   next_sinks   = {};
+    private SourceInfo[] next_sources = {};
+    private StreamInfo[] next_inputs  = {};
 
     private GLib.Subprocess? meter_proc = null;
     private bool             meter_running = false;
     private int64            last_peak_emit_us = 0;
 
-    // Skips the periodic poll (not explicit refresh() calls) while set.
+    // Ignores server events (not explicit refresh() calls) while set.
     public bool paused = false;
 
     public SoundService(bool track_streams = false) {
         this.track_streams = track_streams;
-        volume_out = new LumenCommon.Coalescer((v) => pactl.set_volume(v));
-        volume_in  = new LumenCommon.Coalescer((v) => pactl.set_input_volume(v));
-
-        watcher.line.connect(on_event);
-        watcher.ended.connect(() => {
-            start_poll();
-            GLib.Timeout.add_seconds(5, () => { start_watch(); return Source.REMOVE; });
-        });
-        refresh();
-        start_watch();
+        connect_server();
     }
 
-    private void start_watch() {
-        if (watcher.running) return;
-        if (watcher.start({ "pactl", "subscribe" })) {
-            stop_poll();
-            need_info = true;   // events may have been missed while it was down
+    // Callbacks below only capture `this`: libpulse holds them unowned, so a
+    // closure over locals would be freed before it runs.
+    private void connect_server() {
+        writes = 0;   // ops of a dead context never call back
+        ctx = new PulseAudio.Context(pa_loop.get_api(), "LumenShell");
+        ctx.set_state_callback(on_state);
+        ctx.connect(null, PulseAudio.Context.Flags.NOFAIL);
+    }
+
+    private void on_state(PulseAudio.Context c) {
+        var st = c.get_state();
+        if (st == PulseAudio.Context.State.READY) {
+            c.set_subscribe_callback((c, t, idx) => { if (!paused) refresh(); });
+            var mask = PulseAudio.Context.SubscriptionMask.SINK | PulseAudio.Context.SubscriptionMask.SERVER;
+            if (track_streams) mask |= PulseAudio.Context.SubscriptionMask.SOURCE | PulseAudio.Context.SubscriptionMask.SINK_INPUT;
+            c.subscribe(mask);
             refresh();
-        } else {
-            start_poll();
+        } else if (st == PulseAudio.Context.State.FAILED || st == PulseAudio.Context.State.TERMINATED) {
+            // Server gone (e.g. pipewire-pulse restart): retry on a fresh context.
+            GLib.Timeout.add_seconds(2, () => { connect_server(); return Source.REMOVE; });
         }
     }
 
-    private void start_poll() {
-        if (poll_timer != 0) return;
-        poll_timer = GLib.Timeout.add(POLL_MS, () => {
-            if (!paused) refresh();
-            return Source.CONTINUE;
-        });
-    }
-
-    private void stop_poll() {
-        if (poll_timer == 0) return;
-        GLib.Source.remove(poll_timer);
-        poll_timer = 0;
-    }
-
-    // Client and source-output events are ignored: refresh() spawns pactl
-    // clients and the input meter is a source-output, so they would loop.
-    // need_info is set before the paused check so the refresh on unpause
-    // still re-reads defaults changed meanwhile.
-    private void on_event(string line) {
-        if (line.contains(" on server") || line.contains(" on card #"))
-            need_info = true;
-        if (paused) return;
-        if (!(line.contains(" on sink #") || line.contains(" on server")
-              || line.contains(" on card #")
-              || (track_streams && (line.contains(" on sink-input #")
-                                    || line.contains(" on source #")))))
-            return;
-        if (event_timer != 0) GLib.Source.remove(event_timer);
-        event_timer = GLib.Timeout.add(EVENT_DEBOUNCE_MS, () => {
-            event_timer = 0;
-            refresh();
-            return Source.REMOVE;
-        });
-    }
-
-    // Blocking pactl spawns, hence the worker thread. Calls made mid-pass
-    // re-run once it finishes. Without the event watcher nothing would set
-    // need_info, so the fallback poll always re-reads the defaults.
     public void refresh() {
-        if (poll_in_flight) { poll_again = true; return; }
-        poll_in_flight = true;
-        bool want_info = need_info || !watcher.running;
-        need_info = false;
+        if (queued) return;
+        queued = true;
+        GLib.Idle.add(() => { queued = false; query(); return Source.REMOVE; });
+    }
 
-        PactlState? st = null;
-        LumenCommon.Proc.off_main("sound-poll", () => { st = pactl.query_state(want_info, track_streams); }, () => {
-            var new_sink = st.default_sink;
-            poll_in_flight = false;
-            if (poll_again) { poll_again = false; refresh(); }
-            // Mid-drag results may predate the drag; the next pass catches up.
-            if (volume_out.busy || volume_in.busy) return;
-            string old_source = default_source;
-
-            // A Bluetooth sink that just appeared becomes the output, like
-            // PipeWire's switch-on-connect. The first pass only seeds.
-            string[] ids = {};
-            foreach (var x in st.sinks) {
-                ids += x.id;
-                if (known_sinks != null && x.id.has_prefix("bluez_")
-                    && !(x.id in known_sinks) && x.id != new_sink) {
-                    pactl.set_default_sink(x.id);
-                    need_info = true;
-                    new_sink = x.id;
-                }
+    // Replies arrive in request order, so the defaults are known before the lists.
+    private void query() {
+        if (ctx.get_state() != PulseAudio.Context.State.READY) return;
+        ctx.get_server_info((c, i) => {
+            if (i == null) return;
+            string src = i.default_source_name ?? "";
+            default_sink = i.default_sink_name ?? "";
+            if (src != default_source) {
+                default_source = src;
+                if (meter_running) respawn_meter();
             }
-            known_sinks = ids;
-
-            default_sink   = new_sink;
-            sinks          = st.sinks;
-            volume_percent = st.volume_percent;
-            muted          = st.muted;
-
-            default_source       = st.default_source;
-            sources              = st.sources;
-            input_volume_percent = st.input_volume_percent;
-            input_muted          = st.input_muted;
-            sink_inputs          = st.sink_inputs;
-
-            if (meter_running && default_source != old_source)
-                respawn_meter();
-
-            string sig = signature();
-            if (sig == last_signature) return;
-            last_signature = sig;
+        });
+        ctx.get_sink_info_list((c, s, eol) => {
+            if (eol == 0) {
+                next_sinks += new SinkInfo(s.name, s.description ?? s.name);
+                if (s.name == default_sink && writes == 0) {
+                    sink_cv = s.volume;
+                    volume_percent = to_pct(s.volume.max());
+                    muted = s.mute != 0;
+                }
+                return;
+            }
+            publish_sinks();
+            if (!track_streams) state_changed();
+        });
+        if (!track_streams) return;
+        ctx.get_source_info_list((c, s, eol) => {
+            if (eol == 0) {
+                next_sources += new SourceInfo(s.name, s.description ?? s.name, s.monitor_of_sink != PulseAudio.INVALID_INDEX);
+                if (s.name == default_source && writes == 0) {
+                    source_cv = s.volume;
+                    input_volume_percent = to_pct(s.volume.max());
+                    input_muted = s.mute != 0;
+                }
+                return;
+            }
+            sources = next_sources;
+            next_sources = {};
+        });
+        ctx.get_sink_input_info_list((c, s, eol) => {
+            if (eol == 0) {
+                string name = s.proplist.gets(PulseAudio.Proplist.PROP_APPLICATION_NAME) ?? s.proplist.gets(PulseAudio.Proplist.PROP_MEDIA_NAME)
+                              ?? s.proplist.gets(PulseAudio.Proplist.PROP_APPLICATION_PROCESS_BINARY) ?? "Application";
+                var si = new StreamInfo(s.index.to_string(), name, to_pct(s.volume.max()), s.mute != 0);
+                si.cv = s.volume;
+                next_inputs += si;
+                return;
+            }
+            sink_inputs = next_inputs;
+            next_inputs = {};
             state_changed();
         });
     }
 
-    public void change_volume(int pct) {
-        if (pct == volume_percent && !muted) return;
+    // A Bluetooth sink that just appeared becomes the output, like PipeWire's
+    // switch-on-connect. The first pass only seeds.
+    private void publish_sinks() {
+        string[] ids = {};
+        foreach (var x in next_sinks) {
+            ids += x.id;
+            if (known_sinks != null && x.id.has_prefix("bluez_") && !(x.id in known_sinks) && x.id != default_sink)
+                change_default_sink(x.id);
+        }
+        known_sinks = ids;
+        sinks = next_sinks;
+        next_sinks = {};
+    }
 
-        volume_out.push(pct);
+    private static int to_pct(PulseAudio.Volume v) {
+        return (int) (((uint64) v * 100 + PulseAudio.Volume.NORM / 2) / PulseAudio.Volume.NORM);
+    }
+
+    private static PulseAudio.Volume to_vol(int pct) {
+        return (PulseAudio.Volume) ((uint64) pct * PulseAudio.Volume.NORM / 100);
+    }
+
+    private void track(PulseAudio.Operation? op) {
+        if (op != null) writes++;
+    }
+
+    private void write_done(PulseAudio.Context c, int success) {
+        writes--;
+    }
+
+    // max > 100 allows over-amplification (Settings' slider, up to 150).
+    public void change_volume(int pct, int max = 100) {
+        pct = pct.clamp(0, max);
+        if (pct == volume_percent && !muted) return;
         volume_percent = pct;
+        if (sink_cv.channels > 0) {
+            sink_cv.scale(to_vol(pct));
+            track(ctx.set_sink_volume_by_name(default_sink, sink_cv, write_done));
+        }
         if (muted) {
             muted = false;
-            pactl.set_muted(false);
+            track(ctx.set_sink_mute_by_name(default_sink, false, write_done));
         }
         state_changed();
     }
 
     public void toggle_mute() {
-        pactl.toggle_mute();
         muted = !muted;
+        track(ctx.set_sink_mute_by_name(default_sink, muted, write_done));
         state_changed();
     }
 
     public void change_default_sink(string sink_id) {
-        pactl.set_default_sink(sink_id);
-        need_info = true;
+        if (sink_id == "") return;
+        ctx.set_default_sink(sink_id);
         default_sink = sink_id;
         state_changed();
     }
 
     public void change_input_volume(int pct) {
+        pct = pct.clamp(0, 100);
         if (pct == input_volume_percent && !input_muted) return;
-
-        volume_in.push(pct);
         input_volume_percent = pct;
+        if (source_cv.channels > 0) {
+            source_cv.scale(to_vol(pct));
+            track(ctx.set_source_volume_by_name(default_source, source_cv, write_done));
+        }
         if (input_muted) {
             input_muted = false;
-            pactl.set_input_muted(false);
+            track(ctx.set_source_mute_by_name(default_source, false, write_done));
         }
         state_changed();
     }
 
     public void toggle_input_mute() {
-        pactl.toggle_input_mute();
         input_muted = !input_muted;
+        track(ctx.set_source_mute_by_name(default_source, input_muted, write_done));
         state_changed();
     }
 
     public void change_default_source(string source_id) {
-        pactl.set_default_source(source_id);
-        need_info = true;
+        if (source_id == "") return;
+        ctx.set_default_source(source_id);
         default_source = source_id;
         if (meter_running) respawn_meter();
         state_changed();
     }
 
     public void change_sink_input_volume(string index, int pct) {
-        if (index == "") return;
-        pct = pct.clamp(0, 150);
-        var c = volume_streams.lookup(index);
-        if (c == null) {
-            c = new LumenCommon.Coalescer((v) => pactl.set_sink_input_volume(index, v));
-            volume_streams.insert(index, c);
-        }
-        c.push(pct);
         foreach (var s in sink_inputs) {
-            if (s.index == index) { s.volume_pct = pct; break; }
+            if (s.index != index) continue;
+            s.volume_pct = pct.clamp(0, 150);
+            s.cv.scale(to_vol(s.volume_pct));
+            ctx.set_sink_input_volume((uint32) int.parse(index), s.cv);
+            state_changed();
+            return;
         }
-        state_changed();
     }
 
     public void toggle_sink_input_mute(string index) {
-        if (index == "") return;
-        bool now_muted = false;
         foreach (var s in sink_inputs) {
-            if (s.index == index) {
-                now_muted = !s.muted;
-                s.muted = now_muted;
-                break;
-            }
+            if (s.index != index) continue;
+            s.muted = !s.muted;
+            ctx.set_sink_input_mute((uint32) int.parse(index), s.muted);
+            state_changed();
+            return;
         }
-        pactl.set_sink_input_muted(index, now_muted);
-        state_changed();
-    }
-
-    // state_changed fires only when this differs.
-    private string signature() {
-        var b = new StringBuilder();
-        b.append_printf("%d|%s|%s|%d|%s|%s|", volume_percent, muted.to_string(),
-                        default_sink, input_volume_percent,
-                        input_muted.to_string(), default_source);
-        foreach (var x in sinks)       b.append_printf("k%s\t%s|", x.id, x.name);
-        foreach (var x in sources)     b.append_printf("s%s\t%s\t%s|", x.id, x.name, x.monitor.to_string());
-        foreach (var x in sink_inputs) b.append_printf("i%s\t%s\t%d\t%s|", x.index, x.app_name,
-                                                       x.volume_pct, x.muted.to_string());
-        return b.str;
     }
 
     // Opt-in input meter: never started by the ctor, so lumen-panel never holds
@@ -298,7 +322,7 @@ public class SoundService : GLib.Object {
             argv += "--format=u8";
             argv += "--channels=1";
             argv += "--rate=8000";
-            argv += "--stream-name=" + PactlClient.METER_STREAM_NAME;
+            argv += "--stream-name=lumen-settings-meter";
 
             meter_proc = new GLib.Subprocess.newv(argv,
                 GLib.SubprocessFlags.STDOUT_PIPE | GLib.SubprocessFlags.STDERR_SILENCE);
