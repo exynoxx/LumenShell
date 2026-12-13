@@ -109,6 +109,7 @@ public class LockManager : GLib.Object {
     }
 
     private void begin_lock() {
+        Theme.apply();   // pick up theme.json edits without a restart
         // Null falls back to the theme image / a solid scrim.
         backdrop = BlurredWallpaper.get_texture();
         lock_gen++;

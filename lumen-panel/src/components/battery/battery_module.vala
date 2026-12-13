@@ -41,7 +41,7 @@ public class BatteryModule : GLib.Object {
         root.append (top);
 
         bar = new LumenProgressBar () {
-            track_color = LumenCommon.Draw.rgba (1f, 1f, 1f, 0.14f), };
+            track_color = Theme.rgba ("cc.track", 0.875f), };
         root.append (bar);
 
         if (pps.backend != PowerBackend.NONE) {
@@ -62,7 +62,7 @@ public class BatteryModule : GLib.Object {
         var icon = service.icon_name ();
         if (icon != shown_icon) {
             shown_icon = icon;
-            icon_img.set_from_resource (CcStyle.icon (icon));
+            icon_img.set_from_paintable (CcStyle.icon (icon));
         }
 
         pct_lbl.label = "%d%%".printf (service.percent);

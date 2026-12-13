@@ -454,7 +454,7 @@ if get_option('with_polkit_agent').allowed() and polkit_agent_dep.found() and po
       'lumen-polkit-agent/src/listener.vala',
       'lumen-polkit-agent/src/auth_flow.vala',
       'lumen-polkit-agent/src/dialog.vala',
-    ) + common_gtk,
+    ) + common_base + common_gtk,
     vala_args: [
       '--vapidir=' + vapi_dir,
       '--pkg=gtk4',
@@ -465,7 +465,7 @@ if get_option('with_polkit_agent').allowed() and polkit_agent_dep.found() and po
       '--pkg=json-glib-1.0',
     ],
     # polkit refuses to expose its headers without these opt-in defines.
-    c_args: [
+    c_args: lumen_datadir_c_args + [
       '-DPOLKIT_AGENT_I_KNOW_API_IS_SUBJECT_TO_CHANGE',
       '-DPOLKIT_GOBJECT_I_KNOW_API_IS_SUBJECT_TO_CHANGE',
     ],

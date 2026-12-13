@@ -38,7 +38,7 @@ public class WifiRow : Gtk.Widget, CcRow {
         set { if (_show_separator == value) return; _show_separator = value; queue_draw (); }
     }
 
-    static Gdk.RGBA lock_fg = LumenCommon.Draw.rgba (0.921f, 0.921f, 0.960f, 0.45f);
+    static Gdk.RGBA lock_fg = Theme.rgba ("tray.text-secondary", 0.75f);
 
     public WifiRow (WifiNet net, bool is_connected) {
         this.ssid = net.ssid;
@@ -76,7 +76,7 @@ public class WifiRow : Gtk.Widget, CcRow {
         int h = get_height ();
 
         if (_selected || hovered)
-            LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected : CcStyle.row_hover);
+            LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected () : CcStyle.row_hover ());
 
         if (_is_connected) {
             var check = LumenCommon.Draw.text_layout (this, "✓", 15, Pango.Weight.BOLD);
@@ -91,10 +91,10 @@ public class WifiRow : Gtk.Widget, CcRow {
         layout.set_ellipsize (Pango.EllipsizeMode.END);
         int tw, th;
         layout.get_pixel_size (out tw, out th);
-        LumenCommon.Draw.draw_layout (s, layout, NAME_X, (h - th) / 2, _is_connected ? CcStyle.green : CcStyle.label);
+        LumenCommon.Draw.draw_layout (s, layout, NAME_X, (h - th) / 2, _is_connected ? CcStyle.green : CcStyle.label ());
 
         float arc_cx = w - PAD - ARC_W / 2.0f;
-        WifiArc.draw (s, arc_cx, h / 2.0f + 6, signal_pct, CcStyle.label);
+        WifiArc.draw (s, arc_cx, h / 2.0f + 6, signal_pct, CcStyle.label ());
 
         if (is_secured) {
             float lock_x = w - PAD - ARC_W - GAP - LOCK_W;
@@ -102,7 +102,7 @@ public class WifiRow : Gtk.Widget, CcRow {
         }
 
         if (_show_separator)
-            LumenCommon.Draw.fill_rounded (s, NAME_X, h - 1, w - PAD - NAME_X, 1, 0, CcStyle.separator);
+            LumenCommon.Draw.fill_rounded (s, NAME_X, h - 1, w - PAD - NAME_X, 1, 0, CcStyle.separator ());
     }
 
     static void draw_lock (Gtk.Snapshot s, float x, float y, float sz, Gdk.RGBA c) {

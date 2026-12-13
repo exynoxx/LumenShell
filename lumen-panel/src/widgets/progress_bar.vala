@@ -5,7 +5,7 @@ public class LumenProgressBar : Gtk.Widget {
     // Set by the sole owner (battery tile) before first draw.
     public Gdk.RGBA track_color;
     public Gdk.RGBA fill_color;
-    public Gdk.RGBA text_color  = LumenCommon.Draw.rgba(1f,    1f,    1f,    0.65f);
+    public Gdk.RGBA text_color  = Theme.rgba("tray.text", 0.65f);
 
     public LumenProgressBar () {
         set_size_request(-1, 22);

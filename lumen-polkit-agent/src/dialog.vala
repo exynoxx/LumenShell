@@ -1,11 +1,23 @@
 public const string AGENT_CSS = """
-    .polkit-bar     { background-color: rgba(0,0,0,0.92); }
-    .polkit-title   { font-weight: bold; font-size: 14pt; color: #ffffff; }
-    .polkit-message { color: #ffffff; opacity: 0.80; }
-    .polkit-prompt  { color: #ffffff; opacity: 0.85; }
-    .polkit-status  { color: #ffffff; opacity: 0.85; }
-    .polkit-error   { color: #ff6b6b; opacity: 1.0; }
+    .polkit-bar     { background-color: @polkit_background; }
+    .polkit-title   { font-weight: bold; font-size: 14pt; color: @polkit_text; }
+    .polkit-message { color: @polkit_text; opacity: 0.80; }
+    .polkit-prompt  { color: @polkit_text; opacity: 0.85; }
+    .polkit-status  { color: @polkit_text; opacity: 0.85; }
+    .polkit-error   { color: @polkit_error; opacity: 1.0; }
 """;
+
+// Reloaded on every prompt: the agent is never restarted for a theme change.
+Gtk.CssProvider? agent_css = null;
+void apply_theme() {
+    if (agent_css == null) {
+        agent_css = new Gtk.CssProvider();
+        Gtk.StyleContext.add_provider_for_display((!) Gdk.Display.get_default(), agent_css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+    }
+    var file = LumenCommon.Paths.theme_file("LUMEN_POLKIT_THEME_FILE", "theme.json", null);
+    var pal = new LumenCommon.Palette(file, {"polkit_background", "rgba(0,0,0,0.92)", "polkit_text", "#ffffff", "polkit_error", "#ff6b6b"});
+    agent_css.load_from_string(pal.define_colors() + AGENT_CSS);
+}
 
 // Layer-shell OVERLAY with EXCLUSIVE keyboard, not a toplevel: Wayfire doesn't
 // reliably focus a floating xdg dialog. AuthFlow owns all state.
@@ -31,6 +43,7 @@ public class AuthDialog : Gtk.Window {
                       GLib.List<Polkit.Identity> identities,
                       Polkit.Identity chosen) {
         Object();
+        apply_theme();
 
         set_title("Authentication Required");
 

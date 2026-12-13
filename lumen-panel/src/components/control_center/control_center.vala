@@ -87,7 +87,7 @@ public class ControlCenter : Gtk.Box {
             margin_start = 12, margin_end = 14, margin_top = 8, margin_bottom = 8,
         };
         var icon = new Gtk.Image () { pixel_size = 20, valign = Gtk.Align.CENTER };
-        icon.set_from_resource (CcStyle.icon ("brightness"));
+        icon.set_from_paintable (CcStyle.icon ("brightness"));
         row.append (icon);
 
         var slider = new CcSlider () { valign = Gtk.Align.CENTER, hexpand = true };
@@ -112,7 +112,7 @@ public class ControlCenter : Gtk.Box {
         var cup_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         cup_btn.add_css_class ("cc-toggle");
         var cup_img = new Gtk.Image () { pixel_size = 20 };
-        cup_img.set_from_resource (CcStyle.icon ("coffee"));
+        cup_img.set_from_paintable (CcStyle.icon ("coffee"));
         cup_btn.set_child (cup_img);
         cup_btn.clicked.connect (() => {
             caffeine_on = !caffeine_on;
@@ -126,7 +126,7 @@ public class ControlCenter : Gtk.Box {
         var moon_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         moon_btn.add_css_class ("cc-toggle");
         var moon_img = new Gtk.Image () { pixel_size = 20 };
-        moon_img.set_from_resource (CcStyle.icon ("moon"));
+        moon_img.set_from_paintable (CcStyle.icon ("moon"));
         moon_btn.set_child (moon_img);
         moon_btn.clicked.connect (() => {
             night_light_on = !night_light_on;

@@ -5,6 +5,7 @@ namespace LumenSettings {
         public string path { get; construct; }
         GLib.HashTable<string, Json.Node> values =
             new GLib.HashTable<string, Json.Node>(str_hash, str_equal);
+        GLib.GenericSet<string> dirty = new GLib.GenericSet<string>(str_hash, str_equal);
 
         public JsonStore(string path) {
             GLib.Object(path: path);
@@ -26,13 +27,13 @@ namespace LumenSettings {
         public void set_string(string key, string val) {
             var n = new Json.Node(Json.NodeType.VALUE);
             n.set_string(val);
-            values.insert(key, n);
+            put(key, n);
         }
 
         public void set_int(string key, int64 val) {
             var n = new Json.Node(Json.NodeType.VALUE);
             n.set_int(val);
-            values.insert(key, n);
+            put(key, n);
         }
 
         public bool get_bool(string key, bool fallback) {
@@ -44,7 +45,7 @@ namespace LumenSettings {
         public void set_bool(string key, bool val) {
             var n = new Json.Node(Json.NodeType.VALUE);
             n.set_boolean(val);
-            values.insert(key, n);
+            put(key, n);
         }
 
         // Missing/non-array keys read as empty; non-string elements are dropped.
@@ -65,10 +66,20 @@ namespace LumenSettings {
             foreach (var v in vals) arr.add_string_element(v);
             var n = new Json.Node(Json.NodeType.ARRAY);
             n.set_array(arr);
-            values.insert(key, n);
+            put(key, n);
         }
 
+        void put(string key, Json.Node n) {
+            values.insert(key, n);
+            dirty.add(key);
+        }
+
+        // Several pages hold a store of the same file (theme.json: Panel, Wallpaper);
+        // merge onto the file as it is now so one page's stale snapshot can't undo another's keys.
         public void save() {
+            new LumenCommon.ThemeJson(path).root().foreach_member((obj, name, node) => {
+                if (!dirty.contains(name)) values.insert(name, node.copy());
+            });
             Paths.ensure_dir();
             var obj = new Json.Object();
             values.foreach((k, v) => { obj.set_member(k, v); });
@@ -79,6 +90,7 @@ namespace LumenSettings {
             gen.pretty = true;
             try {
                 gen.to_file(path);
+                dirty.remove_all();   // later saves take these keys from the file again
             } catch (Error e) {
                 stderr.printf("lumen-settings: JsonStore.save(%s): %s\n", path, e.message);
             }

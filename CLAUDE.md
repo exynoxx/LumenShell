@@ -90,7 +90,7 @@ Options (`meson_options.txt`; booleans default `true`):
 - **wlhooks:** never change existing function signatures — add new entry points (`wlhooks/CLAUDE.md`).
 - **Wayfire IPC framing** (`LumenCommon.WayfireIpc`): Unix socket from `_WAYFIRE_SOCKET` (fallback `WAYFIRE_SOCKET`), send `[u32 LE length][JSON]` with `{"method":"<plugin>/<verb>","data":{}}`. Reply read best-effort, not parsed. Silent no-op if the env var is unset — so IPC users must be launched as Wayfire descendants (`[autostart]`). Needs Wayfire's `ipc` plugin in `core/plugins`.
 - **Security:** never log lumen-lockscreen's password buffer; notification content only at `debug()`. See those components' docs.
-- **`CcStyle` colour tokens must stay `const`** — see `lumen-panel/CLAUDE.md`.
+- **`CcStyle` colours: never `static` fields initialised by calls** (class_init never runs) — see `lumen-panel/CLAUDE.md`.
 - Vala `Object` is ambiguous with `using Json;`: spell `GLib.Object`.
 - `Gtk.EventControllerKey` on a window: `((Gtk.Widget) win).add_controller(...)` to disambiguate from `ShortcutManager.add_controller`.
-- SVG `stroke="currentColor"` isn't honored by GTK4 CSS unless loaded as a symbolic icon — hard-code `stroke="#ffffff"` (precedent: `lumen-panel/src/res/sound-{max,mute}.svg`).
+- SVG `stroke="currentColor"` isn't honored by GTK4 for non-symbolic images. Recolourable icons (lumen-panel): write `url(#gpa:foreground) #ffffff` and load as a `Gtk.Svg` paintable (GTK ≥ 4.22) so `Gtk.Image` tints with CSS `color` — see `lumen-panel/CLAUDE.md`. Elsewhere hard-code `#ffffff`.

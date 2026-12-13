@@ -22,6 +22,6 @@ public class TrayButton : Gtk.Box {
     public void set_icon_from_resource (string name) {
         if (name == current) return;
         current = name;
-        image.set_from_resource ("/dev/lumen/panel/icons/" + name + ".svg");
+        image.set_from_paintable (CcStyle.icon (name));
     }
 }

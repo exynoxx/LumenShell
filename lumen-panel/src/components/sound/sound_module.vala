@@ -21,7 +21,7 @@ public class SoundModule : GLib.Object {
         var mute_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         mute_btn.add_css_class ("cc-icon-btn");
         mute_img = new Gtk.Image () { pixel_size = 20 };
-        mute_img.set_from_resource (CcStyle.icon ("sound-max"));
+        mute_img.set_from_paintable (CcStyle.icon ("sound-max"));
         mute_btn.set_child (mute_img);
         mute_btn.clicked.connect (() => service.toggle_mute ());
         top.append (mute_btn);
@@ -70,7 +70,7 @@ public class SoundModule : GLib.Object {
         slider.set_value (service.volume_percent);
         if (service.muted != shown_muted) {
             shown_muted = service.muted;
-            mute_img.set_from_resource (CcStyle.icon (shown_muted ? "sound-mute" : "sound-max"));
+            mute_img.set_from_paintable (CcStyle.icon (shown_muted ? "sound-mute" : "sound-max"));
         }
         device_lbl.label = active_sink_name ();
     }

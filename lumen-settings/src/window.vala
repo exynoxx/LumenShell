@@ -78,16 +78,17 @@ namespace LumenSettings {
         }
 
         void restart_current_page() {
+            restart(restart_target);
+        }
+
+        public static void restart(string target) {
             try {
                 // pkill -x matches the kernel comm, capped at 15 chars; longer
                 // names never match and the old daemon keeps its bus name.
-                var comm = restart_target.length > 15
-                    ? restart_target.substring(0, 15) : restart_target;
-                GLib.Process.spawn_command_line_async(
-                    "sh -c 'pkill -x %s; sleep 0.3; setsid -f %s'".printf(
-                        comm, restart_target));
+                var comm = target.length > 15 ? target.substring(0, 15) : target;
+                GLib.Process.spawn_command_line_async("sh -c 'pkill -x %s; sleep 0.3; setsid -f %s'".printf(comm, target));
             } catch (GLib.SpawnError e) {
-                warning("lumen-settings: failed to restart %s: %s", restart_target, e.message);
+                warning("lumen-settings: failed to restart %s: %s", target, e.message);
             }
         }
     }

@@ -17,8 +17,6 @@ public class App : Gtk.Application {
         if (activated) return;
         activated = true;
 
-        LumenCommon.Css.install(AGENT_CSS);
-
         if (!register_agent()) {
             // Another agent owns this session, or no polkit: exit, don't linger.
             quit();

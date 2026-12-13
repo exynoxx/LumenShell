@@ -6,19 +6,21 @@ public interface IControlModule : GLib.Object {
     public signal void open_detail ();
 }
 
-// Colours for code-drawn widgets (mirrors .cc-* in style.css). MUST stay `const`:
-// nothing instantiates CcStyle, so class_init never runs and a static initialized
-// from a function call would read back transparent.
+// Colours for code-drawn widgets (mirrors .cc-* in style.css). Methods, not
+// statics: nothing instantiates CcStyle, so class_init never runs and a static
+// initialized from a call would read back transparent. `green` is a status colour.
 public class CcStyle {
-    public const Gdk.RGBA accent       = { 0.039f, 0.518f, 1.0f,   1f };    // #0A84FF
-    public const Gdk.RGBA green        = { 0.204f, 0.780f, 0.349f, 1f };    // #34C759
-    public const Gdk.RGBA label        = { 1f, 1f, 1f, 1f };
-    public const Gdk.RGBA separator    = { 1f, 1f, 1f, 0.10f };
-    public const Gdk.RGBA row_selected = { 0.039f, 0.518f, 1.0f, 0.18f };
-    public const Gdk.RGBA row_hover    = { 1f, 1f, 1f, 0.06f };
+    public const Gdk.RGBA green = { 0.204f, 0.780f, 0.349f, 1f };    // #34C759
+    public static Gdk.RGBA accent ()       { return Theme.rgba ("cc.accent"); }
+    public static Gdk.RGBA label ()        { return Theme.rgba ("tray.text"); }
+    public static Gdk.RGBA separator ()    { return Theme.rgba ("cc.separator"); }
+    public static Gdk.RGBA row_selected () { return Theme.rgba ("cc.accent", 0.18f); }
+    public static Gdk.RGBA row_hover ()    { return Theme.rgba ("cc.row-hover"); }
 
-    public static string icon (string name) {
-        return "/dev/lumen/panel/icons/" + name + ".svg";
+    // Vector paintable recoloured by GtkImage from the CSS `color` (the SVGs paint
+    // with url(#gpa:foreground), which only Gtk.Svg understands; GTK >= 4.22).
+    public static Gdk.Paintable icon (string name) {
+        return new Gtk.Svg.from_resource ("/dev/lumen/panel/icons/" + name + ".svg");
     }
 }
 
@@ -197,7 +199,7 @@ public class CcToggleRow : Gtk.Box {
         toggle_btn.add_css_class ("cc-toggle");
         toggle_img = new Gtk.Image () { pixel_size = 20 };
         shown_icon = off_icon;
-        toggle_img.set_from_resource (CcStyle.icon (off_icon));
+        toggle_img.set_from_paintable (CcStyle.icon (off_icon));
         toggle_btn.set_child (toggle_img);
         toggle_btn.clicked.connect (() => toggled (!_on));
         append (toggle_btn);
@@ -232,7 +234,7 @@ public class CcToggleRow : Gtk.Box {
         var icon = on ? on_icon : off_icon;
         if (icon == shown_icon) return;
         shown_icon = icon;
-        toggle_img.set_from_resource (CcStyle.icon (icon));
+        toggle_img.set_from_paintable (CcStyle.icon (icon));
     }
 
     public void set_subtitle (string s) {

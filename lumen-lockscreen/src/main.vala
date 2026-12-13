@@ -20,8 +20,7 @@ public class LockApp : Gtk.Application {
         DiagLog.log("activate: session-lock-supported=%s",
             GtkSessionLock.is_supported().to_string());
 
-        Theme.load();
-        LumenCommon.Css.install_resource("/org/lumenshell/lockscreen/res/style.css", Theme.generate_root_css());
+        Theme.apply();
 
         manager = new LockManager(this);
         service = new LockService(manager);

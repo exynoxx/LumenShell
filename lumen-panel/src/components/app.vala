@@ -251,14 +251,14 @@ public class AppEntry : Gtk.Button {
     const int   SPLIT_INSET   = 8;
     const int   SPLIT_H       = 3;
     const int   SPLIT_GAP     = 3;
-    static Gdk.RGBA SPLIT_DIM = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.35f);
+    static Gdk.RGBA SPLIT_DIM = Theme.rgba("app.indicator", 0.35f);
 
     // Pinned-but-closed icons under dim-closed.
     const float DIM_OPACITY    = 0.65f;
     const float DIM_SATURATION = 0.2f;
     const float DIM_BRIGHTNESS = 0.75f;
 
-    static Gdk.RGBA WHITE = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 1.0f);
+    static Gdk.RGBA WHITE = Theme.rgba("app.indicator");
 
     const int   OPEN_SHADE_H     = 12;   // px height of the bottom shading band
     const float OPEN_SHADE_ALPHA = 0.5f; // bottom-of-shade tint strength
@@ -272,12 +272,12 @@ public class AppEntry : Gtk.Button {
     const int   OPEN_EMBER_INSET = 18;
     const int   OPEN_EMBER_H     = 2;
     const int   OPEN_MARK_GAP    = 4;    // px from ticks/pip to the bottom edge
-    static Gdk.RGBA OPEN_TICK_COLOR  = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.80f);
-    static Gdk.RGBA OPEN_PIP_COLOR   = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.75f);
-    static Gdk.RGBA OPEN_EMBER_COLOR = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.45f);
+    static Gdk.RGBA OPEN_TICK_COLOR  = Theme.rgba("app.indicator", 0.80f);
+    static Gdk.RGBA OPEN_PIP_COLOR   = Theme.rgba("app.indicator", 0.75f);
+    static Gdk.RGBA OPEN_EMBER_COLOR = Theme.rgba("app.indicator", 0.45f);
     const int   OPEN_SEG_INSET   = 14;
     const int   OPEN_SEG_H       = 2;
-    static Gdk.RGBA OPEN_SEG_COLOR   = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.55f);
+    static Gdk.RGBA OPEN_SEG_COLOR   = Theme.rgba("app.indicator", 0.55f);
 
     static bool open_color_loaded = false;
     static Gdk.RGBA open_color_val;
@@ -285,8 +285,8 @@ public class AppEntry : Gtk.Button {
         return lazy_color(ref open_color_loaded, ref open_color_val,
                           "app.open-indicator-color", "rgba(61,122,255,1)");
     }
-    static Gdk.RGBA OPEN_GLASS_TOP = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.22f);
-    static Gdk.RGBA OPEN_GLASS_BOT = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.08f);
+    static Gdk.RGBA OPEN_GLASS_TOP = Theme.rgba("app.indicator", 0.22f);
+    static Gdk.RGBA OPEN_GLASS_BOT = Theme.rgba("app.indicator", 0.08f);
     const int OPEN_GLASS_INSET  = 4;   // px gap from the slot edge
     const int OPEN_GLASS_RADIUS = 8;   // px corner rounding (matches .dragging)
 
@@ -716,7 +716,7 @@ public class AppEntry : Gtk.Button {
 
     static Gdk.RGBA ACTIVE_GLASS_TOP = LumenCommon.Draw.rgba(0.08f, 0.16f, 0.35f, 0.60f);
     static Gdk.RGBA ACTIVE_GLASS_BOT = LumenCommon.Draw.rgba(0.08f, 0.16f, 0.35f, 0.30f);
-    static Gdk.RGBA ACTIVE_CIRCLE_FILL = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.65f);
+    static Gdk.RGBA ACTIVE_CIRCLE_FILL = Theme.rgba("app.indicator", 0.65f);
 
     void draw_open_dot (Gtk.Snapshot s) {
         LumenCommon.Draw.fill_rounded(s, (get_width() - OPEN_DOT_D) / 2f,

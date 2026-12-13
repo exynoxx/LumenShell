@@ -5,13 +5,13 @@
 }
 
 .lockscreen-backdrop {
-    background-color: black;               /* shows through blur edges */
+    background-color: @lockscreen_backdrop;   /* shows through blur edges */
 }
 
 /* Clock (secondary outputs). */
 .lockscreen-clock {
     color: @lockscreen_text;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    text-shadow: 0 1px 6px alpha(@lockscreen_text_shadow, 0.9);
 }
 .lockscreen-date {
     color: @lockscreen_muted_text;
@@ -22,14 +22,14 @@
     color: @lockscreen_text;
     font-weight: 600;
     font-size: 1.35em;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 1px 6px @lockscreen_text_shadow;
 }
 
 .lockscreen-caps,
 .lockscreen-status {
     color: @lockscreen_muted_text;
     font-size: 0.9em;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 1px 4px @lockscreen_text_shadow;
 }
 .lockscreen-status-error {
     color: @lockscreen_entry_error;
@@ -98,7 +98,7 @@
 .lockscreen-power-label {
     color: @lockscreen_text;
     font-size: 0.85em;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+    text-shadow: 0 1px 6px @lockscreen_text_shadow;
 }
 
 /* Failure shake on the password column. */

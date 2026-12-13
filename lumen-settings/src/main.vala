@@ -20,10 +20,7 @@ namespace LumenSettings {
                 return;
             }
 
-            // The bundled palette is dark-only; force libadwaita to match.
-            Adw.StyleManager.get_default().color_scheme = Adw.ColorScheme.FORCE_DARK;
-
-            Theme.install();
+            Theme.install();   // also sets FORCE_DARK/FORCE_LIGHT from theme.mode
             // Sidebar icons ship in the gresource so the user's icon theme can't swap or drop them.
             Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
                 .add_resource_path("/org/lumenshell/settings/icons");

@@ -52,7 +52,7 @@ public class ExitTray : GLib.Object, ITrayApplet, IControlModule {
         var btn = new Gtk.Button () { halign = Gtk.Align.CENTER };
         btn.add_css_class ("cc-power-btn");
         var img = new Gtk.Image () { pixel_size = 22 };
-        img.set_from_resource (CcStyle.icon (icon_name));
+        img.set_from_paintable (CcStyle.icon (icon_name));
         btn.set_child (img);
         btn.clicked.connect (() => on_click ());
         col.append (btn);

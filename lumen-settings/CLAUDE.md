@@ -1,6 +1,6 @@
 # lumen-settings
 
-GTK4/Adwaita config app (`SettingsApp : Adw.Application`, id `org.lumenshell.Settings`), normal XDG window, `Adw.NavigationSplitView` with a `ToolbarView`+`HeaderBar` per side; `FORCE_DARK`. Pages implement `SettingsPage` (`page.vala`), registered by group in `main.vala`; `build()` returns an `Adw.PreferencesPage`. Display-profile store / AccountsService / backends: see `lumen-common/CLAUDE.md`.
+GTK4/Adwaita config app (`SettingsApp : Adw.Application`, id `org.lumenshell.Settings`), normal XDG window, `Adw.NavigationSplitView` with a `ToolbarView`+`HeaderBar` per side. Pages implement `SettingsPage` (`page.vala`), registered by group in `main.vala`; `build()` returns an `Adw.PreferencesPage`. Colour scheme follows `theme.mode` (FORCE_DARK unless `"light"`) via `Theme.install()`, which re-runs live and swaps its CSS provider. Display-profile store / AccountsService / backends: see `lumen-common/CLAUDE.md`.
 
 ## Restart
 
@@ -26,4 +26,6 @@ Writes `~/.config/lumen-shell/` files, then restarts the page's `restart_target(
 - Panel page splits one RGB into "normal"/"auto-hide" opacity sliders → `panel.background` / `panel.autohide-background`.
 - Search page restarts lumen-search (reads config only at startup).
 - `Adw.EntryRow` has no subtitle — entry hints go in tooltips.
+- Wallpaper page **Appearance** (Dark/Light): merges the preset from `src/res/theme-presets.json` (`{"dark"|"light": {"theme"|"osd"|"notifications": {key: colour}}}` → `theme.json`/`osd.json`/`notifications.json`; add a group name in `apply_mode()` for a new file) and writes `theme.mode` + `theme.apply-system` to theme.json, then re-installs its own theme and restarts lumen-panel, lumen-osd, lumen-notifications (`SettingsWindow.restart()`; lockscreen/polkit reload on show). "Apply to other apps" sets `org.gnome.desktop.interface color-scheme` (skipped if the schema is absent); off leaves it untouched.
+- `JsonStore.save()` merges onto the file as it is now (only keys set since the last save win), so pages with stale snapshots of the same file don't undo each other.
 - Theme: `Paths.theme_file("LUMEN_SETTINGS_THEME_FILE", "theme.json", "lumen-settings/default-settings-theme.json")`; colour keys → `@define-color` (dots/hyphens → underscores). The user copy is the shell-wide `theme.json` the Panel page also edits.
