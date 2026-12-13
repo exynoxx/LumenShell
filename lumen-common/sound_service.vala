@@ -162,7 +162,6 @@ public class SoundService : GLib.Object {
     }
 
     public void change_volume(int pct) {
-        pct = pct.clamp(0, 100);
         if (pct == volume_percent && !muted) return;
 
         volume_out.push(pct);
@@ -181,7 +180,6 @@ public class SoundService : GLib.Object {
     }
 
     public void change_default_sink(string sink_id) {
-        if (sink_id == "") return;
         pactl.set_default_sink(sink_id);
         need_info = true;
         default_sink = sink_id;
@@ -189,7 +187,6 @@ public class SoundService : GLib.Object {
     }
 
     public void change_input_volume(int pct) {
-        pct = pct.clamp(0, 100);
         if (pct == input_volume_percent && !input_muted) return;
 
         volume_in.push(pct);
@@ -208,7 +205,6 @@ public class SoundService : GLib.Object {
     }
 
     public void change_default_source(string source_id) {
-        if (source_id == "") return;
         pactl.set_default_source(source_id);
         need_info = true;
         default_source = source_id;

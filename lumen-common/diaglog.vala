@@ -71,9 +71,6 @@ namespace LumenCommon {
             if ((level & LogLevelFlags.LEVEL_ERROR)    != 0) return "ERROR";
             if ((level & LogLevelFlags.LEVEL_CRITICAL) != 0) return "CRIT";
             if ((level & LogLevelFlags.LEVEL_WARNING)  != 0) return "WARN";
-            if ((level & LogLevelFlags.LEVEL_MESSAGE)  != 0) return "MSG";
-            if ((level & LogLevelFlags.LEVEL_INFO)     != 0) return "INFO";
-            if ((level & LogLevelFlags.LEVEL_DEBUG)    != 0) return "DEBUG";
             return "LOG";
         }
     }

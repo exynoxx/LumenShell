@@ -106,7 +106,6 @@ public class AccountsClient : GLib.Object {
     // So login managers preselect this session next time. polkit allows
     // own-user writes for the active local session without a prompt.
     public static void set_current_session(string session_id) {
-        if (session_id == "") return;
         var path = current_user_path();
         if (path == "") return;
         try {

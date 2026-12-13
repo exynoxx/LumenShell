@@ -13,8 +13,7 @@ public class AvatarWidget : Gtk.Widget {
 
         int size = Theme.avatar_size;
 
-        bool have_user = icon_path != "" && FileUtils.test(icon_path, FileTest.EXISTS);
-        if (have_user) {
+        if (icon_path != "") {   // load_current_user() already checked it exists
             pic = new Gtk.Picture.for_filename(icon_path);
             pic.content_fit = Gtk.ContentFit.COVER;
             inset = 0;

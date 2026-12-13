@@ -43,7 +43,6 @@ public class LogindBridge : GLib.Object {
     }
 
     void resolve_session() {
-        if (manager == null) return;
         try {
             var env_id = Environment.get_variable("XDG_SESSION_ID");
             if (env_id != null && env_id != "") {
@@ -96,7 +95,6 @@ public class LogindBridge : GLib.Object {
             inhibit_fd = out_fds.get(handle);
         } catch (Error e) {
             warning("logind: take inhibitor: %s", e.message);
-            inhibit_fd = -1;
         }
     }
 
@@ -119,7 +117,6 @@ public class LogindBridge : GLib.Object {
             idle_fd = out_fds.get(handle);
         } catch (Error e) {
             warning("logind: take idle inhibitor: %s", e.message);
-            idle_fd = -1;
         }
     }
 

@@ -11,12 +11,7 @@ public class LockBackdrop : Gtk.Widget {
             hexpand = true,
             vexpand = true,
         };
-        if (blurred != null) {
-            pic.set_paintable(blurred);
-        } else if (Theme.background_image != ""
-                   && FileUtils.test(Theme.background_image, FileTest.EXISTS)) {
-            pic.file = File.new_for_path(Theme.background_image);
-        }
+        pic.set_paintable(blurred);   // null (no usable wallpaper): just the scrim
         pic.set_parent(this);
     }
 

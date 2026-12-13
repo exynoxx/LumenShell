@@ -31,8 +31,7 @@ namespace LumenCommon {
             var gone = new GenericArray<Gdk.Monitor>();
             wins.foreach((mon, win) => { if (!contains(live, mon)) gone.add(mon); });
             foreach (var mon in gone.data) {
-                var win = wins.get(mon);
-                if (win != null) ((Gtk.Window) win).destroy();
+                ((Gtk.Window) wins.get(mon)).destroy();
                 wins.remove(mon);
             }
         }

@@ -33,8 +33,6 @@ public class LockManager : GLib.Object {
 
         DiagLog.log("manager: idle_timeout_ms=%d", Theme.idle_timeout_ms);
 
-        init_wlhooks();
-
         // Idle auto-lock. Arm immediately; disarm while locked so it can't
         // re-fire, re-arm on unlock.
         this.idle = new IdleWatcher((uint32) Theme.idle_timeout_ms);
@@ -89,20 +87,6 @@ public class LockManager : GLib.Object {
     private static bool lock_on_suspend_enabled() {
         var v = LumenCommon.Ini.get_str(Paths.power_ini(), "power", "lock-on-suspend");
         return v == null || v.strip() == "true";
-    }
-
-    // Bind ext-idle-notify-v1 (idle auto-lock) on GTK's own wl_display, so the
-    // GDK main loop dispatches the idled/resumed events.
-    private void init_wlhooks() {
-        var gdk = Gdk.Display.get_default();
-        if (gdk is Gdk.Wayland.Display) {
-            unowned Wl.Display wl = ((Gdk.Wayland.Display) gdk).get_wl_display();
-            if (WLHooks.idle_notify_init(wl) == 0) {
-                DiagLog.log("wlhooks: idle_notify_init ok");
-                return;
-            }
-        }
-        warning("lumen-lockscreen: wlhooks init failed; idle auto-lock disabled");
     }
 
     // ---- lock --------------------------------------------------------------

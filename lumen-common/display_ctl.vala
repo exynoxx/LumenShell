@@ -96,7 +96,7 @@ public class DisplayCtl {
             warning("cannot connect to Wayland display '%s' (not running under Wayfire?)", sock);
             return false;
         }
-        if (WLHooks.output_mgmt_init((!) wl) != 0 || !WLHooks.output_mgmt_available()) {
+        if (WLHooks.output_mgmt_init((!) wl) != 0) {
             warning("compositor lacks wlr-output-management-v1");
             return false;
         }
@@ -113,7 +113,6 @@ public class DisplayCtl {
             var h = new Head();
             h.idx = idx;
             h.name = name;
-            h.identity = DisplayProfileStore.identity_for("", "", "", desc, name);
             h.enabled = enabled;
             h.pos_x = x; h.pos_y = y;
             h.transform = transform;
@@ -122,9 +121,7 @@ public class DisplayCtl {
         });
 
         WLHooks.output_mgmt_for_each_head_identity((idx, name, make, model, serial, desc) => {
-            var h = by_name.get(name);
-            if (h != null) h.identity =
-                DisplayProfileStore.identity_for(make, model, serial, desc, name);
+            by_name.get(name).identity = DisplayProfileStore.identity_for(make, model, serial, desc, name);
         });
 
         var ids = new GenericArray<string>();

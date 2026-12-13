@@ -21,7 +21,7 @@ namespace LumenSession {
             return 1;
         }
 
-        if (WLHooks.output_mgmt_init(display) != 0 || !WLHooks.output_mgmt_available()) {
+        if (WLHooks.output_mgmt_init(display) != 0) {
             warning("lumen-session: compositor lacks wlr-output-management-v1; "
                     + "nothing to do");
             return 1;

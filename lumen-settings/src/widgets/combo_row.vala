@@ -8,7 +8,7 @@ namespace LumenSettings {
                         string? initial_value = null, string subtitle = "") {
             use_markup = false;
             this.title = title;
-            this.subtitle = subtitle ?? "";
+            this.subtitle = subtitle;
             this.values = values;
 
             // Not `new Gtk.StringList(labels)`: it expects NULL termination,
