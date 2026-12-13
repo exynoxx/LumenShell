@@ -51,13 +51,11 @@ public class BluetoothService : GLib.Object {
     }
 
     public void connect_device(string mac) {
-        btctl.connect(mac);
-        schedule_rescan(1600);
+        LumenCommon.Proc.off_main("bt-connect", () => btctl.connect(mac), () => refresh_scan(false));
     }
 
     public void disconnect_device(string mac) {
-        btctl.disconnect(mac);
-        schedule_rescan(1000);
+        LumenCommon.Proc.off_main("bt-disconnect", () => btctl.disconnect(mac), () => refresh_scan(false));
     }
 
     public void pair_device(string mac) {
@@ -65,8 +63,7 @@ public class BluetoothService : GLib.Object {
     }
 
     public void remove_device(string mac) {
-        btctl.remove(mac);
-        schedule_rescan(800);
+        LumenCommon.Proc.off_main("bt-remove", () => btctl.remove(mac), () => refresh_scan(false));
     }
 
     public void request_device_details(string mac) {
@@ -92,13 +89,6 @@ public class BluetoothService : GLib.Object {
             scanning       = false;
             scan_in_flight = false;
             state_changed();
-        });
-    }
-
-    private void schedule_rescan(uint delay_ms) {
-        GLib.Timeout.add(delay_ms, () => {
-            refresh_scan(false);
-            return Source.REMOVE;
         });
     }
 
