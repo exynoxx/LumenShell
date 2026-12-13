@@ -155,7 +155,7 @@ namespace LumenSettings {
             var bat = PowerSys.charge_battery();
             var g = new Adw.PreferencesGroup() { title = "Power management" };
             if (ppd == null && bat == null) {
-                g.description = "No power manager found. Install TLP or power-profiles-daemon (what KDE Plasma uses) for power modes and charge limits.";
+                g.description = "No power manager found. Install TLP or power-profiles-daemon (KDE) for power modes and charge limits.";
                 return g;
             }
 
