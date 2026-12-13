@@ -150,7 +150,7 @@ private static int handle_display_current() {
 public static int main(string[] args) {
     if (args.length < 2) { stderr.printf(USAGE); return 1; }
 
-    // Children inherit this: pactl/brightnessctl output is machine-parsed.
+    // Children inherit this: pactl output is machine-parsed.
     Environment.set_variable("LC_ALL", "C", true);
 
     switch (args[1]) {

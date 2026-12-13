@@ -114,36 +114,15 @@ public class Backends {
         return 0;
     }
 
-    // `brightnessctl -m set` prints the post-change CSV line itself, so one
-    // spawn both sets and reports.
-    public static State brightness_raise(int step) {
-        return set_brightness(null, "%d%%+".printf(step));
-    }
-    public static State brightness_lower(int step) {
-        return set_brightness(null, "%d%%-".printf(step));
-    }
-    public static State kbd_brightness_raise(int step) {
-        return set_brightness("*::kbd_backlight", "%d%%+".printf(step));
-    }
-    public static State kbd_brightness_lower(int step) {
-        return set_brightness("*::kbd_backlight", "%d%%-".printf(step));
-    }
+    public static State brightness_raise(int step) { return step_backlight("backlight", "", step); }
+    public static State brightness_lower(int step) { return step_backlight("backlight", "", -step); }
+    public static State kbd_brightness_raise(int step) { return step_backlight("leds", "::kbd_backlight", step); }
+    public static State kbd_brightness_lower(int step) { return step_backlight("leds", "::kbd_backlight", -step); }
 
-    private static State set_brightness(string? device, string value) {
-        string[] argv = (device == null)
-            ? new string[]{ "brightnessctl", "-m", "set", value }
-            : new string[]{ "brightnessctl", "--device=" + device, "-m", "set", value };
-        string? raw = LumenCommon.Proc.run_capture(argv);
-        // Format: name,class,current,pct,max  (pct includes %)
-        var parts = (raw ?? "").strip().split(",");
-        double v = 0.0;
-        if (parts.length >= 4) {
-            var pct_str = parts[3].replace("%", "").strip();
-            int n = 0;
-            if (int.try_parse(pct_str, out n))
-                v = (n / 100.0).clamp(0.0, 1.0);
-        }
-        return State() { value = v, muted = false };
+    private static State step_backlight(string subsystem, string suffix, int delta) {
+        var dev = LumenCommon.Backlight.find(subsystem, suffix);
+        if (dev == null) return State() { value = 0.0, muted = false };
+        return State() { value = dev.step(delta) / 100.0, muted = false };
     }
 
     public static bool caps_lock_on() {

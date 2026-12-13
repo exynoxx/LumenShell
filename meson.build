@@ -43,6 +43,7 @@ common_base = files(
   'lumen-common/accounts.vala',
   'lumen-common/display_profiles.vala',
   'lumen-common/tray_applets.vala',
+  'lumen-common/backlight.vala',
 )
 
 # + gtk4.

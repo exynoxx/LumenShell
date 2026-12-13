@@ -6,5 +6,5 @@ CLI: `--output-volume|--input-volume raise|lower|mute-toggle [--step N]` (defaul
 
 - Sets `LC_ALL=C` **on its own environment once** (no per-query `env LC_ALL=C` wrapper process).
 - Sends no `timeout-ms`; the daemon's theme default applies.
-- `backends.vala`: `pactl` (parses `\d+%` + lowercased mute), `brightnessctl -m` (kbd device `'*::kbd_backlight'`) via `Proc.run_capture`; capslock read straight from `/sys/class/leds/*::capslock/brightness`. Values clamped to [0,1].
+- `backends.vala`: `pactl` (parses `\d+%` + lowercased mute), brightness via `LumenCommon.Backlight.step()` (`backlight` / `leds/*::kbd_backlight`); capslock read straight from `/sys/class/leds/*::capslock/brightness`. Values clamped to [0,1].
 - `DisplayCtl` (Win+P logic, sync Wayland, `Mode.key()/parse()` contract): see lumen-common/CLAUDE.md.

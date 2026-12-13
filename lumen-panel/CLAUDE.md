@@ -26,7 +26,7 @@ GTK4 layer-shell panel: launcher, app entries, a tray that expands into one Cont
 
 - `battery_service.vala` — UPower over system bus, not sysfs; proxies with NONE flags so GLib keeps the property cache live. `icon_name()` is the one icon ladder.
 - `power_profile*.vala` — PPD (`org.freedesktop.UPower.PowerProfiles`, fallback `net.hadess.PowerProfiles`), `PropertiesChanged`-driven. TLP fallback has no change signal: re-queried when AC flips; `tlp-stat` off main thread.
-- `brightness_service.vala` — reads `/sys/class/backlight` on a 1 s poll **only while a slider is mapped** (`watch()`/`unwatch()` refcount); writes `brightnessctl -d <device>` (carries udev perms) through a `Coalescer`. No device ⇒ tile hidden.
+- `brightness_service.vala` — reads `/sys/class/backlight` on a 1 s poll **only while a slider is mapped** (`watch()`/`unwatch()` refcount); writes via `LumenCommon.Backlight` (logind `SetBrightness`) through a `Coalescer`. No device ⇒ tile hidden.
 - `sni/` — watcher owns `org.kde.StatusNotifierWatcher`; if a full DE already owns it, **attaches as a host** (`attach_foreign`) instead of fighting. `sni_item` proxy uses `DO_NOT_LOAD_PROPERTIES` (the construction `GetAll` duplicates `refresh()`). `sni_menu`: `AboutToShow` before open, submenus re-fetched each open.
 
 ## Quirks

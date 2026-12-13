@@ -19,6 +19,7 @@ Source-level shared code, compiled into consumers via the root `meson.build` gro
 - `diaglog.vala` — logs to **`$XDG_RUNTIME_DIR/<name>.log`, not /tmp** (0700, not world-readable); WARNING+ filed, still chains to `Log.writer_default`. Never pass secrets. lockscreen + settings.
 - `desktop_exec.vala` — `strip_field_codes()` is a `%`-flag char scan (`%%` → `%`); don't regress to space-splitting.
 - `proc.vala` — `run_capture(argv, env?)`: env via `SubprocessLauncher.setenv` (no `env LC_ALL=C` wrapper process); nonzero exit not an error, null only on `GLib.Error`. `LineWatcher`: long-lived event command under `LC_ALL=C`, `PR_SET_PDEATHSIG`, `stop()` doesn't emit `ended`. `Coalescer`: 40 ms latest-wins for slider writes.
+- `backlight.vala` — `Backlight.find(subsystem, suffix)`: sysfs reads, writes via logind `Session.SetBrightness` on `session/auto` (no brightnessctl/udev rule; needs the caller inside the active session). `step()` moves ≥1 raw level so 3-level keyboard LEDs respond to a 5% step. Sync DBus call (fine for a 40 ms-coalesced slider and a one-shot CLI).
 - `accounts.vala` setters clear the `load_current_user()` cache.
 
 ## DisplayCtl + display-profiles.json
