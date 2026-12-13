@@ -353,7 +353,7 @@ Wayfire IPC is already aligned: every caller goes through `LumenCommon.WayfireIp
 
 Also: panel mixes Gee and GLib collections (−1 dependency if all GLib, see 2026-11-07 panel); drawer `SearchDb` prefix+PatternSpec vs lumen-search `Fuzzy.match` — sharing changes drawer ranking, so a product call, not a cleanup [lumen-drawer/src/searchdb.vala:31-57]; layer-shell `is_supported()` checked in osd/notifications only — pick one rule; wlhooks `idle_inhibit.c:28-37` uses a private registry (probably to avoid re-firing seat/toplevel handlers) — document, don't merge.
 
-## Over-defensive (~150 lines)
+## Over-defensive (~150 lines) — **[DONE]** `0ab0564` common/settings/lockscreen/session, `26eacfb` osd/osdctl/notifications/drawer/polkit/search, `3a29a6c` panel, `72e00ae` plugins. Skipped: `TrayBar.ensure_cc` eager build (needs TrayBar API change); `OsdService.show` keeps `throws` (valac DBus warning).
 
 **Plugins** (each fix stays inside its own plugin file):
 - `hard_reset()` only runs while active (from `activation.cancel`, closing `on_frame`, or `fini` which already checks `state != IDLE`); its inner `state != IDLE` + node null checks are always true. zoom has two back-to-back `state != IDLE` blocks. ~45 lines. [curtain-peek.cpp:613,622,634; slide-peek.cpp:344,365; zoom-peek.cpp:279,293,305; fly-peek.cpp:420,425,434; desktop-peek.cpp:74,230; panel-push.cpp:232]
