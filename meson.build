@@ -624,48 +624,18 @@ install_data(
 
 # --- wayfire-plugins/* ---
 # C++ is only enabled when a plugin is, so the Vala tree builds without it.
-if get_option('with_desktop_peek') \
-   or get_option('with_curtain_peek') \
-   or get_option('with_slide_peek') \
-   or get_option('with_zoom_peek') \
-   or get_option('with_fly_peek') \
-   or get_option('with_panel_push') \
-   or get_option('with_startup_zoom') \
-   or get_option('with_night_light')
+wayfire_plugins = []
+foreach p : ['desktop-peek', 'curtain-peek', 'slide-peek', 'zoom-peek', 'fly-peek', 'panel-push', 'startup-zoom', 'night-light']
+  if get_option('with_' + p.underscorify())
+    wayfire_plugins += p
+  endif
+endforeach
+if wayfire_plugins.length() > 0
   add_languages('cpp', native: false)
 endif
-
-if get_option('with_desktop_peek')
-  subdir('wayfire-plugins/desktop-peek')
-endif
-
-if get_option('with_curtain_peek')
-  subdir('wayfire-plugins/curtain-peek')
-endif
-
-if get_option('with_slide_peek')
-  subdir('wayfire-plugins/slide-peek')
-endif
-
-if get_option('with_zoom_peek')
-  subdir('wayfire-plugins/zoom-peek')
-endif
-
-if get_option('with_fly_peek')
-  subdir('wayfire-plugins/fly-peek')
-endif
-
-if get_option('with_panel_push')
-  subdir('wayfire-plugins/panel-push')
-endif
-
-if get_option('with_startup_zoom')
-  subdir('wayfire-plugins/startup-zoom')
-endif
-
-if get_option('with_night_light')
-  subdir('wayfire-plugins/night-light')
-endif
+foreach p : wayfire_plugins
+  subdir('wayfire-plugins' / p)
+endforeach
 
 # --- dev environment (`meson devenv -C build`) ---
 # GSK_RENDERER mirrors start-lumenshell so dev runs match the real session.
