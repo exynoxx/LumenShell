@@ -1,0 +1,27 @@
+# lumen-settings
+
+GTK4/Adwaita config app (`SettingsApp : Adw.Application`, id `org.lumenshell.Settings`), normal XDG window, `Adw.NavigationSplitView` with a `ToolbarView`+`HeaderBar` per side; `FORCE_DARK`. Pages implement `SettingsPage` (`page.vala`), registered by group in `main.vala`; `build()` returns an `Adw.PreferencesPage`. Display-profile store / AccountsService / backends: see `lumen-common/CLAUDE.md`.
+
+## Restart
+
+Writes `~/.config/lumen-shell/` files, then restarts the page's `restart_target()` (Restart button `pack_end`ed in the *content* header, shown only if non-null): `sh -c 'pkill -x <comm>; sleep 0.3; setsid -f <target>'`. `<comm>` = target **truncated to 15 chars** — `pkill -x` matches kernel `comm` (capped at 15), so `lumen-lockscreen`/`lumen-notifications` otherwise never match and the old daemon survives.
+
+## IniStore (`stores/ini_store.vala`, GLib.KeyFile, KEEP_COMMENTS|KEEP_TRANSLATIONS)
+
+- **Normalised retry:** KeyFile rejects ordinary `wayfire.ini` content, so on load error every line that isn't blank / `#`-comment / `[group]` / in-group `key=value` is `#`-prefixed and reloaded from data (`;` comments, `=`-less lines, pre-group keys become comments and survive save).
+- **`writable` flag:** if even the normalised copy fails, `save()` warns and **refuses to write** — KeyFile would emit only the parsed fragment, truncating the user's file.
+
+## Wayfire (`src/wayfire/`, `WITH_WAYFIRE_CONFIG`, auto when libxml-2.0 found)
+
+- **`Wayfire.PluginList` is the single `[core] plugins` editor** (space-separated, order preserved, deduped). Drawer page (curtain vs slide) and Panel page (panel-push) delegate to it, never write the key themselves. It **always `reload()`s first**: several pages hold their own `IniStore` from the same startup snapshot, so without it a toggle writes back a stale list.
+- Metadata from `/usr/share/wayfire/metadata/*.xml`; sections without metadata get `generic_section_page`. Master-detail is an `Adw.NavigationView` of pushed `NavigationPage`s each with own `HeaderBar`.
+
+## Pages / rows
+
+- `pages/input_common.vala`: `SettingsRows` (abstract read/write × string/int/bool + shared row builders), backends `JsonRows`, `IniRows`, `InputSection : IniRows`. Pick a backend, don't hand-roll row plumbing.
+- Users page: display language = AccountsService `SetLanguage` (GDM turns it into `LANG`); formats = `LC_*` in `Paths.formats_env_conf()` (environment.d) because GDM imports the systemd user env and never sources profile.d — Fedora's `~/.i18n` is dead. Default apps mirror GNOME Settings (one content type + globs over the app's `get_supported_types()`). **No password row:** `SetPassword` needs auth_admin + a pre-crypted hash that bypasses PAM quality checks and the keyring; the only alternative is scraping passwd via a pty.
+- Display page writes `display-profiles.json` (on "Keep") and per-connector `wayfire.ini [output:NAME]`; output client is wlr-output-management via wlhooks on GTK's wl_display.
+- Panel page splits one RGB into "normal"/"auto-hide" opacity sliders → `panel.background` / `panel.autohide-background`.
+- Search page restarts lumen-search (reads config only at startup).
+- `Adw.EntryRow` has no subtitle — entry hints go in tooltips.
+- Theme: `Paths.theme_file("LUMEN_SETTINGS_THEME_FILE", "theme.json", "lumen-settings/default-settings-theme.json")`; colour keys → `@define-color` (dots/hyphens → underscores). The user copy is the shell-wide `theme.json` the Panel page also edits.
