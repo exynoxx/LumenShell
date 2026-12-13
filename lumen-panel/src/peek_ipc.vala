@@ -1,6 +1,5 @@
 // Compiled only with PANEL_PEEK. A verb whose plugin isn't loaded is unregistered,
 // so calling it is a harmless no-op.
-#if PANEL_PEEK
 public class PeekIpc : GLib.Object {
 
     // Whichever reveal plugin is loaded answers the generic lumen-peek verbs.
@@ -20,4 +19,3 @@ public class PeekIpc : GLib.Object {
         LumenCommon.WayfireIpc.send_method("wayfire-night-light/toggle");
     }
 }
-#endif

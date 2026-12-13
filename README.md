@@ -62,6 +62,8 @@ The Vala binaries are independent processes; they coordinate through DBus, Wayfi
 - **`lumen-lockscreen`** — invisible-until-locked daemon. Locks the session via `ext-session-lock-v1`, authenticates with PAM, respects logind lock/sleep, and auto-locks on idle. macOS-style blurred-desktop card. *(Built only when `gtk4-session-lock` + `pam` are present.)*
 - **`lumen-session`** — headless session daemon. Re-applies a remembered monitor layout on output hotplug via `wlr-output-management-v1`.
 - **`lumen-settings`** — GTK4/Adwaita config app. Edits the shared config files and restarts the affected binary.
+- **`lumen-search`** — Spotlight-style launcher and file search over the LocalSearch index (Win+Space). *(Built only when `tinysparql` is present.)*
+- **`lumen-polkit-agent`** — polkit authentication agent (password prompt for `pkexec` and friends). *(Built only when the polkit agent libraries are present.)*
 
 ## Command-line helpers
 
@@ -76,12 +78,14 @@ C++ `shared_module`s, each gated by a Meson option. IPC verbs are exposed throug
 - **`wayfire-curtain-peek`** — freezes a screenshot and splits it apart like curtains to reveal the live desktop grid (Win+S).
 - **`wayfire-slide-peek`** — slides the foreground off one edge while the desktop grid slides in from the opposite edge.
 - **`wayfire-zoom-peek`** — Launchpad-style: the desktop grid zooms down from above while the desktop behind it blurs.
+- **`wayfire-fly-peek`** — the desktop fades into a blur while the drawer's icons fly in from the screen edges.
 - **`wayfire-startup-zoom`** — one-shot zoom-from-center of all initial views on boot.
-- **`wayfire-default-focus`** — keeps keyboard focus on a designated layer-shell surface when no toplevel is focused.
+- **`wayfire-panel-push`** — slides the foreground off one edge to expose an auto-hidden panel.
+- **`wayfire-night-light`** — warm colour-temperature tint over the whole screen (toggled from the Control Center).
 
 ## Support library
 
-- **`wlhooks`** — Wayland helper library in C. Implements several Wayland protocols on GTK's existing `wl_display`: foreign-toplevel-management (open-window info), xdg-activation, wlr-output-management, ext-idle-notify, and wlr-screencopy.
+- **`wlhooks`** — Wayland helper library in C. Implements several Wayland protocols on GTK's existing `wl_display`: foreign-toplevel-management (open-window info), wlr-output-management, ext-idle-notify and idle-inhibit.
 
 # Build & install
 
@@ -116,9 +120,10 @@ sudo meson install -C build
 
 Useful options:
 
-- `-Dwith_desktop_peek=false` — skip a C++ Wayfire plugin if you don't have Wayfire dev headers. The same applies to `with_curtain_peek`, `with_slide_peek`, `with_zoom_peek` and `with_startup_zoom`.
+- `-Dwith_desktop_peek=false` — skip a C++ Wayfire plugin if you don't have Wayfire dev headers. The same applies to `with_curtain_peek`, `with_slide_peek`, `with_zoom_peek`, `with_fly_peek`, `with_panel_push`, `with_night_light` and `with_startup_zoom`.
 - `-Dwith_panel_peek=false` — build a standalone panel with no Wayfire coupling.
 - `-Dwith_lockscreen=disabled` — skip the lock screen (otherwise built automatically when `gtk4-session-lock` + `pam` are available).
+- `-Dwith_search=disabled` / `-Dwith_polkit_agent=disabled` — likewise for search and the polkit agent.
 - `--prefix=$HOME/.local` — install to your home instead of the system.
 
 ### 3. Run from the build tree (dev)

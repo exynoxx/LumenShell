@@ -186,8 +186,8 @@ public class CcToggleRow : Gtk.Box {
     string shown_icon;
     bool _on = false;
 
-    // compact: half-width tile — no chevron, ellipsized subtitle.
-    public CcToggleRow (string title, string on_icon, string off_icon, bool compact = false) {
+    // Half-width tile: no chevron, ellipsized subtitle.
+    public CcToggleRow (string title, string on_icon, string off_icon) {
         GLib.Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 12);
         add_css_class ("cc-row");
         this.on_icon = on_icon;
@@ -209,23 +209,14 @@ public class CcToggleRow : Gtk.Box {
         title_lbl.add_css_class ("cc-row-title");
         subtitle_lbl = new Gtk.Label ("") { xalign = 0 };
         subtitle_lbl.add_css_class ("cc-row-subtitle");
-        if (compact) {
-            // Ellipsize against the real allocation; a max-width-chars cap clips ordinary SSIDs.
-            subtitle_lbl.ellipsize = Pango.EllipsizeMode.END;
-            text.hexpand = true;
-        }
+        // Ellipsize against the real allocation; a max-width-chars cap clips ordinary SSIDs.
+        subtitle_lbl.ellipsize = Pango.EllipsizeMode.END;
+        text.hexpand = true;
         text.append (title_lbl);
         text.append (subtitle_lbl);
 
         var navbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
         navbox.append (text);
-        if (!compact) {
-            var grow = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0) { hexpand = true };
-            navbox.append (grow);
-            var chev = new Gtk.Label ("›") { valign = Gtk.Align.CENTER };
-            chev.add_css_class ("cc-chevron");
-            navbox.append (chev);
-        }
 
         var nav = new Gtk.Button () { hexpand = true };
         nav.add_css_class ("cc-nav");

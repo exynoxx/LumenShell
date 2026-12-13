@@ -20,8 +20,3 @@ scrollbar {
     font-weight: bold;
     color: @settings_text;
 }
-
-.lumen-about-subtitle,
-.lumen-about-value {
-    color: @settings_subtitle;
-}

@@ -258,12 +258,6 @@ class wayfire_night_light_t : public wf::per_output_plugin_instance_t
         return true;
     }
 
-    bool ipc_toggle()
-    {
-        return ((state == state_t::OFF) || (state == state_t::FADING_OUT))
-            ? ipc_start() : ipc_stop();
-    }
-
   private:
     void setup()
     {

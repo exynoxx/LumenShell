@@ -14,7 +14,6 @@ namespace LumenSettings {
             var palette = new LumenCommon.Palette(THEME_FILE, {
                 "settings_window_background", "rgba(26,29,39,1)",
                 "settings_text",              "rgba(234,236,242,1)",
-                "settings_subtitle",          "rgba(154,160,181,1)",
             });
             LumenCommon.Css.install_resource("/org/lumenshell/settings/res/style.css", palette.define_colors());
         }

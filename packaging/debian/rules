@@ -17,8 +17,10 @@ override_dh_auto_configure:
 		-Dwith_curtain_peek=false \
 		-Dwith_slide_peek=false \
 		-Dwith_zoom_peek=false \
+		-Dwith_fly_peek=false \
 		-Dwith_panel_push=false \
 		-Dwith_startup_zoom=false \
 		-Dwith_night_light=false \
 		-Dwith_lockscreen=disabled \
-		-Dwith_polkit_agent=disabled
+		-Dwith_polkit_agent=disabled \
+		-Dwith_search=enabled

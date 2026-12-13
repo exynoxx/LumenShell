@@ -5,7 +5,7 @@ public class BluetoothModule : GLib.Object {
 
     public BluetoothModule (BluetoothService service) {
         this.service = service;
-        row = new CcToggleRow ("Bluetooth", "bluetooth", "bluetooth-off", true);
+        row = new CcToggleRow ("Bluetooth", "bluetooth", "bluetooth-off");
         row.toggled.connect ((want) => service.set_power (want));
         service.state_changed.connect (update);
         update ();

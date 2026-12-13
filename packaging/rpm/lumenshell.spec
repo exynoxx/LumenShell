@@ -18,6 +18,9 @@
 # passed explicitly or rpmbuild builds a binary that %%files does not package.
 %bcond_with polkit_agent
 
+# lumen-search needs tinysparql (packaged on Fedora); same explicit-pass rule.
+%bcond_without search
+
 # Resolve the boolean meson value for the (default-off) plugin options once.
 %if %{with wayfire_plugins}
 %global plugins true
@@ -66,11 +69,18 @@ BuildRequires:  pam-devel
 BuildRequires:  pkgconfig(polkit-agent-1)
 BuildRequires:  pkgconfig(polkit-gobject-1)
 %endif
+%if %{with search}
+BuildRequires:  pkgconfig(tinysparql-3.0)
+%endif
 
 # Runtime compositor + layer-shell stack. The lumen-* binaries are useless
 # without a Wayfire session to host them.
 Requires:       wayfire
 Requires:       gtk4-layer-shell
+%if %{with search}
+# lumen-search reads the LocalSearch file index.
+Recommends:     localsearch
+%endif
 
 %description
 LumenShell is a ChromeOS-inspired desktop shell for Wayland. It runs on the
@@ -91,11 +101,13 @@ package adds a "LumenShell" entry to the display manager's session menu.
     -Dwith_curtain_peek=%{plugins} \
     -Dwith_slide_peek=%{plugins} \
     -Dwith_zoom_peek=%{plugins} \
+    -Dwith_fly_peek=%{plugins} \
     -Dwith_panel_push=%{plugins} \
     -Dwith_startup_zoom=%{plugins} \
     -Dwith_night_light=%{plugins} \
     -Dwith_lockscreen=%{?with_lockscreen:enabled}%{!?with_lockscreen:disabled} \
-    -Dwith_polkit_agent=%{?with_polkit_agent:enabled}%{!?with_polkit_agent:disabled}
+    -Dwith_polkit_agent=%{?with_polkit_agent:enabled}%{!?with_polkit_agent:disabled} \
+    -Dwith_search=%{?with_search:enabled}%{!?with_search:disabled}
 %meson_build
 
 %install
@@ -126,6 +138,9 @@ package adds a "LumenShell" entry to the display manager's session menu.
 %endif
 %if %{with polkit_agent}
 %{_bindir}/lumen-polkit-agent
+%endif
+%if %{with search}
+%{_bindir}/lumen-search
 %endif
 %if %{with wayfire_plugins}
 %{_libdir}/wayfire/libwayfire-*.so

@@ -1,4 +1,3 @@
-#if PANEL_PEEK
 public class LauncherButton : Gtk.Button {
 
     public const int ICON_SIZE = 40;
@@ -21,4 +20,3 @@ public class LauncherButton : Gtk.Button {
         clicked.connect(() => PeekIpc.app_drawer());
     }
 }
-#endif
