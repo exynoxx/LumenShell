@@ -119,11 +119,7 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
         output->connect(&on_view_mapped);
         output->connect(&on_view_unmapped);
 
-        drawer_view = lumen::find_bottom_view(output, drawer_app_id_opt);
-        if (drawer_view)
-        {
-            set_drawer_visible(false);
-        }
+        set_drawer_visible(false);
     }
 
     void fini() override
@@ -182,7 +178,8 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
         const auto rel = output->get_relative_geometry();
         H = rel.height;
 
-        if (!lumen::capture_below_bottom(output, screenshot_buf) || !build_blur())
+        if (!lumen::capture_below_bottom(output, screenshot_buf) ||
+            !lumen::build_blur(screenshot_buf, levels, blur_levels_opt, (float) (double) dim_opt))
         {
             zoom_log("start_open: capture/blur failed");
             screenshot_buf.free();
@@ -201,10 +198,6 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
             output->node_for_layer(wf::scene::layer::WORKSPACE), false);
 
         set_drawer_visible(true);
-        if (!drawer_view)
-        {
-            drawer_view = lumen::find_bottom_view(output, drawer_app_id_opt);
-        }
         lumen::focus_view(drawer_view);
 
         if (drawer_view)
@@ -222,13 +215,9 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
         return true;
     }
 
+    // Callers have checked state is OPEN or OPENING.
     void start_close()
     {
-        if ((state != state_t::OPEN) && (state != state_t::OPENING))
-        {
-            return;
-        }
-
         if (state == state_t::OPEN)
         {
             // Hook was removed once settled; nothing else drives frames.
@@ -247,7 +236,7 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
     {
         const double rest = 1.0 - p;
 
-        if (drawer_tr && drawer_view)
+        if (drawer_tr) // only exists with drawer_view; both cleared on unmap
         {
             const float s = (float) (1.0 + ((double) initial_scale_opt - 1.0) * rest);
             auto n = drawer_view->get_transformed_node();
@@ -269,44 +258,26 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
         lumen::set_view_visible(drawer_view, output, drawer_app_id_opt, visible);
     }
 
-    bool build_blur()
-    {
-        return lumen::build_blur(screenshot_buf, levels, blur_levels_opt, (float) (double) dim_opt);
-    }
-
+    // Only ever runs while active (cancel, the closing frame, or a guarded fini).
     void hard_reset()
     {
-        if (backdrop_node)
-        {
-            wf::scene::remove_child(backdrop_node);
-            backdrop_node.reset();
-        }
+        wf::scene::remove_child(backdrop_node);
+        backdrop_node.reset();
         screenshot_buf.free();
         levels.clear();
 
-        if (drawer_tr && drawer_view)
+        if (drawer_tr)
         {
             drawer_view->get_transformed_node()->rem_transformer(drawer_tr);
         }
         drawer_tr.reset();
 
-        if (state != state_t::IDLE)
-        {
-            wf::scene::set_node_enabled(
-                output->node_for_layer(wf::scene::layer::WORKSPACE), true);
-            set_drawer_visible(false);
-        }
+        wf::scene::set_node_enabled(output->node_for_layer(wf::scene::layer::WORKSPACE), true);
+        set_drawer_visible(false);
+        wf::get_core().seat->refocus();
 
-        if (auto seat = wf::get_core().seat.get())
-        {
-            seat->refocus();
-        }
-
-        if (state != state_t::IDLE)
-        {
-            output->render->rem_effect(&on_frame);
-            output->deactivate_plugin(&activation);
-        }
+        output->render->rem_effect(&on_frame);
+        output->deactivate_plugin(&activation);
         state = state_t::IDLE;
     }
 };

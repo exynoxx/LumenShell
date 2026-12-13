@@ -187,15 +187,12 @@ class wayfire_night_light_t : public wf::per_output_plugin_instance_t
     wf::effect_hook_t on_frame = [this] ()
     {
         const float p = (float) (double) anim;  // 0..1 strength
-        if (node)
+        for (int i = 0; i < 3; i++)
         {
-            for (int i = 0; i < 3; i++)
-            {
-                node->tint[i] = 1.0f + (warm[i] - 1.0f) * p; // LERP white -> warm
-            }
-
-            output->render->damage_whole();
+            node->tint[i] = 1.0f + (warm[i] - 1.0f) * p; // LERP white -> warm
         }
+
+        output->render->damage_whole();
 
         if (!anim.running())
         {
@@ -203,7 +200,7 @@ class wayfire_night_light_t : public wf::per_output_plugin_instance_t
             {
                 // Settled: the node re-applies on natural damage.
                 state = state_t::ON;
-                unhook();
+                output->render->rem_effect(&on_frame);
             } else if (state == state_t::FADING_OUT)
             {
                 teardown();
@@ -252,7 +249,11 @@ class wayfire_night_light_t : public wf::per_output_plugin_instance_t
             return false;
         }
 
-        hook();
+        if (state == state_t::ON)
+        {
+            // Unhooked once the fade-in settled; FADING_IN is still hooked.
+            output->render->add_effect(&on_frame, wf::OUTPUT_EFFECT_PRE);
+        }
         state = state_t::FADING_OUT;
         anim.animate((double) anim, 0.0);
         return true;
@@ -264,7 +265,7 @@ class wayfire_night_light_t : public wf::per_output_plugin_instance_t
         node = std::make_shared<night_tint_node_t>(output, gl);
         wf::scene::add_front(wf::get_core().scene(), node);
         wf::get_core().scene()->connect(&on_root_update);
-        hook();
+        output->render->add_effect(&on_frame, wf::OUTPUT_EFFECT_PRE);
     }
 
     // Anything later added to the root front (a drag starting) lands above the
@@ -291,36 +292,15 @@ class wayfire_night_light_t : public wf::per_output_plugin_instance_t
         wf::scene::raise_to_front(node);
     };
 
-    // on_frame is hooked only while a fade animates.
-    bool hooked = false;
-
-    void hook()
-    {
-        if (!hooked)
-        {
-            output->render->add_effect(&on_frame, wf::OUTPUT_EFFECT_PRE);
-            hooked = true;
-        }
-    }
-
-    void unhook()
-    {
-        if (hooked)
-        {
-            output->render->rem_effect(&on_frame);
-            hooked = false;
-        }
-    }
-
+    // on_frame is hooked exactly while FADING_IN/FADING_OUT. rem_effect is a
+    // no-op when the hook isn't added (render-manager.hpp), so ON can tear down too.
+    // Only runs while not OFF, so node is set.
     void teardown()
     {
-        unhook();
+        output->render->rem_effect(&on_frame);
         on_root_update.disconnect();
-        if (node)
-        {
-            wf::scene::remove_child(node);
-            node.reset();
-        }
+        wf::scene::remove_child(node);
+        node.reset();
         output->render->damage_whole();
         state = state_t::OFF;
     }

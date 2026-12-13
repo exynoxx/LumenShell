@@ -48,7 +48,7 @@ class transformed_views_t
     // Attaches the transformer; null if the view is already tracked.
     entry_t *add(wayfire_view view)
     {
-        if (!view || contains(view))
+        if (contains(view))
         {
             return nullptr;
         }

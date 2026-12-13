@@ -69,13 +69,8 @@ class wayfire_desktop_peek_t : public wf::per_output_plugin_instance_t
     void init() override
     {
         peek_log("per-output init on output=%p", (void *) output);
-        tracked_views.on_empty = [this]
-        {
-            if (state != state_t::IDLE)
-            {
-                hard_reset();
-            }
-        };
+        // Views are tracked only while active, so this never fires when IDLE.
+        tracked_views.on_empty = [this] { hard_reset(); };
         output->add_activator(toggle_opt, &on_toggle);
     }
 
@@ -196,13 +191,9 @@ class wayfire_desktop_peek_t : public wf::per_output_plugin_instance_t
         return true;
     }
 
+    // Callers have checked state is PEEKED or OUT.
     void start_restore()
     {
-        if ((state != state_t::PEEKED) && (state != state_t::OUT))
-        {
-            return;
-        }
-
         if (state == state_t::PEEKED)
         {
             // Hook was removed once the peek settled; nothing else drives frames.
@@ -223,15 +214,12 @@ class wayfire_desktop_peek_t : public wf::per_output_plugin_instance_t
         });
     }
 
+    // Only ever runs while active (cancel, the restoring frame, on_empty, or a guarded fini).
     void hard_reset()
     {
         tracked_views.clear();
-
-        if (state != state_t::IDLE)
-        {
-            output->render->rem_effect(&on_frame);
-            output->deactivate_plugin(&activation);
-        }
+        output->render->rem_effect(&on_frame);
+        output->deactivate_plugin(&activation);
         state = state_t::IDLE;
     }
 };

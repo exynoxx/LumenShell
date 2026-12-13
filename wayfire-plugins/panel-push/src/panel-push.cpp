@@ -52,16 +52,11 @@ class wayfire_panel_push_t : public wf::per_output_plugin_instance_t
     wf::signal::connection_t<wf::view_mapped_signal> on_view_mapped =
         [this] (wf::view_mapped_signal *ev)
     {
-        if ((state != state_t::OUT) && (state != state_t::PUSHED))
+        // Emitted on the view's own output, so ev->view is always ours.
+        if ((state == state_t::OUT) || (state == state_t::PUSHED))
         {
-            return;
+            track_view(ev->view);
         }
-        auto vo = ev->view->get_output();
-        if (vo && (vo != output))
-        {
-            return;
-        }
-        track_view(ev->view);
     };
 
     wf::effect_hook_t on_frame = [this] ()
@@ -141,12 +136,12 @@ class wayfire_panel_push_t : public wf::per_output_plugin_instance_t
   private:
     bool is_excluded(wayfire_view view) const
     {
-        return view && (view->get_app_id() == (std::string) exclude_app_id_opt);
+        return view->get_app_id() == (std::string) exclude_app_id_opt;
     }
 
     void track_view(wayfire_view view)
     {
-        if (!view || !view->is_mapped() || is_excluded(view))
+        if (!view->is_mapped() || is_excluded(view))
         {
             return;
         }
@@ -196,13 +191,9 @@ class wayfire_panel_push_t : public wf::per_output_plugin_instance_t
         return true;
     }
 
+    // Callers have checked state is PUSHED or OUT.
     void start_restore()
     {
-        if ((state != state_t::PUSHED) && (state != state_t::OUT))
-        {
-            return;
-        }
-
         if (state == state_t::PUSHED)
         {
             // Hook was removed once settled; nothing else drives frames.
@@ -225,15 +216,12 @@ class wayfire_panel_push_t : public wf::per_output_plugin_instance_t
         tracked_views.update_all([&] (auto& t) { t.tr->translation_y = offset(p); });
     }
 
+    // Only ever runs while active (cancel, the restoring frame, or a guarded fini).
     void hard_reset()
     {
         tracked_views.clear();
-
-        if (state != state_t::IDLE)
-        {
-            output->render->rem_effect(&on_frame);
-            output->deactivate_plugin(&activation);
-        }
+        output->render->rem_effect(&on_frame);
+        output->deactivate_plugin(&activation);
         state = state_t::IDLE;
     }
 };

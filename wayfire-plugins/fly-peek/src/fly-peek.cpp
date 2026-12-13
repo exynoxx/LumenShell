@@ -378,7 +378,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             tiles_node->tex          = {};
             tiles_node->tex.texture  = drawer_buf.get_texture();
             tiles_node->tex_rect     = output->get_relative_geometry();
-            tiles_node->scale        = output->handle ? output->handle->scale : 1.0f;
+            tiles_node->scale        = output->handle->scale;
         } else
         {
             tiles_node->tex = {};
@@ -415,34 +415,23 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         wf::scene::set_node_enabled(drawer_view->get_root_node(), show);
     }
 
+    // Only ever runs while active (cancel, the closing frame, or a guarded fini).
     void hard_reset()
     {
-        if (backdrop_node)
-        {
-            wf::scene::remove_child(backdrop_node);
-            backdrop_node.reset();
-        }
-        if (tiles_node)
-        {
-            wf::scene::remove_child(tiles_node);
-            tiles_node.reset();
-        }
+        wf::scene::remove_child(backdrop_node);
+        backdrop_node.reset();
+        wf::scene::remove_child(tiles_node);
+        tiles_node.reset();
         screenshot_buf.free();
         drawer_buf.free();
         levels.clear();
 
-        if (state != state_t::IDLE)
-        {
-            wf::scene::set_node_enabled(output->node_for_layer(wf::scene::layer::WORKSPACE), true);
-            show_drawer(false);
-            output->render->rem_effect(&on_frame);
-            output->deactivate_plugin(&activation);
-        }
+        wf::scene::set_node_enabled(output->node_for_layer(wf::scene::layer::WORKSPACE), true);
+        show_drawer(false);
+        output->render->rem_effect(&on_frame);
+        output->deactivate_plugin(&activation);
 
-        if (auto seat = wf::get_core().seat.get())
-        {
-            seat->refocus();
-        }
+        wf::get_core().seat->refocus();
         state = state_t::IDLE;
     }
 };

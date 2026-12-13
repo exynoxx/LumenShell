@@ -119,13 +119,7 @@ class wayfire_startup_zoom_t : public wf::per_output_plugin_instance_t
         {
             // Use the surface-root node bounding box so this works for both
             // toplevel views and layer-shell surfaces (panel, desktop drawer).
-            auto root = t.view->get_surface_root_node();
-            if (!root)
-            {
-                return;
-            }
-
-            auto wgeo = root->get_bounding_box();
+            auto wgeo = t.view->get_surface_root_node()->get_bounding_box();
             if ((wgeo.width <= 0) || (wgeo.height <= 0))
             {
                 return;

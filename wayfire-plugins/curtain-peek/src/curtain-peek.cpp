@@ -438,12 +438,7 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         // Logged because a stale app-id in wayfire.ini otherwise fails silently.
         curtain_log("app id: drawer='%s'", ((std::string) drawer_app_id_opt).c_str());
 
-        desktop_view = lumen::find_bottom_view(output, drawer_app_id_opt);
-        if (desktop_view)
-        {
-            set_desktop_visible(false);
-        }
-
+        set_desktop_visible(false);
         curtain_log("found on init: drawer=%s", desktop_view ? "yes" : "no");
     }
 
@@ -536,10 +531,6 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         set_desktop_visible(true);
         // Unfocusing the toplevel also fires lumen-drawer's foreign-toplevel
         // watcher, which drives its client-side search_entry.grab_focus().
-        if (!desktop_view)
-        {
-            desktop_view = lumen::find_bottom_view(output, drawer_app_id_opt);
-        }
         lumen::focus_view(desktop_view);
 
         // Back of BOTTOM, since the wallpaper is about to be hidden.
@@ -569,13 +560,9 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         return true;
     }
 
+    // Callers have checked state is OPEN or OPENING.
     void start_close()
     {
-        if ((state != state_t::OPEN) && (state != state_t::OPENING))
-        {
-            return;
-        }
-
         if (state == state_t::OPEN)
         {
             // Hook was removed once the open settled; nothing else drives frames.
@@ -608,34 +595,23 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         }
     }
 
+    // Only ever runs while active (cancel, the closing frame, or a guarded fini).
     void hard_reset()
     {
-        if (screenshot_node)
-        {
-            wf::scene::remove_child(screenshot_node);
-            screenshot_node.reset();
-        }
+        wf::scene::remove_child(screenshot_node);
+        screenshot_node.reset();
         screenshot_buf.free();
 
         set_live_layers_hidden(false);
 
-        if (backdrop)
-        {
-            wf::scene::remove_child(backdrop);
-            backdrop.reset();
-        }
+        wf::scene::remove_child(backdrop);
+        backdrop.reset();
 
         set_desktop_visible(false);
-        if (auto seat = wf::get_core().seat.get())
-        {
-            seat->refocus();
-        }
+        wf::get_core().seat->refocus();
 
-        if (state != state_t::IDLE)
-        {
-            output->render->rem_effect(&on_frame);
-            output->deactivate_plugin(&activation);
-        }
+        output->render->rem_effect(&on_frame);
+        output->deactivate_plugin(&activation);
         state = state_t::IDLE;
     }
 };

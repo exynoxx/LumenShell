@@ -29,9 +29,7 @@ class ipc_plugin_t : public wf::per_output_plugin_t<Instance>
 
     Instance *instance_for_active_output()
     {
-        auto seat = wf::get_core().seat.get();
-        wf::output_t *active = seat ? seat->get_active_output() : nullptr;
-
+        wf::output_t *active = wf::get_core().seat->get_active_output();
         if (active)
         {
             auto it = this->output_instance.find(active);

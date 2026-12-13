@@ -13,6 +13,7 @@
 #include <wayfire/scene-render.hpp>
 #include <wayfire/region.hpp>
 
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -52,10 +53,9 @@ inline void set_view_visible(wayfire_view& cache, wf::output_t *output,
 // it to make the drawer's search field typeable at once.
 inline void focus_view(wayfire_view view)
 {
-    auto seat = wf::get_core().seat.get();
-    if (view && seat)
+    if (view)
     {
-        seat->set_active_node(view->get_surface_root_node(),
+        wf::get_core().seat->set_active_node(view->get_surface_root_node(),
             wf::keyboard_focus_reason::REFOCUS);
     }
 }
@@ -65,7 +65,7 @@ inline void focus_view(wayfire_view view)
 inline bool capture_node(wf::output_t *output, wf::scene::node_ptr node, wf::geometry_t geo,
     wf::auxilliary_buffer_t& buf, float clear_alpha)
 {
-    const float scale = output->handle ? output->handle->scale : 1.0f;
+    const float scale = output->handle->scale;
     if ((geo.width <= 0) || (geo.height <= 0) ||
         (buf.allocate({geo.width, geo.height}, scale) == wf::buffer_reallocation_result_t::FAILED))
     {
@@ -106,22 +106,29 @@ inline bool capture_output(wf::output_t *output, wf::auxilliary_buffer_t& buf, f
     return capture_node(output, wf::get_core().scene(), output->get_layout_geometry(), buf, clear_alpha);
 }
 
-// Wallpaper + windows only, opaque: BOTTOM/TOP/OVERLAY (drawer, panel, OSD) are
-// left out so the live panel isn't doubled by a frozen, blurred copy.
-inline bool capture_below_bottom(wf::output_t *output, wf::auxilliary_buffer_t& buf)
+// capture_output() with `layers` disabled around the call (one hide, one show each).
+inline bool capture_output_without(wf::output_t *output, wf::auxilliary_buffer_t& buf,
+    std::initializer_list<wf::scene::layer> layers, float clear_alpha)
 {
-    const wf::scene::layer skipped[] = {wf::scene::layer::BOTTOM, wf::scene::layer::TOP, wf::scene::layer::OVERLAY};
-    for (auto l : skipped)
+    for (auto l : layers)
     {
         wf::scene::set_node_enabled(output->node_for_layer(l), false);
     }
 
-    const bool ok = capture_output(output, buf, 1.0f);
-    for (auto l : skipped)
+    const bool ok = capture_output(output, buf, clear_alpha);
+    for (auto l : layers)
     {
         wf::scene::set_node_enabled(output->node_for_layer(l), true);
     }
 
     return ok;
+}
+
+// Wallpaper + windows only, opaque: BOTTOM/TOP/OVERLAY (drawer, panel, OSD) are
+// left out so the live panel isn't doubled by a frozen, blurred copy.
+inline bool capture_below_bottom(wf::output_t *output, wf::auxilliary_buffer_t& buf)
+{
+    return capture_output_without(output, buf,
+        {wf::scene::layer::BOTTOM, wf::scene::layer::TOP, wf::scene::layer::OVERLAY}, 1.0f);
 }
 }

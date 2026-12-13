@@ -170,12 +170,7 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         // Logged because a stale app-id in wayfire.ini otherwise fails silently.
         slide_log("app id: drawer='%s'", ((std::string) drawer_app_id_opt).c_str());
 
-        desktop_view = lumen::find_bottom_view(output, drawer_app_id_opt);
-        if (desktop_view)
-        {
-            set_desktop_visible(false);
-        }
-
+        set_desktop_visible(false);
         slide_log("found on init: drawer=%s", desktop_view ? "yes" : "no");
     }
 
@@ -244,15 +239,9 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         slide_sign = ((std::string) direction_opt == "bottom") ? -1 : +1;
 
         // Capture without BACKGROUND so the snapshot is windows + panel over
-        // transparency (the grid is still hidden here).
-        wf::scene::set_node_enabled(
-            output->node_for_layer(wf::scene::layer::BACKGROUND), false);
-        // Transparent clear so the live wallpaper shows through empty areas.
-        const bool captured = lumen::capture_output(output, screenshot_buf, 0.0f);
-        wf::scene::set_node_enabled(
-            output->node_for_layer(wf::scene::layer::BACKGROUND), true);
-
-        if (!captured)
+        // transparency (the grid is still hidden here); transparent clear so the
+        // live wallpaper shows through empty areas.
+        if (!lumen::capture_output_without(output, screenshot_buf, {wf::scene::layer::BACKGROUND}, 0.0f))
         {
             slide_log("start_open: capture failed");
             output->deactivate_plugin(&activation);
@@ -260,10 +249,6 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         }
 
         set_desktop_visible(true);
-        if (!desktop_view)
-        {
-            desktop_view = lumen::find_bottom_view(output, drawer_app_id_opt);
-        }
         lumen::focus_view(desktop_view);
 
         // Park the live grid offscreen on the entering edge.
@@ -293,13 +278,9 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         return true;
     }
 
+    // Callers have checked state is OPEN or OPENING.
     void start_close()
     {
-        if ((state != state_t::OPEN) && (state != state_t::OPENING))
-        {
-            return;
-        }
-
         if (state == state_t::OPEN)
         {
             // Hook was removed once settled; nothing else drives frames.
@@ -315,7 +296,7 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
     {
         screenshot_node->translate_y = (float) (slide_sign * H * p);
 
-        if (desktop_tr && desktop_view)
+        if (desktop_tr) // only exists with desktop_view; both cleared on unmap
         {
             auto n = desktop_view->get_transformed_node();
             n->begin_transform_update();
@@ -339,16 +320,14 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         }
     }
 
+    // Only ever runs while active (cancel, the closing frame, or a guarded fini).
     void hard_reset()
     {
-        if (screenshot_node)
-        {
-            wf::scene::remove_child(screenshot_node);
-            screenshot_node.reset();
-        }
+        wf::scene::remove_child(screenshot_node);
+        screenshot_node.reset();
         screenshot_buf.free();
 
-        if (desktop_tr && desktop_view)
+        if (desktop_tr)
         {
             desktop_view->get_transformed_node()->rem_transformer(desktop_tr);
         }
@@ -357,16 +336,10 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         set_live_layers_hidden(false);
 
         set_desktop_visible(false);
-        if (auto seat = wf::get_core().seat.get())
-        {
-            seat->refocus();
-        }
+        wf::get_core().seat->refocus();
 
-        if (state != state_t::IDLE)
-        {
-            output->render->rem_effect(&on_frame);
-            output->deactivate_plugin(&activation);
-        }
+        output->render->rem_effect(&on_frame);
+        output->deactivate_plugin(&activation);
         state = state_t::IDLE;
     }
 };
