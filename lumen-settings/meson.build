@@ -54,6 +54,7 @@ settings_sources = files(
   'src/stores/json_store.vala',
   'src/stores/ini_store.vala',
   'src/stores/output_manager.vala',
+  'src/stores/power_sys.vala',
   'src/pages/wallpaper_page.vala',
   'src/pages/display_page.vala',
   'src/pages/panel_page.vala',
