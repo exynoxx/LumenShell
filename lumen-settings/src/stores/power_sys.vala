@@ -184,5 +184,25 @@ if [ -s "$r.tmp" ]; then chmod 644 "$r.tmp"; mv -f "$r.tmp" "$r"; else rm -f "$r
             }
             return null;
         }
+
+        // Which daemon owns the profiles name: power-profiles-daemon (what KDE uses) or tuned-ppd.
+        public static string ppd_daemon(DBusProxy p) {
+            try {
+                var r = p.get_connection().call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                    "GetConnectionUnixProcessID", new Variant("(s)", p.get_name_owner()), new VariantType("(u)"), DBusCallFlags.NONE, 1000, null);
+                uint8[] cmd;
+                FileUtils.get_data("/proc/%u/cmdline".printf(r.get_child_value(0).get_uint32()), out cmd);
+                for (int i = 0; i < cmd.length; i++) if (cmd[i] == 0) cmd[i] = ' ';   // python tuned-ppd: name is in argv[1]
+                var c = (string) cmd;
+                if (c.contains("tuned-ppd")) return "tuned-ppd";
+                if (c.contains("power-profiles-daemon")) return "power-profiles-daemon (KDE)";
+            } catch (Error e) {}
+            return p.get_name();
+        }
+
+        // TLP leaves /run/tlp behind once tlp.service (or `tlp start`) has run this boot.
+        public static bool tlp_active() {
+            return FileUtils.test("/run/tlp", FileTest.IS_DIR);
+        }
     }
 }

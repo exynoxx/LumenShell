@@ -57,6 +57,15 @@ namespace LumenSettings {
             return page;
         }
 
+        // Read-only "which backend is in charge" row, styled like the other rows.
+        Adw.ActionRow active_row(string name) {
+            var row = new Adw.ActionRow() { title = "Active power manager", activatable = false };
+            var lbl = new Gtk.Label(name);
+            lbl.add_css_class("dim-label");
+            row.add_suffix(lbl);
+            return row;
+        }
+
         Gtk.Button apply_button(Adw.PreferencesGroup g) {
             var b = new Gtk.Button.with_label("Apply") { sensitive = false, valign = Gtk.Align.CENTER };
             b.add_css_class("suggested-action");
@@ -86,6 +95,7 @@ namespace LumenSettings {
             if (late.length > 0) desc += "\nOverridden by /etc/tlp.conf or a later drop-in: " + string.joinv(", ", late);
             var g = new Adw.PreferencesGroup() { title = "TLP", description = desc };
             var apply = apply_button(g);
+            g.add(active_row(PowerSys.tlp_active() ? "TLP" : "TLP (not running, enable tlp.service)"));
 
             var mode_init = cfg["TLP_PERSISTENT_DEFAULT"] == "1" ? (cfg["TLP_DEFAULT_MODE"] ?? "AC") : "auto";
             var mode = new ComboRow("Settings profile", { "Follow power source", "Always AC", "Always battery" }, { "auto", "AC", "BAT" }, mode_init);
@@ -159,6 +169,7 @@ namespace LumenSettings {
                 return g;
             }
 
+            g.add(active_row(ppd != null ? PowerSys.ppd_daemon(ppd) : "None (charge limits written directly)"));
             if (ppd != null) {
                 string[] labels = {}, vals = {};
                 var profiles = ppd.get_cached_property("Profiles");   // aa{sv}
