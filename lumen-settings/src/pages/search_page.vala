@@ -20,13 +20,12 @@ namespace LumenSettings {
             var page = new Adw.PreferencesPage();
 
             var behavior = new Adw.PreferencesGroup() { title = "Behavior" };
-            behavior.add(rows.bool_row("search.content", "Search file contents", true,
-                "also match text inside indexed files"));
+            behavior.add(rows.bool_row("search.content", "Search file contents", true));
             page.add(behavior);
 
             folders = new Adw.PreferencesGroup() {
                 title = "Boosted folders",
-                description = "Results in these folders rank higher (Documents, Desktop, Downloads, Pictures, Music and Videos always do)",
+                description = "Results here rank higher",
             };
             var add = new Adw.ButtonRow() { title = "Add folder…", start_icon_name = "list-add-symbolic" };
             add.activated.connect(pick_folder);

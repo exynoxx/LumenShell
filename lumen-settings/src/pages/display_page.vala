@@ -155,7 +155,7 @@ namespace LumenSettings {
             };
 
             var en = new Adw.SwitchRow() {
-                title = "Enabled", subtitle = "Turn this display on or off", active = o.enabled,
+                title = "Enabled", active = o.enabled,
             };
             en.notify["active"].connect(() => {
                 if (building) return;

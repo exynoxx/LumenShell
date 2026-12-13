@@ -118,8 +118,7 @@ namespace LumenSettings {
             string[] mode_labels = { "Always visible", "Auto-hide (overlay)", "Push reveal" };
             string[] mode_values = { "normal", "hidden", "push" };
             var mode_row = store_rows.combo_row("behavior.mode", "Panel mode", mode_labels, mode_values,
-                current_mode(),
-                "Always visible reserves space; Auto-hide reveals over windows; Push slides the whole screen aside to reveal the panel");
+                current_mode());
             mode_row.value_changed.connect((v) => {
                 // behavior.mode itself is written (and saved) by combo_row.
 #if WITH_WAYFIRE_CONFIG
@@ -132,19 +131,19 @@ namespace LumenSettings {
 
             behavior_group.add(store_rows.bool_row("app.launcher-button",
                 "Show app launcher button", false,
-                "Pin an app button to the left edge that opens the app drawer (peek)"));
+                "Opens the app drawer"));
 
 #if WITH_WAYFIRE_CONFIG
             // Wayfire picks up [command] edits live; no panel restart needed.
             var tray_key_initial = wf_store.get_value("command", "binding_" + TRAY_CMD_NAME) ?? "";
             var tray_key_row = new BindingRow("Toggle tray shortcut", tray_key_initial,
-                "global key that opens or closes the tray; right-click to clear");
+                "Right-click to clear");
             tray_key_row.value_changed.connect((binding) => set_tray_binding(binding));
             behavior_group.add(tray_key_row);
 #endif
 
             var autohide_opacity_row = SettingsRows.spin_row("Auto-hide opacity", 0, 100, 1, autohide_opacity, 0,
-                "panel opacity while auto-hidden, in percent (uses the panel color)");
+                "Percent");
             autohide_opacity_row.notify["value"].connect(() => {
                 autohide_opacity = (int) autohide_opacity_row.value;
                 theme.set_string("panel.autohide-background", autohide_hex());
@@ -156,20 +155,17 @@ namespace LumenSettings {
             string[] hover_labels = { "Flat", "Chip", "Lift" };
             string[] hover_values = { "flat", "chip", "lift" };
             behavior_group.add(store_rows.combo_row("app.hover-style", "App hover style",
-                hover_labels, hover_values, "flat",
-                "how an app button reacts to the pointer: a full square, a rounded chip, or the icon lifting"));
+                hover_labels, hover_values, "flat"));
 
             string[] active_labels = { "Underline", "Pill", "Tint", "Caret", "App column", "Split bar", "Sunshine", "Glass (navy)", "Circle (glass)" };
             string[] active_values = { "underline", "pill", "tint", "caret", "column", "split", "sunshine", "glass", "circle" };
             behavior_group.add(store_rows.combo_row("app.active-indicator", "Active app indicator",
-                active_labels, active_values, "underline",
-                "how the focused app is marked: an accent bar, a short pill, a tile in the icon's colour, a caret, a glow column in the icon's colour, a bar split per window, sunshine rays, a navy glass disc, or a faint glass circle"));
+                active_labels, active_values, "underline"));
 
             string[] ind_labels = { "Bottom shade", "Dot", "Window ticks", "Pip", "Ember", "Segment bar", "Dim closed apps", "Glass (squared)", "Glass (rounded)", "None" };
             string[] ind_values = { "shade", "dot", "ticks", "pip", "ember", "segments", "dim-closed", "glass", "round", "none" };
             behavior_group.add(store_rows.combo_row("app.open-indicator", "Open app indicator",
-                ind_labels, ind_values, "shade",
-                "how a running app is marked apart from a pinned, closed one; window ticks and the segment bar show one mark per window; dim closed apps marks nothing and fades pinned, closed apps instead"));
+                ind_labels, ind_values, "shade"));
 
             page.add(behavior_group);
 
@@ -179,19 +175,17 @@ namespace LumenSettings {
             var multi_initial = store.get_bool("behavior.multi-monitor", false);
 
             var multi_row = store_rows.bool_row("behavior.multi-monitor",
-                "Show panel on every screen", false,
-                "Place a panel on each connected monitor");
+                "Show panel on every screen", false);
             multi_group.add(multi_row);
 
             var per_row = store_rows.bool_row("behavior.per-monitor-apps",
-                "Show only this screen's apps", false,
-                "Each monitor's panel lists only the windows on that monitor");
+                "Show only this screen's apps", false);
             per_row.sensitive = multi_initial;
             multi_group.add(per_row);
 
             var tray_row = store_rows.bool_row("behavior.tray-all-monitors",
                 "Show tray on every screen", false,
-                "Each monitor's panel shows the tray area (system-tray icons stay on the primary)");
+                "Tray icons stay on the primary screen");
             tray_row.sensitive = multi_initial;
             multi_group.add(tray_row);
 

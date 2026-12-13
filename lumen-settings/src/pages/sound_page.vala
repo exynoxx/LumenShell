@@ -82,8 +82,7 @@ namespace LumenSettings {
         Adw.PreferencesGroup build_output_group() {
             var group = new Adw.PreferencesGroup() { title = "Output" };
 
-            output_combo = new ComboRow("Output Device", {}, {}, null,
-                                        "device audio plays through");
+            output_combo = new ComboRow("Output Device", {}, {}, null);
             output_combo.value_changed.connect((v) => {
                 if (syncing) return;
                 service.change_default_sink(v);
@@ -91,7 +90,7 @@ namespace LumenSettings {
             group.add(output_combo);
 
             var bt_link = new Adw.ActionRow() {
-                title = "Bluetooth Devices", subtitle = "pair and connect headphones or speakers",
+                title = "Bluetooth Devices",
                 activatable = true, action_name = "win.show-page",
                 action_target = new Variant.string("networking:bluetooth"),
             };
@@ -125,7 +124,7 @@ namespace LumenSettings {
             group.add(vrow);
 
             allow_over_row = new Adw.SwitchRow() {
-                title = "Allow volume above 100%", subtitle = "over-amplify the output up to 150%",
+                title = "Allow volume above 100%", subtitle = "Up to 150%",
                 active = allow_over,
             };
             allow_over_row.notify["active"].connect(() => {
@@ -143,8 +142,7 @@ namespace LumenSettings {
         Adw.PreferencesGroup build_input_group() {
             input_group = new Adw.PreferencesGroup() { title = "Input" };
 
-            input_combo = new ComboRow("Input Device", {}, {}, null,
-                                       "microphone or capture device");
+            input_combo = new ComboRow("Input Device", {}, {}, null);
             input_combo.value_changed.connect((v) => {
                 if (syncing) return;
                 service.change_default_source(v);
@@ -198,7 +196,7 @@ namespace LumenSettings {
 
                 var lrow = new Adw.ActionRow() {
                     title = "Input Level",
-                    subtitle = "Opening the meter may switch Bluetooth headsets to call quality",
+                    subtitle = "May switch Bluetooth headsets to call quality",
                 };
                 lrow.add_suffix(lbox);
                 input_group.add(lrow);
@@ -237,7 +235,7 @@ namespace LumenSettings {
                 service.change_sink_input_volume(alert_index, (int) alert_scale.get_value());
             });
             alert_row = new Adw.ActionRow() {
-                title = "Alert volume", subtitle = "volume of system alert sounds",
+                title = "Alert volume",
             };
             var abox = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 6) { valign = Gtk.Align.CENTER };
             abox.append(alert_scale);

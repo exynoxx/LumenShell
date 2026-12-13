@@ -93,7 +93,7 @@ namespace LumenSettings {
             // ── Slideshow ─────────────────────────────────────────────
             var show_group = new Adw.PreferencesGroup() { title = "Slideshow" };
             slideshow = new Adw.SwitchRow() {
-                title = "Slideshow", subtitle = "cycle through the images in a folder",
+                title = "Slideshow", subtitle = "Cycle through a folder",
                 active = wf_is_dir,
             };
             slideshow.notify["active"].connect(on_slideshow_toggled);

@@ -21,7 +21,6 @@ namespace LumenSettings {
             var lock_init = (store.get_value("power", "lock-on-suspend") ?? "true") == "true";
             var lock_row = new Adw.SwitchRow() {
                 title = "Lock when suspending",
-                subtitle = "Lock the screen before the system sleeps",
                 active = lock_init,
             };
             lock_row.notify["active"].connect(() => {
@@ -36,8 +35,7 @@ namespace LumenSettings {
             var dpms_init = (double) int.parse(wf.get_value("idle", "dpms_timeout") ?? "300");
             var dpms_row = new Adw.SpinRow.with_range(0, 7200, 30) {
                 title = "Blank screen after",
-                subtitle = "seconds of inactivity before the screen turns off (0 = never). "
-                    + "Applies on next login.",
+                subtitle = "Seconds, 0 = never. Applies at next login.",
                 value = dpms_init,
             };
             dpms_row.notify["value"].connect(() => {

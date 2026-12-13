@@ -26,8 +26,8 @@ namespace LumenSettings {
 
             var group = new Adw.PreferencesGroup() { title = "App grid" };
             group.add(rows.int_row("grid.cols",   "Columns", 1, 12, 1, 6, "number of app icons per row"));
-            group.add(rows.int_row("grid.rows",   "Rows",    1, 8,  1, 4, "number of app icon rows per page"));
-            group.add(rows.int_row("grid.margin", "Page margin", 0, 400, 1, 130, "px of empty space around the grid, on every edge"));
+            group.add(rows.int_row("grid.rows",   "Rows",    1, 8,  1, 4));
+            group.add(rows.int_row("grid.margin", "Page margin", 0, 400, 1, 130, "Pixels"));
             page.add(group);
 
 #if WITH_WAYFIRE_CONFIG
@@ -43,8 +43,7 @@ namespace LumenSettings {
                 Wayfire.PluginList.is_enabled(wf_store, FLY_PLUGIN)   ? "fly"   :
                 Wayfire.PluginList.is_enabled(wf_store, ZOOM_PLUGIN)  ? "zoom"  :
                 Wayfire.PluginList.is_enabled(wf_store, SLIDE_PLUGIN) ? "slide" : "curtain";
-            var style_row = new ComboRow("Reveal style", style_labels, style_values, style_initial,
-                "animation used to reveal the app drawer");
+            var style_row = new ComboRow("Reveal style", style_labels, style_values, style_initial);
             style_row.value_changed.connect((v) => {
                 Wayfire.PluginList.set_enabled(wf_store, SLIDE_PLUGIN,   v == "slide");
                 Wayfire.PluginList.set_enabled(wf_store, ZOOM_PLUGIN,    v == "zoom");

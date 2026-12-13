@@ -15,21 +15,20 @@ namespace LumenSettings {
             var page = new Adw.PreferencesPage();
 
             var placement = new Adw.PreferencesGroup() { title = "Placement" };
-            placement.add(rows.int_row("banner.margin.top",   "Margin top",   0, 200, 1, 16, "px from the top edge of the screen"));
-            placement.add(rows.int_row("banner.margin.right", "Margin right", 0, 200, 1, 16, "px from the right edge of the screen"));
-            placement.add(rows.int_row("banner.gap",          "Gap",          0, 40,  1, 10, "px of vertical space between banners"));
+            placement.add(rows.int_row("banner.margin.top",   "Margin top",   0, 200, 1, 16, "Pixels"));
+            placement.add(rows.int_row("banner.margin.right", "Margin right", 0, 200, 1, 16, "Pixels"));
+            placement.add(rows.int_row("banner.gap",          "Gap",          0, 40,  1, 10, "Pixels"));
             page.add(placement);
 
             var behavior = new Adw.PreferencesGroup() { title = "Behavior" };
             behavior.add(rows.int_row("clear-all.threshold",
                                           "Clear-all threshold", 1, 50, 1, 3,
-                                          "show the Clear All button once the stack reaches this size"));
+                                          "Banners before Clear All appears"));
             page.add(behavior);
 
             var test = new Adw.PreferencesGroup() { title = "Test" };
             var test_row = new Adw.ActionRow() {
                 title = "Send a test notification",
-                subtitle = "posts a sample banner through the notification daemon",
             };
             var test_btn = new Gtk.Button.with_label("Send") {
                 valign = Gtk.Align.CENTER,
