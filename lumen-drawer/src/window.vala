@@ -125,7 +125,7 @@ public class DrawerWindow : Gtk.ApplicationWindow {
     private SearchResults results;
     private PageDots dots;
 
-    public DrawerWindow(Gtk.Application app, Gdk.Monitor? monitor = null) {
+    public DrawerWindow(Gtk.Application app, GenericArray<AppInfo> infos, Gdk.Monitor? monitor = null) {
         Object(application: app);
 
         GtkLayerShell.init_for_window(this);
@@ -146,10 +146,8 @@ public class DrawerWindow : Gtk.ApplicationWindow {
         decorated = false;
         add_css_class("lumen-drawer-root");
 
-        load_apps();
-        search_db = new SearchDb(apps);
-
         build_ui();
+        reload(infos);
         install_css();
         install_key_controller();
 
@@ -182,21 +180,17 @@ public class DrawerWindow : Gtk.ApplicationWindow {
         }
     }
 
-    private void load_apps() {
-        var list = new GenericArray<AppEntry>();
-        foreach (var info in AppInfo.get_all()) {
-            if (!info.should_show()) continue;
-            var entry = new AppEntry(info);
+    // Entries stay per-window: `launched` must reset only this window's view.
+    private void load_apps(GenericArray<AppInfo> infos) {
+        apps = new AppEntry[infos.length];
+        for (int i = 0; i < infos.length; i++) {
+            var entry = new AppEntry(infos[i]);
             entry.launched.connect(() => {
                 reset_view();
                 LumenCommon.WayfireIpc.send_method("lumen-peek/stop");
             });
-            list.add(entry);
+            apps[i] = entry;
         }
-        list.sort((a, b) => GLib.strcmp(a.name, b.name));
-        apps = new AppEntry[list.length];
-        for (int i = 0; i < list.length; i++) apps[i] = list[i];
-        stdout.printf("lumen-drawer: %d apps\n", apps.length);
     }
 
     private void reset_view() {
@@ -207,11 +201,11 @@ public class DrawerWindow : Gtk.ApplicationWindow {
     }
 
     // SearchDb must be rebuilt too: it holds an *unowned* alias of the old apps[].
-    public void reload() {
-        load_apps();
+    public void reload(GenericArray<AppInfo> infos) {
+        load_apps(infos);
         search_db = new SearchDb(apps);
 
-        body_stack.remove(grid);
+        if (grid != null) body_stack.remove(grid);
         grid = new PagedGrid(apps);
         body_stack.add_named(grid, "grid");
         grid.page_changed.connect((p) => dots.set_active(p));
@@ -251,17 +245,13 @@ public class DrawerWindow : Gtk.ApplicationWindow {
         body_stack.set_hexpand(true);
         body_stack.set_vexpand(true);
 
-        grid = new PagedGrid(apps);
-        body_stack.add_named(grid, "grid");
-
         results = new SearchResults();
         body_stack.add_named(results, "results");
 
         body_stack.set_visible_child_name("grid");
         root.append(body_stack);
 
-        dots = new PageDots(grid.page_count);
-        grid.page_changed.connect((p) => dots.set_active(p));
+        dots = new PageDots(1);   // reload() sets the real count
         dots.page_clicked.connect((p) => grid.goto_page(p));
         root.append(dots);
 

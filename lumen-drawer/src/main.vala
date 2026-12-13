@@ -4,6 +4,8 @@ public class DrawerApp : Gtk.Application {
     private bool bound = false;
     private AppInfoMonitor app_monitor;   // keep a ref so it isn't collected
     private uint refresh_source = 0;
+    // Shared by every window; each builds its own entries and tiles from it.
+    private GenericArray<AppInfo> app_infos;
 
     construct {
         application_id = "dev.lumen.drawer";
@@ -17,6 +19,7 @@ public class DrawerApp : Gtk.Application {
 
             // Grid geometry must be known before any window is built.
             LumenDrawer.DrawerConfig.load();
+            load_app_infos();
 
             build_windows();
 
@@ -37,15 +40,23 @@ public class DrawerApp : Gtk.Application {
         if (refresh_source != 0) GLib.Source.remove(refresh_source);
         refresh_source = GLib.Timeout.add(1500, () => {
             refresh_source = 0;
-            for (int i = 0; i < wins.length; i++) wins.get(i).reload();
+            load_app_infos();
+            for (int i = 0; i < wins.length; i++) wins.get(i).reload(app_infos);
             return GLib.Source.REMOVE;
         });
+    }
+
+    private void load_app_infos() {
+        app_infos = new GenericArray<AppInfo>();
+        foreach (var info in AppInfo.get_all()) if (info.should_show()) app_infos.add(info);
+        app_infos.sort((a, b) => GLib.strcmp(a.get_display_name().ascii_down(), b.get_display_name().ascii_down()));
+        stdout.printf("lumen-drawer: %d apps\n", app_infos.length);
     }
 
     // One per monitor: peeks are per-output, and an output with no grid
     // would reveal only the grey backdrop.
     void build_windows() {
-        foreach (var mon in LumenCommon.Monitors.or_unpinned()) wins.add(new DrawerWindow(this, mon));
+        foreach (var mon in LumenCommon.Monitors.or_unpinned()) wins.add(new DrawerWindow(this, app_infos, mon));
     }
 
     void rebuild_windows() {
