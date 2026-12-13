@@ -87,14 +87,14 @@ public class Picker : Object {
     }
 
     private void move_to(int i) {
-        index      = i.clamp(0, TILE_COUNT - 1);
+        index      = i;
         user_moved = true;
         refresh();
         arm_dismiss();
     }
 
     private void choose(int i) {
-        index      = i.clamp(0, TILE_COUNT - 1);
+        index      = i;
         user_moved = true;
         commit();
     }

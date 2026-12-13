@@ -90,7 +90,7 @@ public class Utils {
             case "img":
                 // Pango has no <img>; surface the alt text if present.
                 string? alt = attr_value(inner, "alt");
-                if (alt != null) sb.append(Markup.escape_text((!) alt));
+                if (alt != null) sb.append(Markup.escape_text(alt));
                 return;
             default:
                 return; // unknown tag: drop it

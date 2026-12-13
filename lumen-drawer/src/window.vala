@@ -336,7 +336,7 @@ public class DrawerWindow : Gtk.ApplicationWindow {
     private void on_search_activate() {
         sync_query();
         if (search_db.active) {
-            results.launch_first();
+            results.launch_at(0);
         }
     }
 

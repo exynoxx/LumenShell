@@ -24,10 +24,7 @@ namespace LumenSearch {
 
         static string markup(string snip) {
             // escape_text turns the control-char markers into &#x2;/&#x3; entities.
-            string one_line = snip;
-            try {
-                one_line = new Regex("\\s+").replace(snip, -1, 0, " ");
-            } catch (RegexError e) {}
+            string one_line = string.joinv(" ", /\s+/.split(snip));
             var esc = Markup.escape_text(one_line);
             var marked = esc.replace("&#x2;", "<b>").replace("&#x3;", "</b>");
             try {

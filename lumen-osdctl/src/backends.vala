@@ -108,12 +108,9 @@ public class Backends {
 
     // First "NN%" in pactl output, unclamped (over-amplified sinks read > 100).
     private static int raw_percent(string text) {
-        try {
-            var re = new Regex("([0-9]{1,3})%");
-            MatchInfo info;
-            int v = 0;
-            if (re.match(text, 0, out info) && int.try_parse(info.fetch(1), out v)) return v;
-        } catch (RegexError e) {}
+        MatchInfo info;
+        int v = 0;
+        if (/([0-9]{1,3})%/.match(text, 0, out info) && int.try_parse(info.fetch(1), out v)) return v;
         return 0;
     }
 
@@ -135,7 +132,7 @@ public class Backends {
     private static State set_brightness(string? device, string value) {
         string[] argv = (device == null)
             ? new string[]{ "brightnessctl", "-m", "set", value }
-            : new string[]{ "brightnessctl", "--device=" + (!) device, "-m", "set", value };
+            : new string[]{ "brightnessctl", "--device=" + device, "-m", "set", value };
         string? raw = LumenCommon.Proc.run_capture(argv);
         // Format: name,class,current,pct,max  (pct includes %)
         var parts = (raw ?? "").strip().split(",");

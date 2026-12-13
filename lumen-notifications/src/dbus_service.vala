@@ -15,7 +15,7 @@ public class NotificationsService : Object {
                           string summary, string body, string[] actions,
                           HashTable<string, Variant> hints,
                           int32 expire_timeout) throws DBusError, IOError {
-        string? image_path = null;
+        string image_path = "";
         var ip = hints.lookup("image-path");
         if (ip != null && ip.is_of_type(VariantType.STRING)) {
             image_path = ip.get_string();
@@ -26,8 +26,7 @@ public class NotificationsService : Object {
             }
         }
 
-        string? icon = (app_icon != "") ? app_icon : null;
-        return manager.submit(replaces_id, app_name, icon, summary, body,
+        return manager.submit(replaces_id, app_name, app_icon, summary, body,
                               actions, image_path, expire_timeout);
     }
 

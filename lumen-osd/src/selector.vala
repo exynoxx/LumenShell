@@ -89,7 +89,7 @@ public class Selector : Gtk.Box {
 
         LumenCommon.Draw.fill_rounded(s, 0f, 0f, w, h, 26f, Theme.background);
 
-        if (count > 0 && selected >= 0 && selected < count) {
+        if (count > 0) {   // set_items clamps selected
             float x = (float) PAD + selected * (float) (TILE_W + SP);
             // A translucent wash of the accent (progress fill) reads as
             // "selected" without fighting the white symbolic icon on top.

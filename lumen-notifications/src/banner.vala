@@ -94,16 +94,13 @@ public class Banner : Gtk.Box {
     }
 
     private void set_icon(Notification n) {
-        string? src = (n.image_path != null && (!) n.image_path != "")
-                      ? n.image_path
-                      : n.app_icon;
-        if (src == null || (!) src == "") {
+        string s = (n.image_path != "") ? n.image_path : n.app_icon;
+        if (s == "") {
             icon_img.set_visible(false);
             current_icon_key = "";
             return;
         }
         icon_img.set_visible(true);
-        string s = (!) src;
         string? file_path = null;
         if (s.has_prefix("/"))            file_path = s;
         else if (s.has_prefix("file://")) file_path = s.substring(7);
@@ -120,20 +117,20 @@ public class Banner : Gtk.Box {
         // part of the key — a stat is cheap next to the decode it skips.
         string key;
         try {
-            var info = File.new_for_path((!) file_path).query_info(
+            var info = File.new_for_path(file_path).query_info(
                 FileAttribute.TIME_MODIFIED + "," + FileAttribute.TIME_MODIFIED_USEC,
                 FileQueryInfoFlags.NONE);
-            key = (!) file_path
+            key = file_path
                 + "\n" + info.get_attribute_uint64(FileAttribute.TIME_MODIFIED).to_string()
                 + "." + info.get_attribute_uint32(FileAttribute.TIME_MODIFIED_USEC).to_string();
         } catch (Error e) {
-            warning("lumen-notifications: icon file missing: %s", (!) file_path);
+            warning("lumen-notifications: icon file missing: %s", file_path);
             icon_img.set_from_icon_name("dialog-information");
             current_icon_key = null;  // retry if the file appears later
             return;
         }
         if (current_icon_key == key) return;
-        icon_img.set_from_file((!) file_path);
+        icon_img.set_from_file(file_path);
         current_icon_key = key;
     }
 
@@ -142,8 +139,8 @@ public class Banner : Gtk.Box {
 
         Gtk.Widget? child = actions_row.get_first_child();
         while (child != null) {
-            var next = ((!) child).get_next_sibling();
-            actions_row.remove((!) child);
+            var next = child.get_next_sibling();
+            actions_row.remove(child);
             child = next;
         }
 

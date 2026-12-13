@@ -41,8 +41,7 @@ public class NotifApp : Gtk.Application {
             window.set_visible(true);
         });
         manager.notification_updated.connect((n) => {
-            var b = window.stack.get_banner(n.id);
-            if (b != null) ((!) b).update_from(n);
+            window.stack.get_banner(n.id).update_from(n);   // store and stack close together
         });
         manager.notification_closed.connect((id, reason) => {
             service.notification_closed(id, reason);

@@ -1,11 +1,11 @@
 public class Notification : Object {
     public uint32   id;
     public string   app_name;
-    public string?  app_icon = null;
+    public string   app_icon = "";      // "" = none
     public string   summary;
     public string   body;
     public string[] actions;       // raw [key1, label1, key2, label2, ...]
-    public string?  image_path = null;
+    public string   image_path = "";    // "" = none
     public int      expire_timeout = -1;
 
     // Source id of the running expiry timer (0 = none).

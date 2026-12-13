@@ -40,7 +40,7 @@ public class BannerStack : Gtk.Box {
         return Theme.fade_out_ms > 0 ? (uint) Theme.fade_out_ms : 200;
     }
 
-    public Banner? get_banner(uint32 id) {
+    public Banner get_banner(uint32 id) {
         return by_id.get(id);
     }
 
@@ -69,12 +69,9 @@ public class BannerStack : Gtk.Box {
 
     public void cascade_dismiss() {
         uint32[] ids = {};
-        Gtk.Widget? child = get_first_child();
-        while (child != null) {
-            var rev = child as Gtk.Revealer;
-            var b = (rev != null) ? ((!) rev).get_child() as Banner : null;
-            if (b != null && by_id.contains(((!) b).id)) ids += ((!) b).id;
-            child = ((!) child).get_next_sibling();
+        for (var child = get_first_child(); child != null; child = child.get_next_sibling()) {
+            var b = (Banner) ((Gtk.Revealer) child).get_child();   // add_banner always wraps
+            if (by_id.contains(b.id)) ids += b.id;
         }
         if (ids.length == 0) return;
 

@@ -40,13 +40,8 @@ public class AppTile : Gtk.Button {
     }
 
     private static bool ctrl_held() {
-        var dpy = Gdk.Display.get_default();
-        if (dpy == null) return false;
-        var seat = dpy.get_default_seat();
-        if (seat == null) return false;
-        var kb = seat.get_keyboard();
-        if (kb == null) return false;
-        return (kb.get_modifier_state() & Gdk.ModifierType.CONTROL_MASK) != 0;
+        var kb = Gdk.Display.get_default().get_default_seat().get_keyboard();   // a seat may lack a keyboard
+        return kb != null && (kb.get_modifier_state() & Gdk.ModifierType.CONTROL_MASK) != 0;
     }
 
     public void bind(AppEntry e) {

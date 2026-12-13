@@ -10,7 +10,6 @@ public class OsdService : Object {
         this.group = group;
         this.presenter = new Presenter(group);
         this.picker = new Picker(group);
-        do_hide();
     }
 
     public void show(string                       kind,

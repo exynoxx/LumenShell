@@ -9,7 +9,7 @@ public class Presenter : Object {
     public void present(string kind, double value, string text,
                         string? icon_override, bool muted) {
         string icon = (icon_override != null)
-                      ? (!) icon_override
+                      ? icon_override
                       : icon_for(kind, value, muted);
 
         foreach (var w in group.windows())

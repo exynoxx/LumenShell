@@ -24,7 +24,7 @@ private static void send_show(string kind, double value, string text,
     OsdProxy? proxy = connect_proxy();
     if (proxy == null) return;
     try {
-        ((!) proxy).show(kind, value, text, opts);
+        proxy.show(kind, value, text, opts);
     } catch (Error e) {
         stderr.printf("lumen-osdctl: D-Bus call failed: %s\n", e.message);
     }
@@ -34,7 +34,7 @@ private static void send_begin_picker() {
     OsdProxy? proxy = connect_proxy();
     if (proxy == null) return;
     try {
-        ((!) proxy).begin_picker();
+        proxy.begin_picker();
     } catch (Error e) {
         stderr.printf("lumen-osdctl: D-Bus call failed: %s\n", e.message);
     }
@@ -123,7 +123,7 @@ private static int handle_display_mode(string[] args) {
     } else {
         DisplayCtl.Mode? requested = DisplayCtl.Mode.parse(args[2]);
         if (requested == null) { stderr.printf(USAGE); return 1; }
-        applied = DisplayCtl.apply((!) requested);
+        applied = DisplayCtl.apply(requested);
     }
 
     if (applied == null) {
@@ -132,8 +132,8 @@ private static int handle_display_mode(string[] args) {
     }
 
     var opts = opts_new();
-    opts.insert("icon", new Variant.string(((!) applied).icon()));
-    send_show("display", 0.0, ((!) applied).label(), opts);
+    opts.insert("icon", new Variant.string(applied.icon()));
+    send_show("display", 0.0, applied.label(), opts);
     return 0;
 }
 
@@ -176,10 +176,10 @@ public static int main(string[] args) {
             string text = args[2];
             double value = 0.0;
             string? v_str = arg_after(args, "--value");
-            if (v_str != null) double.try_parse((!) v_str, out value);
+            if (v_str != null) double.try_parse(v_str, out value);
             string? icon = arg_after(args, "--icon");
             var opts = opts_new();
-            if (icon != null) opts.insert("icon", new Variant.string((!) icon));
+            if (icon != null) opts.insert("icon", new Variant.string(icon));
             send_show("custom", value, text, opts);
             return 0;
 

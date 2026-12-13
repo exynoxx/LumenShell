@@ -49,12 +49,8 @@ public class DrawerToplevels : GLib.Object {
         bool id_changed  = (id != focused_id);
         focused_id = id;
 
-        if (any_focused != new_focused) {
-            any_focused = new_focused;
-            focus_changed(new_focused);
-        } else if (new_focused && id_changed) {
-            focus_changed(true);
-        }
+        if (any_focused != new_focused) set_focused(new_focused);
+        else if (new_focused && id_changed) focus_changed(true);
     }
 
     private void set_focused(bool v) {

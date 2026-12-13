@@ -15,7 +15,7 @@ public class OsdWindowGroup : Object {
         primary.present();
         primary.set_visible(false);
 
-        var display = (!) Gdk.Display.get_default();
+        var display = Gdk.Display.get_default();
         reconcile();
         display.get_monitors().items_changed.connect((p, r, a) => reconcile());
     }

@@ -61,12 +61,7 @@ public class SearchResults : Gtk.Box {
 
     public bool launch_at(int index) {
         if (index < 0 || index >= active_count) return false;
-        if (tiles[index].entry == null) return false;
         tiles[index].entry.launch();
         return true;
-    }
-
-    public void launch_first() {
-        launch_at(0);
     }
 }

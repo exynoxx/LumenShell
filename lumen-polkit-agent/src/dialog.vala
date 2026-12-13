@@ -29,7 +29,7 @@ public class AuthDialog : Gtk.Window {
 
     public AuthDialog(string message, string icon_name,
                       GLib.List<Polkit.Identity> identities,
-                      Polkit.Identity? chosen) {
+                      Polkit.Identity chosen) {
         Object();
 
         set_title("Authentication Required");
@@ -88,7 +88,7 @@ public class AuthDialog : Gtk.Window {
                 valign = Gtk.Align.CENTER,
             };
             for (uint i = 0; i < arr.length; i++)
-                if (chosen != null && arr[i].equal(chosen)) dropdown.selected = i;
+                if (arr[i].equal(chosen)) dropdown.selected = i;
             dropdown.notify["selected"].connect(() => {
                 var sel = dropdown.selected;
                 if (sel < arr.length) identity_changed(arr[sel]);

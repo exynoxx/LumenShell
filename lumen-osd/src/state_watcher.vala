@@ -41,7 +41,7 @@ public class StateWatcher : Object {
     // through lumen-osdctl's DBus call anyway. Reads ENODATA until the first
     // hw change — the read still rearms poll(), so errors are just ignored.
     private void watch_kbd_hw_changed() {
-        string hw_path = Path.get_dirname((!) kbd_path) + "/brightness_hw_changed";
+        string hw_path = Path.get_dirname(kbd_path) + "/brightness_hw_changed";
         try {   // a missing file throws, leaving kbd_path on the poll
             kbd_hw_ch = new IOChannel.file(hw_path, "r");
             kbd_hw_ch.set_encoding(null);
@@ -49,7 +49,7 @@ public class StateWatcher : Object {
             kbd_hw_ch.add_watch(IOCondition.PRI | IOCondition.ERR, () => {
                 int now = read_channel_int(kbd_hw_ch);
                 if (now >= 0 && kbd_max > 0)
-                    present_slider("kbd-brightness", (double) now / kbd_max);
+                    present("kbd-brightness", (double) now / kbd_max);
                 return Source.CONTINUE;
             });
             kbd_path = null;  // stop polling the expensive brightness file
@@ -63,7 +63,7 @@ public class StateWatcher : Object {
             size_t len, term;
             ch.read_line(out line, out len, out term);
             int n = 0;
-            if (line != null && int.try_parse(((!) line).strip(), out n)) return n;
+            if (line != null && int.try_parse(line.strip(), out n)) return n;
         } catch (Error e) {}
         return -1;
     }
@@ -77,10 +77,10 @@ public class StateWatcher : Object {
             var dir = Dir.open(parent);
             string? name = null;
             while ((name = dir.read_name()) != null) {
-                string entry = (!) name;
+                string entry = name;
                 string base_path = parent + "/" + entry;
                 if (suffix != null) {
-                    if (!entry.has_suffix((!) suffix)) continue;
+                    if (!entry.has_suffix(suffix)) continue;
                 } else {
                     if (!FileUtils.test(base_path + "/brightness", FileTest.EXISTS)) continue;
                 }
@@ -92,9 +92,9 @@ public class StateWatcher : Object {
     }
 
     private bool tick() {
-        int kbd_now    = (kbd_path    != null) ? read_int((!) kbd_path)    : -1;
-        int screen_now = (screen_path != null) ? read_int((!) screen_path) : -1;
-        int caps_now   = (caps_path   != null) ? read_int((!) caps_path)   : -1;
+        int kbd_now    = (kbd_path    != null) ? read_int(kbd_path)    : -1;
+        int screen_now = (screen_path != null) ? read_int(screen_path) : -1;
+        int caps_now   = (caps_path   != null) ? read_int(caps_path)   : -1;
 
         if (!primed) {
             kbd_last    = kbd_now;
@@ -106,31 +106,23 @@ public class StateWatcher : Object {
 
         if (kbd_now >= 0 && kbd_now != kbd_last && kbd_max > 0) {
             kbd_last = kbd_now;
-            present_slider("kbd-brightness", (double) kbd_now / kbd_max);
+            present("kbd-brightness", (double) kbd_now / kbd_max);
         }
         if (screen_now >= 0 && screen_now != screen_last && screen_max > 0) {
             screen_last = screen_now;
-            present_slider("brightness", (double) screen_now / screen_max);
+            present("brightness", (double) screen_now / screen_max);
         }
         if (caps_now >= 0 && caps_now != caps_last) {
             caps_last = caps_now;
-            present_chip("caps-lock", caps_now != 0 ? "Caps ON" : "Caps OFF");
+            present("caps-lock", 0.0, caps_now != 0 ? "Caps ON" : "Caps OFF");
         }
         return Source.CONTINUE;
     }
 
-    // Empty text: Presenter formats the percentage itself.
-    private void present_slider(string kind, double frac) {
-        var opts = new HashTable<string, Variant>(str_hash, str_equal);
-        try {
-            service.show(kind, frac, "", opts);
-        } catch (Error e) {}
-    }
-
-    private void present_chip(string kind, string text) {
-        var opts = new HashTable<string, Variant>(str_hash, str_equal);
-        try {
-            service.show(kind, 0.0, text, opts);
+    // Empty text on a slider kind: Presenter formats the percentage itself.
+    private void present(string kind, double value, string text = "") {
+        try {   // never throws in-process; the clause is only DBus convention
+            service.show(kind, value, text, new HashTable<string, Variant>(str_hash, str_equal));
         } catch (Error e) {}
     }
 

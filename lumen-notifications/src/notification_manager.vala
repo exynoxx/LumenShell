@@ -13,10 +13,10 @@ public class NotificationManager : Object {
     public signal void notification_closed(uint32 id, uint32 reason);
 
     public uint32 submit(uint32 replaces_id,
-                         string app_name, string? app_icon,
+                         string app_name, string app_icon,
                          string summary, string body,
                          string[] actions,
-                         string? image_path,
+                         string image_path,
                          int expire_timeout) {
         Notification? n = store.get(replaces_id);   // ids start at 1, so 0 never matches
         bool is_replace = n != null;
