@@ -350,7 +350,6 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
     wf::option_wrapper_t<int> edge_px_opt{"wayfire-curtain-peek/edge_px"};
     wf::option_wrapper_t<wf::color_t> backdrop_color_opt{"wayfire-curtain-peek/backdrop_color"};
     wf::option_wrapper_t<std::string> drawer_app_id_opt{"wayfire-curtain-peek/drawer_app_id"};
-    wf::option_wrapper_t<std::string> widget_app_id_opt{"wayfire-curtain-peek/widget_app_id"};
     wf::option_wrapper_t<wf::animation_description_t> duration_opt{"wayfire-curtain-peek/duration"};
     wf::option_wrapper_t<int> fold_count_opt{"wayfire-curtain-peek/fold_count"};
     wf::option_wrapper_t<double> fold_depth_opt{"wayfire-curtain-peek/fold_depth"};
@@ -369,9 +368,6 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
 
     // Cached so we can re-enable it after disabling its node.
     wayfire_view desktop_view;
-
-    // Shares BOTTOM with the grid, so it is hidden while the reveal is open.
-    wayfire_view widget_view;
 
     // No grab: the revealed grid must stay clickable.
     wf::plugin_activation_data_t activation = {
@@ -408,11 +404,6 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         {
             desktop_view = nullptr;
         }
-
-        if (ev->view == widget_view)
-        {
-            widget_view = nullptr;
-        }
     };
 
     wf::effect_hook_t on_frame = [this] ()
@@ -445,9 +436,7 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         output->connect(&on_view_unmapped);
 
         // Logged because a stale app-id in wayfire.ini otherwise fails silently.
-        curtain_log("app ids: drawer='%s' widget='%s'",
-            ((std::string) drawer_app_id_opt).c_str(),
-            ((std::string) widget_app_id_opt).c_str());
+        curtain_log("app id: drawer='%s'", ((std::string) drawer_app_id_opt).c_str());
 
         desktop_view = lumen::find_bottom_view(output, drawer_app_id_opt);
         if (desktop_view)
@@ -455,9 +444,7 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
             set_desktop_visible(false);
         }
 
-        curtain_log("found on init: drawer=%s widget=%s",
-            desktop_view ? "yes" : "no",
-            lumen::find_bottom_view(output, widget_app_id_opt) ? "yes" : "no");
+        curtain_log("found on init: drawer=%s", desktop_view ? "yes" : "no");
     }
 
     void fini() override
@@ -471,11 +458,9 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
             hard_reset();
         }
         // The drawer is hidden while idle; balance that hide so it isn't left
-        // stuck hidden on unload. The widget is already shown again (it is only
-        // hidden while open, and hard_reset() re-shows it).
+        // stuck hidden on unload.
         set_desktop_visible(true);
         desktop_view = nullptr;
-        widget_view = nullptr;
         // hard_reset() above already dropped the node that referenced it.
         wf::gles::run_in_context_if_gles([&]
         {
@@ -549,7 +534,6 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         }
 
         set_desktop_visible(true);
-        set_widgets_visible(false);
         // Unfocusing the toplevel also fires lumen-drawer's foreign-toplevel
         // watcher, which drives its client-side search_entry.grab_focus().
         if (!desktop_view)
@@ -615,11 +599,6 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
         lumen::set_view_visible(desktop_view, output, drawer_app_id_opt, visible);
     }
 
-    void set_widgets_visible(bool visible)
-    {
-        lumen::set_view_visible(widget_view, output, widget_app_id_opt, visible);
-    }
-
     void set_live_layers_hidden(bool hidden)
     {
         for (auto layer : {wf::scene::layer::BACKGROUND,
@@ -646,12 +625,6 @@ class wayfire_curtain_peek_t : public wf::per_output_plugin_instance_t
             backdrop.reset();
         }
 
-        // Show only the view start_open() hid: looking one up here would show
-        // a widget that mapped mid-peek (never hidden) and unbalance its counter.
-        if (widget_view)
-        {
-            set_widgets_visible(true);
-        }
         set_desktop_visible(false);
         if (auto seat = wf::get_core().seat.get())
         {

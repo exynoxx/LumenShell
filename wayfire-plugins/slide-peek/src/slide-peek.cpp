@@ -80,7 +80,6 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
 {
     wf::option_wrapper_t<wf::activatorbinding_t> toggle_opt{"wayfire-slide-peek/toggle"};
     wf::option_wrapper_t<std::string> drawer_app_id_opt{"wayfire-slide-peek/drawer_app_id"};
-    wf::option_wrapper_t<std::string> widget_app_id_opt{"wayfire-slide-peek/widget_app_id"};
     wf::option_wrapper_t<std::string> direction_opt{"wayfire-slide-peek/direction"};
     wf::option_wrapper_t<wf::animation_description_t> duration_opt{"wayfire-slide-peek/duration"};
 
@@ -98,9 +97,6 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
 
     // Cached so we can re-enable it after disabling its node.
     wayfire_view desktop_view;
-
-    // Shares BOTTOM with the grid, so it is hidden while the reveal is open.
-    wayfire_view widget_view;
 
     std::shared_ptr<wf::scene::view_2d_transformer_t> desktop_tr;
 
@@ -140,11 +136,6 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
             desktop_tr.reset();
             desktop_view = nullptr;
         }
-
-        if (ev->view == widget_view)
-        {
-            widget_view = nullptr;
-        }
     };
 
     wf::effect_hook_t on_frame = [this] ()
@@ -177,9 +168,7 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         output->connect(&on_view_unmapped);
 
         // Logged because a stale app-id in wayfire.ini otherwise fails silently.
-        slide_log("app ids: drawer='%s' widget='%s'",
-            ((std::string) drawer_app_id_opt).c_str(),
-            ((std::string) widget_app_id_opt).c_str());
+        slide_log("app id: drawer='%s'", ((std::string) drawer_app_id_opt).c_str());
 
         desktop_view = lumen::find_bottom_view(output, drawer_app_id_opt);
         if (desktop_view)
@@ -187,9 +176,7 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
             set_desktop_visible(false);
         }
 
-        slide_log("found on init: drawer=%s widget=%s",
-            desktop_view ? "yes" : "no",
-            lumen::find_bottom_view(output, widget_app_id_opt) ? "yes" : "no");
+        slide_log("found on init: drawer=%s", desktop_view ? "yes" : "no");
     }
 
     void fini() override
@@ -202,11 +189,9 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         {
             hard_reset();
         }
-        // Don't leave the grid stuck hidden on unload. (hard_reset already
-        // re-showed the widgets; set_node_enabled counts, so no second show.)
+        // Don't leave the grid stuck hidden on unload.
         set_desktop_visible(true);
         desktop_view = nullptr;
-        widget_view = nullptr;
     }
 
     bool ipc_toggle()
@@ -275,7 +260,6 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         }
 
         set_desktop_visible(true);
-        set_widgets_visible(false);
         if (!desktop_view)
         {
             desktop_view = lumen::find_bottom_view(output, drawer_app_id_opt);
@@ -347,11 +331,6 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
         lumen::set_view_visible(desktop_view, output, drawer_app_id_opt, visible);
     }
 
-    void set_widgets_visible(bool visible)
-    {
-        lumen::set_view_visible(widget_view, output, widget_app_id_opt, visible);
-    }
-
     void set_live_layers_hidden(bool hidden)
     {
         for (auto layer : {wf::scene::layer::WORKSPACE, wf::scene::layer::TOP})
@@ -377,12 +356,6 @@ class wayfire_slide_peek_t : public wf::per_output_plugin_instance_t
 
         set_live_layers_hidden(false);
 
-        // Show only the view start_open() hid: looking one up here would show
-        // a widget that mapped mid-peek (never hidden) and unbalance its counter.
-        if (widget_view)
-        {
-            set_widgets_visible(true);
-        }
         set_desktop_visible(false);
         if (auto seat = wf::get_core().seat.get())
         {
