@@ -602,19 +602,22 @@ public class AppEntry : Gtk.Button {
 
     // Saturation then brightness, as one matrix. Gsk applies it to a row
     // vector (out_j = sum_i in_i * m[i][j]), so row i carries input i's weight.
+    // Constant, so built once on first use.
+    static bool desat_built = false;
+    static Graphene.Matrix desat_matrix;
     void push_desaturate (Gtk.Snapshot s) {
-        float sat = DIM_SATURATION, b = DIM_BRIGHTNESS;
-        float[] lum = { 0.2126f, 0.7152f, 0.0722f };
-        var m = new float[16];
-        for (int i = 0; i < 3; i++)
-            for (int j = 0; j < 3; j++)
-                m[i * 4 + j] = b * ((i == j ? sat : 0f) + (1f - sat) * lum[i]);
-        m[15] = 1f;
-        var matrix = Graphene.Matrix();
-        matrix.init_from_float(m);
-        var offset = Graphene.Vec4();
-        offset.init(0, 0, 0, 0);
-        s.push_color_matrix(matrix, offset);
+        if (!desat_built) {
+            float sat = DIM_SATURATION, b = DIM_BRIGHTNESS;
+            float[] lum = { 0.2126f, 0.7152f, 0.0722f };
+            var m = new float[16];
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 3; j++)
+                    m[i * 4 + j] = b * ((i == j ? sat : 0f) + (1f - sat) * lum[i]);
+            m[15] = 1f;
+            desat_matrix.init_from_float(m);
+            desat_built = true;
+        }
+        s.push_color_matrix(desat_matrix, Graphene.Vec4.zero());
     }
 
     void draw_active_tint_tile (Gtk.Snapshot s) {
