@@ -29,3 +29,5 @@ C++17 Wayfire `shared_module`s, one per meson option `with_<name>`: plugin `wayf
 - Never mutate view geometry: animate `view_2d_transformer_t` (or a custom GLES node) keyed off the **transition value, NOT `anim.progress()`** — progress always runs 0→1 and breaks the restore direction.
 
 `depth-push`: CC-open desktop sink + veil (`wayfire-depth-push/{start,stop}`), driven by lumen-panel's `TrayReveal`.
+
+`pixdecor`: vendored third-party (MIT, soreau/pixdecor @ 7ed784a, last 0.10-compatible commit); multi-file, not `wayfire-`-prefixed (ini section `[pixdecor]`). Don't restyle it; re-vendor to update.

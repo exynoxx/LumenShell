@@ -96,3 +96,10 @@ option(
   value: true,
   description: 'Build the wayfire-depth-push Wayfire plugin (sinks and dims the desktop while lumen-panel\'s Control Center is open; needs Wayfire 0.10 dev headers).',
 )
+
+option(
+  'with_pixdecor',
+  type: 'boolean',
+  value: true,
+  description: 'Build the vendored pixdecor Wayfire plugin (server-side window decorations: rounded corners, shadows; needs Wayfire 0.10 dev headers).',
+)

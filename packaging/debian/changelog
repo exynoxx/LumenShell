@@ -1,3 +1,10 @@
+lumenshell (1.0.4) unstable; urgency=medium
+
+  * Window title bars drawn by pixdecor (vendored, MIT) instead of Wayfire's
+    basic decoration plugin.
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
 lumenshell (1.0.3) unstable; urgency=medium
 
   * Wallpaper via wf-shell's wf-background (new dependency).
