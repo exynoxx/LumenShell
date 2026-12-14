@@ -20,9 +20,14 @@ public class CcStyle {
     // Vector paintable recoloured by GtkImage from the CSS `color` (the SVGs paint
     // with url(#gpa:foreground), which only Gtk.Svg understands; GTK >= 4.22).
     public static Gdk.Paintable icon (string name) {
-        return new Gtk.Svg.from_resource ("/dev/lumen/panel/icons/" + name + ".svg");
+        return gtk_svg_new_from_resource ("/dev/lumen/panel/icons/" + name + ".svg");
     }
 }
+
+// ponytail: bound by hand because valac < 0.56.19's gtk4.vapi (Ubuntu 26.04) lacks Gtk.Svg.
+// Once every target distro ships valac >= 0.56.19, delete this and call `new Gtk.Svg.from_resource (...)`.
+[CCode (cname = "gtk_svg_new_from_resource", cheader_filename = "gtk/gtk.h")]
+extern Gdk.Paintable gtk_svg_new_from_resource (string path);
 
 // `key` survives a rescan (SSID, MAC) so selection is restored after a rebuild.
 public interface CcRow : Gtk.Widget {
