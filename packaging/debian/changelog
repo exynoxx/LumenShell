@@ -1,3 +1,13 @@
+lumenshell (1.0.1) unstable; urgency=medium
+
+  * Run components as lumen@.service user units; ship the session wayfire.ini.
+  * Build lumen-lockscreen and lumen-polkit-agent; add portal, PipeWire and
+    audio runtime Depends.
+  * Add lumen-screenpicker, the xdg-desktop-portal-wlr screen-share chooser.
+  * Build the Wayfire plugins; depend on wayfire 0.10.x (plugin ABI).
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
 lumenshell (1.0) unstable; urgency=medium
 
   * Initial Debian packaging.
