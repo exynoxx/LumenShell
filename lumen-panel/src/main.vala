@@ -1,13 +1,13 @@
 public class App : GLib.Object {
 
-    public const int ICON_ROW_HEIGHT = 60;
+    public static int ICON_ROW_HEIGHT;
     // Lenient enough to forgive diagonal paths that clip the concave corner
     // between the strip and the expanded tray.
     public const uint COLLAPSE_DELAY_MS = 500;
 
     // Auto-hide leaves a SLIVER_PX handle on-screen as the reveal hot-zone.
-    public const int SLIVER_PX = 4;
-    public const int HIDDEN_MARGIN = -(ICON_ROW_HEIGHT - SLIVER_PX);
+    public static int SLIVER_PX;
+    public static int HIDDEN_MARGIN;
     public const int64 REVEAL_ANIM_US = 200000;
 
     Gtk.Application app;
@@ -31,6 +31,7 @@ public class App : GLib.Object {
         this.app = app;
 
         PanelConfig.load();
+        init_sizes();
         Theme.install();
 
         // Power actions + Caffeine. Lock-on-suspend belongs to lumen-lockscreen.
@@ -68,6 +69,20 @@ public class App : GLib.Object {
             var monitors = Gdk.Display.get_default().get_monitors();
             monitors.items_changed.connect((pos, removed, added) => rebuild_windows());
         }
+    }
+
+    // Static initialisers that call functions run in class_init, which for App
+    // runs before PanelConfig.load(); assign every scaled size here instead.
+    static void init_sizes () {
+        ICON_ROW_HEIGHT = PanelConfig.size;
+        SLIVER_PX       = PanelConfig.px(4);
+        HIDDEN_MARGIN   = -(ICON_ROW_HEIGHT - SLIVER_PX);
+        AppEntry.init_sizes();
+        AppBar.init_sizes();
+#if PANEL_PEEK
+        LauncherButton.init_sizes();
+#endif
+        TrayBar.init_sizes();
     }
 
     TrayBar make_tray () {

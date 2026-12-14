@@ -14,7 +14,7 @@ public class SysTray : Gtk.Box, ITrayApplet {
         add_css_class("systray");
         valign = Gtk.Align.CENTER;
 
-        icons = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 2);
+        icons = new Gtk.Box(Gtk.Orientation.HORIZONTAL, PanelConfig.px(2));
         append(icons);
 
         var sep = new Gtk.Separator(Gtk.Orientation.VERTICAL);

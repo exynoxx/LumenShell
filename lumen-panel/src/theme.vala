@@ -38,6 +38,8 @@ public class Theme : GLib.Object {
             "cc_on_accent",              "rgba(255,255,255,1)",
             "cc_field_error",            "rgba(58,30,36,1)",
         });
-        LumenCommon.Css.install_resource("/dev/lumen/panel/style.css", palette.define_colors());
+        var colors = palette.define_colors();
+        LumenCommon.Css.install_resource("/dev/lumen/panel/style.css", colors);
+        LumenCommon.Css.install_resource("/dev/lumen/panel/strip.css", colors, PanelConfig.k);
     }
 }
