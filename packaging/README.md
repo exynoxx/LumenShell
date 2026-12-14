@@ -54,8 +54,10 @@ sudo apt-get install dpkg-dev debhelper
 packaging/build-deb.sh
 ```
 
-The Wayfire C++ plugins are disabled in the Debian build (`debian/rules`); the
-Vala panel-peek (Win+D from the panel) stays on.
+The Debian build includes the Wayfire C++ plugins (needs `wayfire-dev` >= 0.10,
+in Ubuntu 26.04+). Plugins are ABI-tied to Wayfire's minor version, so the
+package depends on `wayfire (>= 0.10), wayfire (<< 0.11)`: bump both on a
+Wayfire upgrade.
 
 ## Versioning
 

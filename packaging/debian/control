@@ -22,7 +22,9 @@ Build-Depends: debhelper-compat (= 13),
                libtinysparql-dev,
                libpam0g-dev,
                libpolkit-agent-1-dev,
-               libpolkit-gobject-1-dev
+               libpolkit-gobject-1-dev,
+               wayfire-dev (>= 0.10),
+               libwlroots-0.19-dev
 Standards-Version: 4.6.2
 Homepage: https://github.com/nicholas/LumenShell
 Rules-Requires-Root: no
@@ -31,7 +33,7 @@ Package: lumenshell
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
-         wayfire,
+         wayfire (>= 0.10), wayfire (<< 0.11),
          libgtk4-layer-shell0,
          xdg-desktop-portal,
          xdg-desktop-portal-wlr,
