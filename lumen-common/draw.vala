@@ -25,7 +25,7 @@ namespace LumenCommon {
                                                Pango.Weight weight = Pango.Weight.NORMAL) {
             var layout = w.create_pango_layout(text);
             var attrs = new Pango.AttrList();
-            attrs.insert(Pango.AttrSize.new_absolute((int) (size_pt * Pango.SCALE)));
+            attrs.insert(Pango.AttrSize.@new((int) (size_pt * Pango.SCALE)));
             attrs.insert(Pango.attr_weight_new(weight));
             layout.set_attributes(attrs);
             return layout;

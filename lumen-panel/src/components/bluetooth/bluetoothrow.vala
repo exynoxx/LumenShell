@@ -113,7 +113,7 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         if (_selected || hovered)
             LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected () : CcStyle.row_hover ());
 
-        var glyph_layout = LumenCommon.Draw.text_layout (this, glyph, 15);
+        var glyph_layout = LumenCommon.Draw.text_layout (this, glyph, 11.25);
         int gw, gh;
         glyph_layout.get_pixel_size (out gw, out gh);
         LumenCommon.Draw.draw_layout (s, glyph_layout, PAD, (h - gh) / 2, _is_connected ? CcStyle.label () : dim_fg);
@@ -122,11 +122,11 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         Pango.Layout? batt = null;
         int bw = 0, bh = 0;
         if (_is_connected && battery >= 0) {
-            batt = LumenCommon.Draw.text_layout (this, "%d%%".printf (battery), 13);
+            batt = LumenCommon.Draw.text_layout (this, "%d%%".printf (battery), 9.75);
             batt.get_pixel_size (out bw, out bh);
         }
 
-        var layout = LumenCommon.Draw.text_layout (this, dev_name, 15, Pango.Weight.MEDIUM);
+        var layout = LumenCommon.Draw.text_layout (this, dev_name, 11.25, Pango.Weight.MEDIUM);
         int batt_total = batt != null ? 8 + BATT_W + 2 + 4 + bw : 0;
         layout.set_width ((w - NAME_X - (PAD + 24) - batt_total) * Pango.SCALE);
         layout.set_ellipsize (Pango.EllipsizeMode.END);
@@ -140,7 +140,7 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         }
 
         if (_is_connected) {
-            var check = LumenCommon.Draw.text_layout (this, "✓", 15, Pango.Weight.BOLD);
+            var check = LumenCommon.Draw.text_layout (this, "✓", 11.25, Pango.Weight.BOLD);
             int cw, ch;
             check.get_pixel_size (out cw, out ch);
             LumenCommon.Draw.draw_layout (s, check, w - PAD - cw, (h - ch) / 2, CcStyle.accent ());

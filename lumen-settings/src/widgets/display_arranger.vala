@@ -191,7 +191,7 @@ namespace LumenSettings {
                     "%s\n%s".printf(o.name, o.current_mode.res_key()));
                 layout.set_alignment(Pango.Alignment.CENTER);
                 var attrs = new Pango.AttrList();
-                attrs.insert(Pango.AttrSize.new_absolute(11 * Pango.SCALE));
+                attrs.insert(Pango.AttrSize.@new((int) (8.25 * Pango.SCALE)));
                 layout.set_attributes(attrs);
                 int tw, th;
                 layout.get_pixel_size(out tw, out th);

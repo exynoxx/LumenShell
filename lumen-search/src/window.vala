@@ -307,11 +307,11 @@ namespace LumenSearch {
                                margin: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
                 .search-card.expanded { border-radius: 16px; }
                 .search-bar { padding: 0 20px; }
-                .search-bar text { font-size: 20px; color: %s; caret-color: %s; }
+                .search-bar text { font-size: 15pt; color: %s; caret-color: %s; }
                 .search-card separator { background: rgba(255,255,255,0.12); min-height: 1px; }
                 .search-card scrolledwindow, .search-card list { background: transparent; }
                 .search-card list { padding: 6px 8px 10px 8px; }
-                .search-header { font-size: 11px; font-weight: bold; color: %s; padding: 8px 10px 2px 10px; }
+                .search-header { font-size: 8.3pt; font-weight: bold; color: %s; padding: 8px 10px 2px 10px; }
                 .search-row { padding: 6px 10px; border-radius: 8px; }
                 .search-row:selected { background: %s; }
                 .search-muted { color: %s; }

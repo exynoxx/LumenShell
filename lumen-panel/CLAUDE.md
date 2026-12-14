@@ -36,7 +36,7 @@ GTK4 layer-shell panel: launcher, app entries, a tray that expands into one Cont
 
 - `EventControllerMotion.leave` on TrayBar misfires during the reveal animation — use `notify["contains-pointer"]` on the **window**.
 - **TODO cleanup:** `CcStyle.icon()` calls `gtk_svg_new_from_resource` through a hand-written `extern` because Ubuntu 26.04's valac 0.56.18 vapi has no `Gtk.Svg` (GTK itself is 4.22). Once every target distro ships valac ≥ 0.56.19, delete the extern and use `new Gtk.Svg.from_resource`.
-- `Pango.attr_size_new` isn't in the vapi; use `Pango.AttrSize.new_absolute(pt * Pango.SCALE)`.
+- Font sizes in code: `Pango.AttrSize.@new(pt * Pango.SCALE)` (points, follows the system text size); `new_absolute` is px and ignores it. Same in CSS: `pt`/`em`, never `px`, for `font-size`.
 - Offset a child: `child.allocate(w, h, b, new Gsk.Transform().translate({x, y}))`.
 - Nested-Wayfire dev: input region is computed against the output size at map time and doesn't follow host-window resizes; restart the panel after resizing (or test on real Wayfire).
 

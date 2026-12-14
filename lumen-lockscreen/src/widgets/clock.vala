@@ -69,14 +69,15 @@ public class ClockWidget : Gtk.Box {
         date_label.label = now.format("%A, %-d %B %Y");
     }
 
-    private static Pango.AttrList sized(int pt) {
+    // Theme sizes are px; as points (px * 3/4) they follow the system text size.
+    private static Pango.AttrList sized(int px) {
         var l = new Pango.AttrList();
-        l.insert(Pango.AttrSize.new_absolute(pt * Pango.SCALE));
+        l.insert(Pango.AttrSize.@new(px * Pango.SCALE * 3 / 4));
         return l;
     }
 
-    private static Pango.AttrList sized_bold(int pt) {
-        var l = sized(pt);
+    private static Pango.AttrList sized_bold(int px) {
+        var l = sized(px);
         l.insert(Pango.attr_weight_new(Pango.Weight.BOLD));
         return l;
     }

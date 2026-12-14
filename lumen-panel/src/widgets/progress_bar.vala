@@ -31,7 +31,7 @@ public class LumenProgressBar : Gtk.Widget {
         int fill_w = (int) (w * _value / 100.0f);
         if (fill_w > 0) LumenCommon.Draw.fill_rounded(s, 0, 0, fill_w, h, radius, fill_color);
 
-        var layout = LumenCommon.Draw.text_layout(this, "%d%%".printf(_value), 11);
+        var layout = LumenCommon.Draw.text_layout(this, "%d%%".printf(_value), 8.25);
         int tw, th;
         layout.get_pixel_size(out tw, out th);
         LumenCommon.Draw.draw_layout(s, layout, w - tw - 8, (h - th) / 2, text_color);

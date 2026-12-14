@@ -91,7 +91,7 @@ public class SegmentedControl : Gtk.Widget {
                 LumenCommon.Draw.fill_rounded(s, sx + INSET, INSET, seg_w - INSET * 2, h - INSET * 2, 8, selected ? sel_bg : hov_bg);
             }
 
-            var layout = LumenCommon.Draw.text_layout(this, _labels[i], 12, selected ? Pango.Weight.SEMIBOLD : Pango.Weight.NORMAL);
+            var layout = LumenCommon.Draw.text_layout(this, _labels[i], 9, selected ? Pango.Weight.SEMIBOLD : Pango.Weight.NORMAL);
             int tw, th;
             layout.get_pixel_size(out tw, out th);
             LumenCommon.Draw.draw_layout(s, layout, sx + (seg_w - tw) / 2, (h - th) / 2, selected ? sel_fg : norm_fg);

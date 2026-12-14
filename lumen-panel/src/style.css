@@ -129,7 +129,7 @@ button.systray-menu-item label {
 .clock-label {
     color: @tray_text;
     font-weight: 500;
-    font-size: 14px;
+    font-size: 10.5pt;
     font-feature-settings: "tnum" 1;
 }
 
@@ -179,7 +179,7 @@ button.launcher-button:hover {
 /* Inline status caption under the password pill (Wi-Fi detail). */
 .wifi-status {
     color: @tray_text_secondary;
-    font-size: 12px;
+    font-size: 9pt;
     font-weight: 500;
     padding-left: 2px;
 }
@@ -323,17 +323,17 @@ button.cc-nav:hover { background: @cc_row_hover; }
 
 .cc-row-title {
     color: @tray_text;
-    font-size: 15px;
+    font-size: 11.3pt;
     font-weight: 600;
 }
 .cc-row-subtitle {
     color: @tray_text_secondary;
-    font-size: 12px;
+    font-size: 9pt;
     font-weight: 400;
 }
 .cc-chevron {
     color: alpha(@tray_text_secondary, 0.5);
-    font-size: 19px;
+    font-size: 14.3pt;
     font-weight: 600;
     margin-right: 4px;
 }
@@ -341,14 +341,14 @@ button.cc-nav:hover { background: @cc_row_hover; }
 /* Section caption ("OTHER NETWORKS"). */
 .cc-caption {
     color: @tray_text_secondary;
-    font-size: 11px;
+    font-size: 8.3pt;
     font-weight: 600;
     letter-spacing: 0.06em;
 }
 
 .cc-empty {
     color: alpha(@tray_text_secondary, 0.8334);
-    font-size: 14px;
+    font-size: 10.5pt;
     font-weight: 500;
     margin: 28px 0;
 }
@@ -356,7 +356,7 @@ button.cc-nav:hover { background: @cc_row_hover; }
 /* Detail header. */
 .cc-detail-title {
     color: @tray_text;
-    font-size: 20px;
+    font-size: 15pt;
     font-weight: 700;
 }
 button.cc-back {
@@ -374,7 +374,7 @@ button.cc-back:hover { background: @cc_button; }
    breaks the circular hover. */
 .cc-back-chevron {
     color: @cc_accent;
-    font-size: 21px;
+    font-size: 15.8pt;
     font-weight: 700;
     line-height: 1;
     margin-bottom: 2px;
@@ -394,7 +394,7 @@ button.cc-icon-btn {
 }
 button.cc-icon-btn:hover  { background: alpha(@cc_button, 1.8); }
 button.cc-icon-btn:checked { background: @cc_accent; color: @cc_on_accent; }
-button.cc-icon-btn label { font-size: 15px; }
+button.cc-icon-btn label { font-size: 11.3pt; }
 
 /* Circular accent "go" arrow on the password pill. */
 button.cc-go {
@@ -410,19 +410,19 @@ button.cc-go {
 }
 button.cc-go:hover { background: #2B95FF; }
 button.cc-go:disabled { opacity: 0.5; }
-button.cc-go label { font-size: 17px; font-weight: 700; }
+button.cc-go label { font-size: 12.8pt; font-weight: 700; }
 
 /* Blue selection check on the active output device / connected network. */
 .cc-check {
     color: @cc_accent;
-    font-size: 16px;
+    font-size: 12pt;
     font-weight: 700;
     margin-right: 6px;
 }
 
 .cc-battery-pct {
     color: @tray_text;
-    font-size: 17px;
+    font-size: 12.8pt;
     font-weight: 600;
     font-feature-settings: "tnum" 1;
 }

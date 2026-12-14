@@ -79,13 +79,13 @@ public class WifiRow : Gtk.Widget, CcRow {
             LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected () : CcStyle.row_hover ());
 
         if (_is_connected) {
-            var check = LumenCommon.Draw.text_layout (this, "✓", 15, Pango.Weight.BOLD);
+            var check = LumenCommon.Draw.text_layout (this, "✓", 11.25, Pango.Weight.BOLD);
             int cw, ch;
             check.get_pixel_size (out cw, out ch);
             LumenCommon.Draw.draw_layout (s, check, PAD - 2, (h - ch) / 2, CcStyle.green);
         }
 
-        var layout = LumenCommon.Draw.text_layout (this, ssid, 15, Pango.Weight.MEDIUM);
+        var layout = LumenCommon.Draw.text_layout (this, ssid, 11.25, Pango.Weight.MEDIUM);
         int right_reserve = PAD + ARC_W + GAP + (is_secured ? LOCK_W + GAP : 0);
         layout.set_width ((w - NAME_X - right_reserve) * Pango.SCALE);
         layout.set_ellipsize (Pango.EllipsizeMode.END);
