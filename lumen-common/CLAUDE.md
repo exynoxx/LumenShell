@@ -19,7 +19,7 @@ Source-level shared code, compiled into consumers via the root `meson.build` gro
 - `diaglog.vala` — logs to **`$XDG_RUNTIME_DIR/<name>.log`, not /tmp** (0700, not world-readable); WARNING+ filed, still chains to `Log.writer_default`. Never pass secrets. lockscreen + settings.
 - `desktop_exec.vala` — `strip_field_codes()` is a `%`-flag char scan (`%%` → `%`); don't regress to space-splitting.
 - `proc.vala` — `run_capture(argv, env?)`: env via `SubprocessLauncher.setenv` (no `env LC_ALL=C` wrapper process); nonzero exit not an error, null only on `GLib.Error`. `LineWatcher`: long-lived event command under `LC_ALL=C`, `PR_SET_PDEATHSIG`, `stop()` doesn't emit `ended`. `Coalescer`: 40 ms latest-wins for slider writes.
-- `backlight.vala` — `Backlight.find(subsystem, suffix)`: sysfs reads, writes via logind `Session.SetBrightness` on `session/auto` (no brightnessctl/udev rule; needs the caller inside the active session). `step()` moves ≥1 raw level so 3-level keyboard LEDs respond to a 5% step. Sync DBus call (fine for a 40 ms-coalesced slider and a one-shot CLI).
+- `backlight.vala` — `Backlight.find(subsystem, suffix)`: picks by sysfs `type` firmware > platform > raw (GNOME's order; `ddcci*` = external monitor, ranked last; leds have no `type`), never readdir order. sysfs reads, writes via logind `Session.SetBrightness` on `session/auto` (no brightnessctl/udev rule; needs the caller inside the active session). `step()` moves ≥1 raw level so 3-level keyboard LEDs respond to a 5% step. Sync DBus call (fine for a 40 ms-coalesced slider and a one-shot CLI).
 - `accounts.vala` setters clear the `load_current_user()` cache.
 
 ## DisplayCtl + display-profiles.json
@@ -28,6 +28,10 @@ Source-level shared code, compiled into consumers via the root `meson.build` gro
 - **lumen-settings** Display page writes (on "Keep").
 - **`DisplayCtl`** (osd picker + osdctl) saves the EXTEND layout before any `apply`/`cycle`/`current` (picker calls `current()` on open, capturing EXTEND before the user cycles away); restores it on re-entering EXTEND.
 - **lumen-session** `match()`es on hotplug and re-applies.
+
+Per-output state carries `scale` (wl_fixed as double); **`0` = pre-scale file ⇒ keep the head's current scale** (`config_enable_scaled` skips `set_scale` for ≤ 0). Never default it to 1.0 — that would unscale a 2× panel.
+
+Positions are **logical** (mode px ÷ scale, transform-swapped): `DisplayProfileStore.logical()` truncates like wlroots' `wlr_output_effective_resolution`; DisplayCtl EXTEND and the lumen-settings arranger both use it. Also here: `is_internal(connector)` (eDP/LVDS/DSI, the one definition) and `pick_fallback()` (lumen-session's never-all-black pick; unit-tested in `tests/display_identity.vala`).
 
 Identity: `edid:make:model:serial` → `desc:` → `conn:` (port-independent unless it falls back). Identical serial-less monitors: `disambiguate()` suffixes `@<connector>` on the colliding ones only, so a lone monitor keeps its saved ID.
 

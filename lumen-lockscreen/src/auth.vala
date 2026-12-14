@@ -1,7 +1,7 @@
 // Invariant: the password buffer is never logged.
 public class PamAuth : GLib.Object {
 
-    public delegate void ResultFunc(bool ok);
+    public delegate void ResultFunc(bool ok, string? message);
 
     private string service;
     private string user;
@@ -15,14 +15,15 @@ public class PamAuth : GLib.Object {
         // Copy primitives into the worker closure; never reference live UI.
         string svc = service;
         string usr = user;
-        string pw  = password;
+        string pw  = password;   // zeroed by PamHelper.authenticate
 
         new Thread<void>("lumen-pam", () => {
-            int rc = PamHelper.authenticate(svc, usr, pw);
+            string? message;
+            int rc = PamHelper.authenticate(svc, usr, pw, out message);
             bool ok = (rc == 0);   // PAM_SUCCESS == 0
-            // Hop back to the main loop to touch GTK.
+            // The conversation ran on this thread; hop back to the main loop to touch GTK.
             Idle.add(() => {
-                cb(ok);
+                cb(ok, message);
                 return Source.REMOVE;
             });
         });

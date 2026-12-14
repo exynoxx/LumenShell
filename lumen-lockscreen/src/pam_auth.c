@@ -1,17 +1,33 @@
+#define _DEFAULT_SOURCE   /* explicit_bzero */
 #include "pam_auth.h"
 
 #include <security/pam_appl.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* The single password the conversation replies with. Carried through PAM's
- * appdata_ptr so the conv callback stays reentrant (one per authenticate). */
+/* The single password the conversation replies with, plus the last message
+ * PAM wanted shown. Carried through PAM's appdata_ptr so the conv callback
+ * stays reentrant (one per authenticate). */
 struct conv_data {
     const char *password;
+    char *error_msg;
+    char *info_msg;
 };
 
-/* Answer every echo-off/echo-on prompt with the password; ack info/error.
- * The policy lives in /etc/pam.d, not here. */
+static void keep_msg(char **slot, const char *text)
+{
+    if (text == NULL || text[0] == '\0')
+        return;
+    char *copy = strdup(text);
+    if (copy == NULL)
+        return;
+    free(*slot);
+    *slot = copy;
+}
+
+/* Answer every echo-off/echo-on prompt with the password; remember info/error
+ * text (e.g. pam_faillock's "account locked") for the lock card. The policy
+ * lives in /etc/pam.d, not here. */
 static int lumen_conv(int num_msg, const struct pam_message **msg,
                       struct pam_response **resp, void *appdata_ptr)
 {
@@ -30,15 +46,23 @@ static int lumen_conv(int num_msg, const struct pam_message **msg,
         case PAM_PROMPT_ECHO_ON:
             replies[i].resp = strdup(d->password != NULL ? d->password : "");
             if (replies[i].resp == NULL) {
-                for (int j = 0; j < i; j++)
-                    free(replies[j].resp);
+                for (int j = 0; j < i; j++) {
+                    if (replies[j].resp != NULL) {
+                        explicit_bzero(replies[j].resp, strlen(replies[j].resp));
+                        free(replies[j].resp);
+                    }
+                }
                 free(replies);
                 return PAM_BUF_ERR;
             }
             break;
+        case PAM_ERROR_MSG:
+            keep_msg(&d->error_msg, msg[i]->msg);
+            break;
+        case PAM_TEXT_INFO:
+            keep_msg(&d->info_msg, msg[i]->msg);
+            break;
         default:
-            /* PAM_TEXT_INFO / PAM_ERROR_MSG: nothing to return. */
-            replies[i].resp = NULL;
             break;
         }
     }
@@ -47,28 +71,44 @@ static int lumen_conv(int num_msg, const struct pam_message **msg,
     return PAM_SUCCESS;
 }
 
-int lumen_pam_authenticate(const char *service, const char *user, const char *password)
+int lumen_pam_authenticate(const char *service, const char *user, const char *password,
+                           char **message)
 {
-    struct conv_data data = { password };
+    struct conv_data data = { password, NULL, NULL };
     struct pam_conv conv = { lumen_conv, &data };
     pam_handle_t *pamh = NULL;
 
     int rc = pam_start(service, user, &conv, &pamh);
-    if (rc != PAM_SUCCESS) {
-        if (pamh != NULL)
-            pam_end(pamh, rc);
-        return rc;
+    if (rc == PAM_SUCCESS) {
+        rc = pam_authenticate(pamh, 0);
+        if (rc == PAM_SUCCESS) {
+            rc = pam_acct_mgmt(pamh, 0);
+            /* Expired password: the user still proved who they are, and this
+             * only re-authenticates (swaylock skips acct_mgmt entirely). */
+            if (rc == PAM_NEW_AUTHTOK_REQD)
+                rc = PAM_SUCCESS;
+        }
+
+        /* Commits the auth-phase keyring unlock. No pam_open_session: logind
+         * already owns the session; this only re-authenticates. */
+        if (rc == PAM_SUCCESS)
+            pam_setcred(pamh, PAM_REINITIALIZE_CRED);
+
+        if (data.error_msg == NULL && data.info_msg == NULL
+            && rc != PAM_SUCCESS && rc != PAM_AUTH_ERR)
+            keep_msg(&data.error_msg, pam_strerror(pamh, rc));
+    }
+    if (pamh != NULL)
+        pam_end(pamh, rc);
+
+    if (data.error_msg != NULL) {
+        *message = data.error_msg;
+        free(data.info_msg);
+    } else {
+        *message = data.info_msg;
     }
 
-    rc = pam_authenticate(pamh, 0);
-    if (rc == PAM_SUCCESS)
-        rc = pam_acct_mgmt(pamh, 0);
-
-    /* Commits the auth-phase keyring unlock. No pam_open_session: logind
-     * already owns the session; this only re-authenticates. */
-    if (rc == PAM_SUCCESS)
-        pam_setcred(pamh, PAM_REINITIALIZE_CRED);
-
-    pam_end(pamh, rc);
+    /* The caller hands us its own heap copy; scrub it once PAM is done. */
+    explicit_bzero((char *) password, strlen(password));
     return rc;
 }

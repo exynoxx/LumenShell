@@ -26,8 +26,12 @@ public class NotificationsService : Object {
             }
         }
 
+        var urgency = hints.lookup("urgency");
+        bool critical = urgency != null && urgency.is_of_type(VariantType.BYTE)
+                        && urgency.get_byte() == 2;
+
         return manager.submit(replaces_id, app_name, app_icon, summary, body,
-                              actions, image_path, expire_timeout);
+                              actions, image_path, critical, expire_timeout);
     }
 
     public void close_notification(uint32 id) throws DBusError, IOError {
@@ -47,4 +51,12 @@ public class NotificationsService : Object {
         version = "0.1";
         spec_version = "1.2";
     }
+}
+
+// Lives on the same connection as org.freedesktop.Notifications, at
+// /org/lumenshell/Notifications. Vala never emits PropertiesChanged for a
+// server-side property; NotifApp does it on notify.
+[DBus(name = "org.lumenshell.Notifications1")]
+public class LumenNotificationsService : Object {
+    public bool do_not_disturb { get; set; default = false; }
 }

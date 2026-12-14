@@ -17,6 +17,7 @@ public class NotificationManager : Object {
                          string summary, string body,
                          string[] actions,
                          string image_path,
+                         bool critical,
                          int expire_timeout) {
         Notification? n = store.get(replaces_id);   // ids start at 1, so 0 never matches
         bool is_replace = n != null;
@@ -32,6 +33,7 @@ public class NotificationManager : Object {
         n.body = body;
         n.actions = actions;
         n.image_path = image_path;
+        n.critical = critical;
         n.expire_timeout = expire_timeout;
 
         if (is_replace) notification_updated(n);
@@ -50,6 +52,7 @@ public class NotificationManager : Object {
     }
 
     private void arm_expire(Notification n) {
+        if (n.critical) return;   // critical never expires, whatever the client asked
         int ms;
         if (n.expire_timeout < 0)      ms = Theme.expire_default_ms;
         else if (n.expire_timeout == 0) return;   // never expires

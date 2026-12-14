@@ -11,6 +11,7 @@ public class DisplayOutputState : GLib.Object {
     public int  x;
     public int  y;
     public int  transform;
+    public double scale;   // 0 = absent (pre-scale file): keep the head's current scale
 }
 
 public class DisplayProfile : GLib.Object {
@@ -57,6 +58,33 @@ public class DisplayProfileStore {
         for (int i = 0; i < ids.length; i++)
             if (count.get(ids.get(i)) > 1)
                 ids.set(i, "%s@%s".printf(ids.get(i), connectors.get(i).strip()));
+    }
+
+    public static bool is_internal(string connector) {
+        string u = connector.up();
+        return u.has_prefix("EDP") || u.has_prefix("LVDS") || u.has_prefix("DSI");
+    }
+
+    // wlr-output-management positions are logical (mode px / scale). Truncates
+    // like wlroots' wlr_output_effective_resolution so neighbours abut exactly.
+    public static int logical(int px, double scale) {
+        return (int) (px / scale);
+    }
+
+    // Heads to light when a layout would enable none: the internal panel(s), or
+    // the externals instead while the lid is closed; all heads if there is no
+    // internal panel.
+    public static bool[] pick_fallback(string[] connectors, bool lid_closed) {
+        bool has_external = false;
+        foreach (var c in connectors) if (!is_internal(c)) has_external = true;
+        var pick = new bool[connectors.length];
+        bool any = false;
+        for (int i = 0; i < connectors.length; i++) {
+            pick[i] = is_internal(connectors[i]) != (lid_closed && has_external);
+            any |= pick[i];
+        }
+        if (!any) for (int i = 0; i < connectors.length; i++) pick[i] = true;
+        return pick;
     }
 
     public static string set_key_for(GenericArray<string> keys) {
@@ -107,6 +135,7 @@ public class DisplayProfileStore {
                     s.x           = so.has_member("x")         ? (int) so.get_int_member("x") : 0;
                     s.y           = so.has_member("y")         ? (int) so.get_int_member("y") : 0;
                     s.transform   = so.has_member("transform") ? (int) so.get_int_member("transform") : 0;
+                    s.scale       = so.has_member("scale")     ? so.get_double_member("scale") : 0;
                     prof.states.set(key, s);
                 });
             }
@@ -142,6 +171,7 @@ public class DisplayProfileStore {
                 builder.set_member_name("x");         builder.add_int_value(s.x);
                 builder.set_member_name("y");         builder.add_int_value(s.y);
                 builder.set_member_name("transform"); builder.add_int_value(s.transform);
+                builder.set_member_name("scale");     builder.add_double_value(s.scale);
                 builder.end_object();
             });
             builder.end_object();

@@ -40,7 +40,7 @@ public class BannerStack : Gtk.Box {
         return Theme.fade_out_ms > 0 ? (uint) Theme.fade_out_ms : 200;
     }
 
-    public Banner get_banner(uint32 id) {
+    public Banner? get_banner(uint32 id) {
         return by_id.get(id);
     }
 

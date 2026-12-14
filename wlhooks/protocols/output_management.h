@@ -55,6 +55,10 @@ int  wlhooks_output_mgmt_config_begin(void);
 void wlhooks_output_mgmt_config_disable(const char *name);
 void wlhooks_output_mgmt_config_enable(const char *name, int w, int h, int refresh_mhz,
                                        int x, int y, int transform);
+// Same, plus the head's scale; scale <= 0 leaves the current scale untouched.
+// Positions are logical (mode px / scale).
+void wlhooks_output_mgmt_config_enable_scaled(const char *name, int w, int h, int refresh_mhz,
+                                              int x, int y, int transform, double scale);
 int  wlhooks_output_mgmt_config_apply(void);
 
 #endif // OUTPUT_MANAGEMENT_H

@@ -339,6 +339,11 @@ void wlhooks_output_mgmt_config_disable(const char *name) {
 
 void wlhooks_output_mgmt_config_enable(const char *name, int w, int h_, int refresh_mhz,
                                        int x, int y, int transform) {
+    wlhooks_output_mgmt_config_enable_scaled(name, w, h_, refresh_mhz, x, y, transform, 0);
+}
+
+void wlhooks_output_mgmt_config_enable_scaled(const char *name, int w, int h_, int refresh_mhz,
+                                              int x, int y, int transform, double scale) {
     if (!s_config) return;
     om_head_t *h = head_by_name(name);
     if (!h) { fprintf(stderr, "output_mgmt: enable: head '%s' not found\n", name ? name : "(null)"); return; }
@@ -357,6 +362,7 @@ void wlhooks_output_mgmt_config_enable(const char *name, int w, int h_, int refr
 
     zwlr_output_configuration_head_v1_set_position(ch, x, y);
     zwlr_output_configuration_head_v1_set_transform(ch, transform);
+    if (scale > 0) zwlr_output_configuration_head_v1_set_scale(ch, wl_fixed_from_double(scale));
 }
 
 int wlhooks_output_mgmt_config_apply(void) {

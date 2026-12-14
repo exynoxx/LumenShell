@@ -301,6 +301,12 @@ namespace LumenSettings {
             foreach (var o in working) {
                 var sect = "output:" + o.name;
                 if (!o.enabled) {
+                    // Per-connector `off` outlives the dock: it would boot an
+                    // undocked laptop black. Set-keyed profiles cover the panel.
+                    if (DisplayProfileStore.is_internal(o.name)) {
+                        if (wf.get_value(sect, "mode") == "off") wf.remove_key(sect, "mode");
+                        continue;
+                    }
                     wf.set_value(sect, "mode", "off");
                     DiagLog.log("persist: [%s] mode=off", sect);
                     continue;
@@ -350,6 +356,7 @@ namespace LumenSettings {
                 }
                 s.x = o.pos_x; s.y = o.pos_y;
                 s.transform = (int) o.transform;
+                s.scale = o.scale;
                 prof.states.set(id, s);
             }
             DisplayProfileStore.save_or_update(prof);

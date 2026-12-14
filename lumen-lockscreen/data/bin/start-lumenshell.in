@@ -1,0 +1,51 @@
+#!/bin/sh
+# LumenShell session launcher (lumenshell.desktop Exec=). Runs Wayfire with the
+# session config, whose [autostart] starts lumenshell-session.target, which
+# runs every component as a lumen@<name>.service systemd user unit.
+
+set -e
+
+# --- 1. Session identity ----------------------------------------------------
+export XDG_CURRENT_DESKTOP=LumenShell
+export XDG_SESSION_DESKTOP=lumenshell
+export XDG_SESSION_TYPE=wayland
+
+# Pin NGL — Vulkan misbehaves on some host GPUs. Inherited by every autostarted
+# GTK binary; export GSK_RENDERER beforehand to override.
+export GSK_RENDERER="${GSK_RENDERER:-gl}"
+
+# --- 2. Optional pre-start hooks --------------------------------------------
+if [ -d /etc/lumenshell/pre-start.d ]; then
+    for hook in /etc/lumenshell/pre-start.d/*.sh; do
+        [ -r "$hook" ] && { . "$hook" || echo "start-lumenshell: $hook failed" >&2; }
+    done
+fi
+
+# --- 3. Session config -------------------------------------------------------
+# Own file, so a plain Wayfire session's ~/.config/wayfire.ini is untouched.
+# WAYFIRE_CONFIG_FILE is what lumen-settings (Paths.wayfire_ini) edits.
+LUMEN_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lumen-shell"
+export WAYFIRE_CONFIG_FILE="${WAYFIRE_CONFIG_FILE:-$LUMEN_CONFIG_DIR/wayfire.ini}"
+if [ ! -e "$WAYFIRE_CONFIG_FILE" ]; then
+    mkdir -p "$(dirname "$WAYFIRE_CONFIG_FILE")"
+    cp "@DATADIR@/lumenshell/wayfire.ini" "$WAYFIRE_CONFIG_FILE"
+fi
+
+# --- 4. Locate wayfire ------------------------------------------------------
+WAYFIRE_BIN="${WAYFIRE_BIN:-$(command -v wayfire || true)}"
+if [ -z "$WAYFIRE_BIN" ]; then
+    echo "start-lumenshell: wayfire not found on PATH" >&2
+    echo "Install wayfire (see install_dependencies.py) and retry." >&2
+    exit 1
+fi
+
+# --- 5. Launch --------------------------------------------------------------
+# Not exec'd: the session's components are systemd user units that would
+# otherwise outlive Wayfire (and keep a stale WAYLAND_DISPLAY) after logout.
+status=0
+"$WAYFIRE_BIN" -c "$WAYFIRE_CONFIG_FILE" "$@" || status=$?
+
+systemctl --user stop lumenshell-session.target 2>/dev/null || true
+systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_SESSION_ID \
+    WAYFIRE_SOCKET _WAYFIRE_SOCKET WAYFIRE_CONFIG_FILE 2>/dev/null || true
+exit $status

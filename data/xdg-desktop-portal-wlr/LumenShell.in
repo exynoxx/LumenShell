@@ -1,0 +1,5 @@
+# xdg-desktop-portal-wlr config, picked by XDG_CURRENT_DESKTOP=LumenShell so
+# other wlroots sessions (sway, ...) keep their own. xdpw reads it at startup only.
+[screencast]
+chooser_type=simple
+chooser_cmd=@BINDIR@/lumen-screenpicker

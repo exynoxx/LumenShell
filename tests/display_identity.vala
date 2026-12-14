@@ -10,5 +10,19 @@ int main() {
     assert(ids.get(0) == "edid:Dell:P2419H:@DP-1");
     assert(ids.get(1) == "edid:Dell:P2419H:@DP-2");
     assert(ids.get(2) == "edid:BOE:P2419H:");   // lone monitor keeps its saved ID
+
+    // Logical px truncate like wlroots, so a 1.5x 2560 panel's neighbour sits at 1706.
+    assert(DisplayProfileStore.logical(2560, 1.5) == 1706);
+    assert(DisplayProfileStore.logical(3840, 2.0) == 1920);
+
+    string[] docked = { "eDP-1", "DP-1" };
+    var p = DisplayProfileStore.pick_fallback(docked, false);
+    assert(p[0] && !p[1]);                       // lid open: the panel
+    p = DisplayProfileStore.pick_fallback(docked, true);
+    assert(!p[0] && p[1]);                       // lid closed: the external
+    p = DisplayProfileStore.pick_fallback({ "eDP-1" }, true);
+    assert(p[0]);                                // lone panel even with the lid shut
+    p = DisplayProfileStore.pick_fallback({ "DP-1", "HDMI-A-1" }, false);
+    assert(p[0] && p[1]);                        // desktop: every head
     return 0;
 }

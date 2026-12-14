@@ -83,10 +83,10 @@ namespace LumenSettings {
 
         public static void restart(string target) {
             try {
-                // pkill -x matches the kernel comm, capped at 15 chars; longer
-                // names never match and the old daemon keeps its bus name.
-                var comm = target.length > 15 ? target.substring(0, 15) : target;
-                GLib.Process.spawn_command_line_async("sh -c 'pkill -x %s; sleep 0.3; setsid -f %s'".printf(comm, target));
+                // Components are lumen@<name>.service units; killing one by
+                // hand would just get it restarted next to a second copy.
+                GLib.Process.spawn_command_line_async(
+                    "systemctl --user restart lumen@%s.service".printf(target.replace("lumen-", "")));
             } catch (GLib.SpawnError e) {
                 warning("lumen-settings: failed to restart %s: %s", target, e.message);
             }

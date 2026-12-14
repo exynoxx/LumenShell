@@ -7,6 +7,7 @@ public class Notification : Object {
     public string[] actions;       // raw [key1, label1, key2, label2, ...]
     public string   image_path = "";    // "" = none
     public int      expire_timeout = -1;
+    public bool     critical = false;   // urgency hint 2
 
     // Source id of the running expiry timer (0 = none).
     public uint expire_source = 0;
