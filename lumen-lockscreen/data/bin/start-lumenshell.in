@@ -30,6 +30,10 @@ if [ ! -e "$WAYFIRE_CONFIG_FILE" ]; then
     mkdir -p "$(dirname "$WAYFIRE_CONFIG_FILE")"
     cp "@DATADIR@/lumenshell/wayfire.ini" "$WAYFIRE_CONFIG_FILE"
 fi
+PINS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lumen-panel/pinned-apps.txt"
+mkdir -p "$LUMEN_CONFIG_DIR" "$(dirname "$PINS_FILE")"
+[ -e "$LUMEN_CONFIG_DIR/panel.json" ] || cp "@DATADIR@/lumenshell/panel.json" "$LUMEN_CONFIG_DIR/panel.json"
+[ -e "$PINS_FILE" ] || cp "@DATADIR@/lumenshell/pinned-apps.txt" "$PINS_FILE"
 
 # --- 4. Locate wayfire ------------------------------------------------------
 WAYFIRE_BIN="${WAYFIRE_BIN:-$(command -v wayfire || true)}"
@@ -42,10 +46,28 @@ fi
 # --- 5. Launch --------------------------------------------------------------
 # Not exec'd: the session's components are systemd user units that would
 # otherwise outlive Wayfire (and keep a stale WAYLAND_DISPLAY) after logout.
-status=0
-"$WAYFIRE_BIN" -c "$WAYFIRE_CONFIG_FILE" "$@" || status=$?
+# The portals are stopped too: the user manager outlives the session, and a
+# portal left bound to a dead display makes every GTK app of the next login
+# hang ~25 s on startup (gray screen).
+stop_session() {
+    systemctl --user --no-block stop lumenshell-session.target \
+        xdg-desktop-portal.service xdg-desktop-portal-gtk.service \
+        xdg-desktop-portal-wlr.service 2>/dev/null || true
+    systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_SESSION_ID \
+        WAYFIRE_SOCKET _WAYFIRE_SOCKET WAYFIRE_CONFIG_FILE 2>/dev/null || true
+}
 
-systemctl --user stop lumenshell-session.target 2>/dev/null || true
-systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_SESSION_ID \
-    WAYFIRE_SOCKET _WAYFIRE_SOCKET WAYFIRE_CONFIG_FILE 2>/dev/null || true
+stop_session
+
+# GDM ends the session with SIGTERM to this script; without the trap the
+# cleanup below never runs and the units restart against a dead compositor.
+"$WAYFIRE_BIN" -c "$WAYFIRE_CONFIG_FILE" "$@" &
+wf_pid=$!
+trap 'kill -TERM "$wf_pid" 2>/dev/null' TERM HUP INT
+status=0
+wait "$wf_pid" || status=$?
+# A trapped signal interrupts the first wait; wait again for Wayfire to exit.
+wait "$wf_pid" 2>/dev/null || true
+
+stop_session
 exit $status

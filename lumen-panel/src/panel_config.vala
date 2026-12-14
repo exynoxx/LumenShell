@@ -44,7 +44,8 @@ public class PanelConfig {
         tray_all_monitors = cfg.get_bool("behavior.tray-all-monitors", false);
         show_launcher     = cfg.get_bool("app.launcher-button", false);
         var fmt = cfg.get_str("clock.format", "");
-        if (fmt.strip() != "") clock_format = fmt;
+        // Static initializers never run (class is never instantiated), so assign here.
+        clock_format = fmt.strip() != "" ? fmt : DEFAULT_CLOCK_FORMAT;
 
         // Absent (null) and present-but-unrecognised mean different things here:
         // only an absent key falls back to the legacy auto-hide bool.

@@ -1,3 +1,26 @@
+lumenshell (1.0.3) unstable; urgency=medium
+
+  * Wallpaper via wf-shell's wf-background (new dependency).
+  * Ctrl+Alt+T opens a terminal, Super+E the file manager.
+  * Super alone opens the drawer with every reveal plugin, not just zoom-peek.
+  * Alt+Tab goes to the switcher plugin again; fast-switcher keeps Alt+Esc.
+  * lumen-settings no longer mangles multi-line wayfire.ini values (the
+    plugins list) when toggling plugins.
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
+lumenshell (1.0.2) unstable; urgency=medium
+
+  * Fix gray screen after re-login: stop the session units and portals when
+    GDM terminates the session, and reset them before starting a new one.
+  * Seed panel.json (launcher button, clock format) and pinned apps
+    (lumen-settings) on first login; fix empty clock without panel.json.
+  * wayfire.ini: load foreign-toplevel, gtk-shell, session-lock,
+    shortcuts-inhibit and xdg-activation; background colour; Super opens the
+    drawer.
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
 lumenshell (1.0.1) unstable; urgency=medium
 
   * Run components as lumen@.service user units; ship the session wayfire.ini.

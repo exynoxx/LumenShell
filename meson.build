@@ -678,9 +678,11 @@ configure_file(
   configuration: session_conf,
   install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user',
 )
-# start-lumenshell seeds ~/.config/lumen-shell/wayfire.ini from this path.
+# start-lumenshell seeds the user's config from these on first login.
 install_data(
   'data/wayfire/wayfire.ini',
+  'data/defaults/panel.json',
+  'data/defaults/pinned-apps.txt',
   install_dir: get_option('datadir') / 'lumenshell',
 )
 

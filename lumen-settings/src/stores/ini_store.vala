@@ -133,8 +133,17 @@ namespace LumenSettings {
         static string normalize(string content) {
             var sb = new StringBuilder();
             bool in_group = false;
-            foreach (var line in content.split("\n")) {
+            string? pending = null;
+            foreach (var raw in content.split("\n")) {
+                // Wayfire joins a trailing-`\` line with the next (multi-line
+                // plugins list); KeyFile doesn't, so join them here.
+                var line = pending != null ? pending + " " + raw.strip() : raw;
                 var t = line.strip();
+                if (t.has_suffix("\\") && !t.has_prefix("#")) {
+                    pending = t.substring(0, t.length - 1).strip();
+                    continue;
+                }
+                pending = null;
                 bool ok = t == ""
                     || t.has_prefix("#")
                     || (t.has_prefix("[") && t.has_suffix("]"))

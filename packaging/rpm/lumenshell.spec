@@ -77,6 +77,7 @@ BuildRequires:  pkgconfig(tinysparql-3.0)
 # Runtime compositor + layer-shell stack. The lumen-* binaries are useless
 # without a Wayfire session to host them.
 Requires:       wayfire
+Requires:       wf-shell
 Requires:       gtk4-layer-shell
 # Portals + PipeWire: theme, file pickers and screen sharing.
 Requires:       xdg-desktop-portal

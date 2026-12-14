@@ -34,6 +34,7 @@ Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
          wayfire (>= 0.10), wayfire (<< 0.11),
+         wf-shell (>= 0.10),
          libgtk4-layer-shell0,
          xdg-desktop-portal,
          xdg-desktop-portal-wlr,
