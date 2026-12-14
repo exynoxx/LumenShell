@@ -123,6 +123,7 @@ package adds a "LumenShell" entry to the display manager's session menu.
     -Dwith_night_light=%{plugins} \
     -Dwith_depth_push=%{plugins} \
     -Dwith_pixdecor=%{plugins} \
+    -Dwith_cursor_shape=%{plugins} \
     -Dwith_lockscreen=%{?with_lockscreen:enabled}%{!?with_lockscreen:disabled} \
     -Dpam_base=system-auth \
     -Dwith_polkit_agent=%{?with_polkit_agent:enabled}%{!?with_polkit_agent:disabled} \
@@ -169,6 +170,8 @@ package adds a "LumenShell" entry to the display manager's session menu.
 %{_datadir}/wayfire/metadata/wayfire-*.xml
 %{_libdir}/wayfire/libpixdecor.so
 %{_datadir}/wayfire/metadata/pixdecor.xml
+%{_libdir}/wayfire/libwayfire-cursor-shape.so
+%{_datadir}/wayfire/metadata/wayfire-cursor-shape.xml
 %endif
 
 %changelog

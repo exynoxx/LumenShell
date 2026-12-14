@@ -31,3 +31,4 @@ C++17 Wayfire `shared_module`s, one per meson option `with_<name>`: plugin `wayf
 `depth-push`: CC-open desktop sink + veil (`wayfire-depth-push/{start,stop}`), driven by lumen-panel's `TrayReveal`.
 
 `pixdecor`: vendored third-party (MIT, soreau/pixdecor @ 7ed784a, last 0.10-compatible commit); multi-file, not `wayfire-`-prefixed (ini section `[pixdecor]`). Don't restyle it; re-vendor to update.
+`cursor-shape`: implements wp-cursor-shape-v1, which Wayfire 0.10 lacks; without it GTK >= 4.20 draws its own cursor ~1.75x too big (inverted scale in gdk/wayland/gdkcursor-wayland.c). Listeners are static and detach on the manager's destroy signal: wlroots asserts on it at display teardown, after plugins are freed.

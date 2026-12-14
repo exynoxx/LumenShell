@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<wayfire>
+  <plugin name="wayfire-cursor-shape">
+    <_short>Cursor Shape</_short>
+    <_long>Implements wp-cursor-shape-v1 so clients ask Wayfire to draw named cursors at the configured theme and size.</_long>
+    <category>Utility</category>
+  </plugin>
+</wayfire>

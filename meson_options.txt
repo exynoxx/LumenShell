@@ -103,3 +103,10 @@ option(
   value: true,
   description: 'Build the vendored pixdecor Wayfire plugin (server-side window decorations: rounded corners, shadows; needs Wayfire 0.10 dev headers).',
 )
+
+option(
+  'with_cursor_shape',
+  type: 'boolean',
+  value: true,
+  description: 'Build the wayfire-cursor-shape Wayfire plugin (wp-cursor-shape-v1, so GTK4 >= 4.20 cursors are drawn by Wayfire at the right size; needs Wayfire 0.10 dev headers).',
+)

@@ -689,7 +689,7 @@ install_data(
 # --- wayfire-plugins/* ---
 # C++ is only enabled when a plugin is, so the Vala tree builds without it.
 wayfire_plugins = []
-foreach p : ['desktop-peek', 'curtain-peek', 'slide-peek', 'zoom-peek', 'fly-peek', 'panel-push', 'startup-zoom', 'night-light', 'depth-push', 'pixdecor']
+foreach p : ['desktop-peek', 'curtain-peek', 'slide-peek', 'zoom-peek', 'fly-peek', 'panel-push', 'startup-zoom', 'night-light', 'depth-push', 'pixdecor', 'cursor-shape']
   if get_option('with_' + p.underscorify())
     wayfire_plugins += p
   endif
