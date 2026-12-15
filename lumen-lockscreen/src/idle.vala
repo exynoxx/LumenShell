@@ -6,6 +6,7 @@ public class IdleWatcher : GLib.Object {
     public signal void idled();
 
     private uint32 timeout_ms;
+    private Wl.Surface? inhibit_surface = null;
 
     public IdleWatcher(uint32 timeout_ms) {
         this.timeout_ms = timeout_ms;
@@ -24,5 +25,17 @@ public class IdleWatcher : GLib.Object {
     // Disarm — used while already locked so the idle event does not re-fire.
     public void disarm() {
         WLHooks.idle_notify_unregister();
+    }
+
+    // Inhibits on a never-mapped surface: Wayfire 0.10 ignores the spec's visibility
+    // rule, so this also silences our own ext-idle-notify and the idle plugin's DPMS.
+    public void set_inhibited(bool on) {
+        var gdk = Gdk.Display.get_default() as Gdk.Wayland.Display;
+        if (gdk == null || WLHooks.idle_inhibit_init(gdk.get_wl_display()) != 0) {
+            warning("lumen-lockscreen: zwp-idle-inhibit unavailable; cannot inhibit idle");
+            return;
+        }
+        if (inhibit_surface == null) inhibit_surface = gdk.get_wl_compositor().create_surface();
+        WLHooks.idle_inhibit_set(inhibit_surface, on);
     }
 }
