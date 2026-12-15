@@ -16,9 +16,6 @@ namespace LumenSettings {
         IniStore wf_store;
         const string PUSH_PLUGIN  = "wayfire-panel-push";
         const string PUSH_SECTION = "wayfire-panel-push";
-        // lumen-panel always renders a fixed-height strip (App.ICON_ROW_HEIGHT);
-        // the push reveal must free exactly that many pixels.
-        const int PANEL_HEIGHT_PX = 60;
 
         // Suffix of our binding_/command_ pair in [command], so we only ever
         // rewrite our own entry.
@@ -58,6 +55,15 @@ namespace LumenSettings {
             });
 #endif
             layout.add(position_row);
+
+            // Range and default match lumen-panel's PanelConfig.
+            var size_row = store_rows.int_row("panel.size", "Size", 40, 60, 1, 60, "panel height in pixels");
+#if WITH_WAYFIRE_CONFIG
+            size_row.notify["value"].connect(() => {
+                if (current_mode() == "push") wf_store.put(PUSH_SECTION, "push_px", panel_size().to_string());
+            });
+#endif
+            layout.add(size_row);
             page.add(layout);
 
             var colors = new Adw.PreferencesGroup() { title = "Colors" };
@@ -269,11 +275,16 @@ namespace LumenSettings {
         }
 
 #if WITH_WAYFIRE_CONFIG
-        // Mirror the push plugin's edge + distance to the panel position/height.
+        int panel_size() {
+            return ((int) store.get_int("panel.size", 60)).clamp(40, 60);
+        }
+
+        // Mirror the push plugin's edge + distance to the panel position/height;
+        // the push reveal must free exactly the panel's height.
         void sync_push_options() {
             wf_store.edit(() => {
                 wf_store.set_value(PUSH_SECTION, "direction", store.get_string("position") ?? "bottom");
-                wf_store.set_value(PUSH_SECTION, "push_px", "%d".printf(PANEL_HEIGHT_PX));
+                wf_store.set_value(PUSH_SECTION, "push_px", "%d".printf(panel_size()));
             });
         }
 

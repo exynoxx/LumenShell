@@ -9,7 +9,11 @@ public class AppBar : Gtk.Box {
     string pins_file;
 
     // Slots are uniform width, so reordering is pure index arithmetic.
-    const double SLOT_PITCH = AppEntry.SLOT_WIDTH + 2;
+    static double SLOT_PITCH;
+
+    public static void init_sizes () {
+        SLOT_PITCH = AppEntry.SLOT_WIDTH + PanelConfig.px(2);
+    }
     ArrayList<AppEntry> drag_order = new ArrayList<AppEntry>();
     AppEntry? dragged = null;
     int  drag_base_index   = 0;
@@ -23,7 +27,7 @@ public class AppBar : Gtk.Box {
     bool    is_tray_host;
 
     public AppBar (string? only_output = null, bool is_tray_host = true) {
-        GLib.Object(orientation: Gtk.Orientation.HORIZONTAL, spacing: 2);
+        GLib.Object(orientation: Gtk.Orientation.HORIZONTAL, spacing: PanelConfig.px(2));
         add_css_class("app-row");
         halign = Gtk.Align.START;
         valign = PanelConfig.at_top ? Gtk.Align.START : Gtk.Align.END;
