@@ -490,7 +490,20 @@ else
 endif
 
 # --- lumen-lockscreen + lumen-lockctl ---
-gtk4_session_lock_dep = dependency('gtk4-session-lock-0', required: get_option('with_lockscreen'))
+# Debian/Ubuntu ship the session-lock symbols without the header; use the vendored one.
+gtk4_session_lock_dep = dependency('gtk4-session-lock-0', required: false)
+# The gtk4-layer-shell vapi already declares GtkSessionLock.
+session_lock_vala_args = ['--pkg=gtk4-session-lock-0']
+if not gtk4_session_lock_dep.found()
+  session_lock_vala_args = []
+  gtk4_session_lock_dep = dependency('gtk4-layer-shell-0', version: '>= 1.1.0', required: get_option('with_lockscreen'))
+  if gtk4_session_lock_dep.found() and not cc.has_header('gtk4-session-lock.h', dependencies: gtk4_session_lock_dep)
+    gtk4_session_lock_dep = declare_dependency(
+      dependencies: gtk4_session_lock_dep,
+      include_directories: include_directories('third_party/gtk4-session-lock'),
+    )
+  endif
+endif
 pam_dep               = cc.find_library('pam', required: get_option('with_lockscreen'))
 
 if get_option('with_lockscreen').allowed() and gtk4_session_lock_dep.found() and pam_dep.found()
@@ -519,10 +532,9 @@ if get_option('with_lockscreen').allowed() and gtk4_session_lock_dep.found() and
     m_dep,
   ]
 
-  lockscreen_vala_args = [
+  lockscreen_vala_args = session_lock_vala_args + [
     '--vapidir=' + vapi_dir,
     '--pkg=gtk4',
-    '--pkg=gtk4-session-lock-0',
     '--pkg=gtk4-wayland',
     '--pkg=libwlhooks',
     '--pkg=json-glib-1.0',
@@ -587,7 +599,7 @@ if get_option('with_lockscreen').allowed() and gtk4_session_lock_dep.found() and
 
   message('lumen-lockscreen: enabled')
 else
-  message('lumen-lockscreen: disabled (need gtk4-session-lock-0 + pam)')
+  message('lumen-lockscreen: disabled (need gtk4-layer-shell >= 1.1 + pam)')
 endif
 
 # --- session / XDG portal glue ---

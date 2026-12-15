@@ -93,11 +93,11 @@ C++ `shared_module`s, each gated by a Meson option. IPC verbs are exposed throug
 
 | Distro | Shell | Wayfire plugins | Lockscreen |
 |---|---|---|---|
-| Fedora 44 | ✅ | ✅ | ⚠️ build gtk4-session-lock |
+| Fedora 44 | ✅ | ✅ | ✅ |
 | Ubuntu 26.04 | ✅ | ✅ | ✅ |
 | Ubuntu 24.04 | ❌ | ❌ | ❌ |
 | Debian 13 | ✅ | ❌ | ❌ |
-| Arch | ✅ | ❌ | ✅? |
+| Arch | ✅ | ❌ | ✅ |
 | openSUSE TW | ✅ | ❌ | ✅? |
 
 Plugins need Wayfire 0.10 + wlroots 0.19; elsewhere, configure with the plugin options off.
@@ -122,7 +122,7 @@ Useful options:
 
 - `-Dwith_desktop_peek=false` — skip a C++ Wayfire plugin if you don't have Wayfire dev headers. The same applies to `with_curtain_peek`, `with_slide_peek`, `with_zoom_peek`, `with_fly_peek`, `with_panel_push`, `with_night_light` and `with_startup_zoom`.
 - `-Dwith_panel_peek=false` — build a standalone panel with no Wayfire coupling.
-- `-Dwith_lockscreen=disabled` — skip the lock screen (otherwise built automatically when `gtk4-session-lock` + `pam` are available).
+- `-Dwith_lockscreen=disabled` — skip the lock screen (otherwise built automatically when `gtk4-layer-shell` >= 1.1 + `pam` are available).
 - `-Dwith_search=disabled` / `-Dwith_polkit_agent=disabled` — likewise for search and the polkit agent.
 - `--prefix=$HOME/.local` — install to your home instead of the system.
 

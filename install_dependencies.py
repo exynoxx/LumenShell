@@ -81,8 +81,8 @@ def install_ubuntu():
         'pipewire',
         'pipewire-pulse',
         'wireplumber',
-        # lumen-lockscreen: PAM (build) + keyring/accounts (runtime).
-        # gtk4-session-lock isn't packaged: build https://github.com/wmww/gtk4-session-lock
+        # lumen-lockscreen: PAM (build) + keyring/accounts (runtime). The
+        # session-lock API comes with libgtk4-layer-shell (>= 1.1).
         'libpam0g-dev',
         'gnome-keyring',
         'accountsservice',
@@ -148,7 +148,6 @@ def install_fedora():
         'pipewire-pulseaudio',
         'wireplumber',
         # lumen-lockscreen: PAM (build) + keyring/accounts (runtime).
-        # gtk4-session-lock isn't packaged: build https://github.com/wmww/gtk4-session-lock
         'pam-devel',
         'gnome-keyring',
         'accountsservice',
@@ -200,7 +199,6 @@ def install_arch():
         'pipewire-pulse',
         'wireplumber',
         # lumen-lockscreen: PAM (build) + keyring/accounts (runtime).
-        # gtk4-session-lock comes from the AUR.
         'pam',
         'gnome-keyring',
         'accountsservice',

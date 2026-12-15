@@ -69,7 +69,7 @@ Options (`meson_options.txt`; booleans default `true`):
 | `with_{desktop,curtain,slide,zoom,fly}_peek`, `with_startup_zoom`, `with_night_light`, `with_panel_push`, `with_depth_push` | Build the matching `wayfire-plugins/<name>`. |
 | `with_polkit_agent` (feature, `auto`) | Needs `polkit-agent-1` + `polkit-gobject-1`. |
 | `with_search` (feature, `auto`) | Needs `tinysparql-3.0`. |
-| `with_lockscreen` (feature, `auto`) | Needs `gtk4-session-lock-0` + `pam`. |
+| `with_lockscreen` (feature, `auto`) | Needs `gtk4-session-lock-0`, or `gtk4-layer-shell-0` >= 1.1 (contains the session-lock API; Debian omits the header, vendored in `third_party/gtk4-session-lock/`) + `pam`. |
 | `pam_base` (combo, `auto`) | lumen-lockscreen's PAM include: `system-auth` (Fedora/Arch) or `common` (Debian/Ubuntu/openSUSE). |
 
 `auto` features silently skip when a dependency is absent.
