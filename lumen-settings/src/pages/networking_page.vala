@@ -202,13 +202,8 @@ namespace LumenSettings {
         }
 
         string signal_icon(WifiNet net) {
-            string level;
-            if      (net.signal >= 80) level = "excellent";
-            else if (net.signal >= 55) level = "good";
-            else if (net.signal >= 35) level = "ok";
-            else if (net.signal >= 15) level = "weak";
-            else                       level = "none";
-            return "network-wireless-signal-%s-symbolic".printf(level);
+            string[] names = { "none", "weak", "ok", "good", "excellent" };
+            return "network-wireless-signal-%s-symbolic".printf(names[net.level()]);
         }
 
         void on_wifi_row_activated(WifiNet net) {

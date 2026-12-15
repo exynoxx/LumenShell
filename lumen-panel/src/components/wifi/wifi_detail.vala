@@ -30,6 +30,7 @@ public class WifiDetail : CcListDetail {
         this.service = service;
 
         build_content ();
+        rebuild_rows ();
         update_view ();
 
         service.state_changed.connect (on_service_changed);
@@ -152,14 +153,12 @@ public class WifiDetail : CcListDetail {
     }
 
     void do_connect () {
-        int idx = index_of (selected_key);
-        if (idx < 0) return;
-        var net = sorted_nets[idx];
+        if (selected_key == "") return;
 
         string pass = password_field.visible ? password_field.text : "";
 
         error_ssid = ""; error_msg = "";
-        service.connect_to (net.ssid, pass);
+        service.connect_to (selected_key, pass);
     }
 
     void do_disconnect () {
@@ -260,11 +259,12 @@ public class WifiDetail : CcListDetail {
         string previous = selected_key;
         rebuild_rows ();
 
-        if (previous != "" && index_of (previous) < 0
-            && previous != service.connecting_ssid) {
-            close_password_panel ();
-        } else if (previous != "") {
+        if (previous != "" && index_of (previous) >= 0) {
             select_ssid (previous, false);
+        } else if (previous != "" && previous != service.connecting_ssid
+                   && (password_field.text == "" || !service.enabled)) {
+            // A half-typed password survives the network missing from one update.
+            close_password_panel ();
         }
 
         update_view ();
@@ -273,7 +273,7 @@ public class WifiDetail : CcListDetail {
     void rebuild_rows () {
         var key = new StringBuilder (service.connected_ssid);
         foreach (var n in service.nets)
-            key.append_printf ("|%s\t%d\t%s\t%s", n.ssid, n.signal, n.security, n.is_saved.to_string ());
+            key.append_printf ("|%s\t%d\t%s\t%s", n.ssid, n.level (), n.security, n.is_saved.to_string ());
         if (key.str == shown) return;
         shown = key.str;
 
@@ -291,8 +291,6 @@ public class WifiDetail : CcListDetail {
             else if (net.is_saved)                  saved.add (net);
             else                                    others.add (net);
         }
-        saved.sort ((a, b) => b.signal - a.signal);
-        others.sort ((a, b) => b.signal - a.signal);
 
         // Flatten in display order so index_of()/selection stays consistent.
         var ordered = new Gee.ArrayList<WifiNet> ();

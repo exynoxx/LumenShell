@@ -22,6 +22,12 @@ public class WifiNet : GLib.Object {
     public bool is_secured() {
         return security != "";
     }
+
+    // 0 (none) .. 4 (excellent). Lists compare and sort by this, so a percent
+    // of jitter doesn't rebuild rows mid-click.
+    public int level() {
+        return signal >= 80 ? 4 : signal >= 55 ? 3 : signal >= 35 ? 2 : signal >= 15 ? 1 : 0;
+    }
 }
 
 public class NetDetails : GLib.Object {
@@ -116,19 +122,20 @@ public class WifiService : GLib.Object {
 
         var key = new StringBuilder();
         key.append_printf("%s|%s|%s|%s", enabled.to_string(), connected_ssid, ethernet_connected.to_string(), ethernet_device);
-        foreach (var n in nets) key.append_printf("|%s\t%d\t%s\t%s", n.ssid, n.signal, n.security, n.is_saved.to_string());
+        foreach (var n in nets) key.append_printf("|%s\t%d\t%s\t%s", n.ssid, n.level(), n.security, n.is_saved.to_string());
         if (key.str == shown) return;
         shown = key.str;
         state_changed();
     }
 
-    // The connected device of this type, else the first.
+    // The connected device of this type, else the first usable one (cable in,
+    // radio working), else the first.
     private NM.Device? find_device(NM.DeviceType type) {
         NM.Device? first = null;
         foreach (var d in client.get_devices()) {
             if (d.get_device_type() != type) continue;
             if (is_up(d)) return d;
-            if (first == null) first = d;
+            if (first == null || (first.get_state() < NM.DeviceState.DISCONNECTED && d.get_state() >= NM.DeviceState.DISCONNECTED)) first = d;
         }
         return first;
     }
@@ -156,6 +163,21 @@ public class WifiService : GLib.Object {
         return ssid != "" ? ssid : active.get_id();
     }
 
+    // The most recently used profile this adapter can join with, else any.
+    private NM.RemoteConnection? best_profile(NM.DeviceWifi wifi, string ssid) {
+        NM.RemoteConnection? best = null;
+        foreach (var c in wifi.get_available_connections())
+            if (profile_ssid(c) == ssid && (best == null || last_used(c) > last_used(best))) best = c;
+        if (best != null) return best;
+        foreach (var c in profiles_for(ssid))
+            if (best == null || last_used(c) > last_used(best)) best = c;
+        return best;
+    }
+
+    private static uint64 last_used(NM.Connection c) {
+        return c.get_setting_connection().get_timestamp();
+    }
+
     private NM.RemoteConnection[] profiles_for(string ssid) {
         NM.RemoteConnection[] found = {};
         foreach (var c in client.get_connections())
@@ -170,7 +192,7 @@ public class WifiService : GLib.Object {
         return best;
     }
 
-    // One entry per SSID, strongest first.
+    // One entry per SSID (its strongest access point), best level first.
     private WifiNet[] read_nets(NM.DeviceWifi wifi) {
         var saved = new GLib.GenericSet<string>(str_hash, str_equal);
         foreach (var c in client.get_connections()) saved.add(profile_ssid(c));
@@ -179,14 +201,15 @@ public class WifiService : GLib.Object {
         foreach (var ap in wifi.get_access_points()) aps.add(ap);
         aps.sort((a, b) => (int) b.get_strength() - (int) a.get_strength());
 
-        WifiNet[] result = {};
+        var found = new GLib.GenericArray<WifiNet>();
         var seen = new GLib.GenericSet<string>(str_hash, str_equal);
         foreach (var ap in aps) {
             string ssid = ssid_text(ap.get_ssid());
             if (ssid == "" || !seen.add(ssid)) continue;
-            result += new WifiNet(ssid, ap.get_strength(), security_label(ap), saved.contains(ssid));
+            found.add(new WifiNet(ssid, ap.get_strength(), security_label(ap), saved.contains(ssid)));
         }
-        return result;
+        found.sort((a, b) => a.level() != b.level() ? b.level() - a.level() : strcmp(a.ssid, b.ssid));
+        return found.data;
     }
 
     private static bool is_wep(NM.AccessPoint ap) {
@@ -315,8 +338,8 @@ public class WifiService : GLib.Object {
             if (reason == NM.DeviceStateReason.NO_SECRETS) no_secrets = true;
         });
 
-        var saved = profiles_for(ssid);
-        bool created = saved.length == 0;
+        var saved = best_profile(wifi, ssid);
+        bool created = saved == null;
         NM.ActiveConnection active;
         try {
             if (created) {
@@ -329,10 +352,10 @@ public class WifiService : GLib.Object {
                 active = yield client.add_and_activate_connection_async(partial, wifi, ap != null ? ap.get_path() : null, null);
             } else {
                 if (sec != null) {
-                    saved[0].add_setting(sec);
-                    yield saved[0].commit_changes_async(true, null);
+                    saved.add_setting(sec);
+                    yield saved.commit_changes_async(true, null);
                 }
-                active = yield client.activate_connection_async(saved[0], wifi, null, null);
+                active = yield client.activate_connection_async(saved, wifi, null, null);
             }
         } catch (GLib.Error e) {
             ((GLib.Object) wifi).disconnect(watch);
@@ -392,6 +415,7 @@ public class WifiService : GLib.Object {
             yield d.disconnect_async(null);
         } catch (GLib.Error e) {
             warning("disconnect: %s", e.message);
+            republish();
         }
     }
 
@@ -419,13 +443,20 @@ public class WifiService : GLib.Object {
     private async void connect_ethernet(NM.Device? d) {
         if (d == null) return;
         try {
-            if (d.get_available_connections().length > 0) yield client.activate_connection_async(null, d, null, null);
-            else                                          yield client.add_and_activate_connection_async(null, d, null, null);
+            NM.ActiveConnection active;
+            if (d.get_available_connections().length > 0) active = yield client.activate_connection_async(null, d, null, null);
+            else                                          active = yield client.add_and_activate_connection_async(null, d, null, null);
+            yield wait_active(active);
         } catch (GLib.Error e) {
             warning("ethernet: %s", e.message);
-            shown = "";   // republish, so the switch flips back
-            queue_sync();
         }
+        republish();
+    }
+
+    // Emits even when nothing changed, so a switch whose request failed flips back.
+    private void republish() {
+        shown = "";
+        sync();
     }
 
     public void request_details() {

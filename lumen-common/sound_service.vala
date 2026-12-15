@@ -62,9 +62,9 @@ public class SoundService : GLib.Object {
     // Sources, sink inputs and input volume are only queried when set.
     private bool track_streams;
     private bool queued = false;
-    // Default-device volume/mute ops in flight. A read answered meanwhile may
-    // predate a later write (mid-drag), so its volume/mute are skipped; the
-    // last write's own change event brings the final value.
+    // Volume/mute ops in flight. A read answered meanwhile may predate a later
+    // write (mid-drag), so its volumes, mutes and stream list are skipped; the
+    // last write to finish reads again.
     private int  writes = 0;
     private string[]? known_sinks = null;   // null until the first pass seeds it
     private PulseAudio.CVolume sink_cv;
@@ -75,6 +75,7 @@ public class SoundService : GLib.Object {
     private StreamInfo[] next_inputs  = {};
 
     private PulseAudio.Stream? meter = null;
+    private bool metering = false;   // wanted; reopened after a reconnect
 
     public SoundService(bool track_streams = false) {
         this.track_streams = track_streams;
@@ -99,6 +100,7 @@ public class SoundService : GLib.Object {
             if (track_streams) mask |= PulseAudio.Context.SubscriptionMask.SOURCE | PulseAudio.Context.SubscriptionMask.SINK_INPUT;
             c.subscribe(mask);
             refresh();
+            if (metering) open_meter();
         } else if (st == PulseAudio.Context.State.FAILED || st == PulseAudio.Context.State.TERMINATED) {
             // Server gone (e.g. pipewire-pulse restart): retry on a fresh context.
             GLib.Timeout.add_seconds(2, () => { connect_server(); return Source.REMOVE; });
@@ -155,7 +157,7 @@ public class SoundService : GLib.Object {
                 next_inputs += si;
                 return;
             }
-            sink_inputs = next_inputs;
+            if (writes == 0) sink_inputs = next_inputs;
             next_inputs = {};
             state_changed();
         });
@@ -188,7 +190,7 @@ public class SoundService : GLib.Object {
     }
 
     private void write_done(PulseAudio.Context c, int success) {
-        writes--;
+        if (--writes == 0) refresh();
     }
 
     // max > 100 allows over-amplification (Settings' slider, up to 150).
@@ -253,7 +255,7 @@ public class SoundService : GLib.Object {
             if (s.index != index) continue;
             s.volume_pct = pct.clamp(0, 150);
             s.cv.scale(to_vol(s.volume_pct));
-            ctx.set_sink_input_volume(index, s.cv);
+            track(ctx.set_sink_input_volume(index, s.cv, write_done));
             state_changed();
             return;
         }
@@ -263,7 +265,7 @@ public class SoundService : GLib.Object {
         foreach (var s in sink_inputs) {
             if (s.index != index) continue;
             s.muted = !s.muted;
-            ctx.set_sink_input_mute(index, s.muted);
+            track(ctx.set_sink_input_mute(index, s.muted, write_done));
             state_changed();
             return;
         }
@@ -273,7 +275,12 @@ public class SoundService : GLib.Object {
     // the mic open. Only lumen-settings' Sound page starts it. No device is
     // named, so the server moves it along with the default source.
     public void start_input_monitor() {
-        if (meter != null || ctx.get_state() != PulseAudio.Context.State.READY) return;
+        if (metering) return;
+        metering = true;
+        if (ctx.get_state() == PulseAudio.Context.State.READY) open_meter();
+    }
+
+    private void open_meter() {
         // PEAK_DETECT: one sample per period, holding that period's peak.
         var spec = PulseAudio.SampleSpec() { format = PulseAudio.SampleFormat.FLOAT32NE, rate = 20, channels = 1 };
         var attr = PulseAudio.Stream.BufferAttr() { maxlength = uint32.MAX, fragsize = (uint32) sizeof(float) };
@@ -283,6 +290,7 @@ public class SoundService : GLib.Object {
     }
 
     public void stop_input_monitor() {
+        metering = false;
         if (meter != null) meter.disconnect();
         meter = null;
         input_peak_changed(0.0);
