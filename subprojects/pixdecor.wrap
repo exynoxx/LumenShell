@@ -1,0 +1,6 @@
+# Last commit before upstream moved to Wayfire 0.11.
+[wrap-git]
+url = https://github.com/soreau/pixdecor
+revision = 7ed784a686bf55fd5517d777d36521070f7f896b
+depth = 1
+patch_directory = pixdecor

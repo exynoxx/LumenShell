@@ -13,7 +13,7 @@ lumenshell (1.0.5) unstable; urgency=medium
 
 lumenshell (1.0.4) unstable; urgency=medium
 
-  * Window title bars drawn by pixdecor (vendored, MIT) instead of Wayfire's
+  * Window title bars drawn by pixdecor (MIT) instead of Wayfire's
     basic decoration plugin.
 
  -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000

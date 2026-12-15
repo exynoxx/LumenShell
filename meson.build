@@ -692,7 +692,7 @@ gnome.post_install(glib_compile_schemas: true)
 # --- wayfire-plugins/* ---
 # C++ is only enabled when a plugin is, so the Vala tree builds without it.
 wayfire_plugins = []
-foreach p : ['desktop-peek', 'curtain-peek', 'slide-peek', 'zoom-peek', 'fly-peek', 'panel-push', 'startup-zoom', 'night-light', 'depth-push', 'pixdecor']
+foreach p : ['desktop-peek', 'curtain-peek', 'slide-peek', 'zoom-peek', 'fly-peek', 'panel-push', 'startup-zoom', 'night-light', 'depth-push']
   if get_option('with_' + p.underscorify())
     wayfire_plugins += p
   endif
@@ -703,6 +703,10 @@ endif
 foreach p : wayfire_plugins
   subdir('wayfire-plugins' / p)
 endforeach
+# Downloaded at the commit pinned in subprojects/pixdecor.wrap.
+if get_option('with_pixdecor')
+  subproject('pixdecor')
+endif
 
 # --- dev environment (`meson devenv -C build`) ---
 # GSK_RENDERER mirrors start-lumenshell so dev runs match the real session.

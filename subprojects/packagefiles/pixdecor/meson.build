@@ -1,5 +1,7 @@
-# Vendored from https://github.com/soreau/pixdecor at 7ed784a, the last commit
-# before upstream moved to Wayfire 0.11. Translations (locale/) left out.
+# Replaces upstream's: installs to Wayfire's own plugin dir under any prefix and
+# skips the translations (they need gettext).
+project('pixdecor', 'cpp', license: 'MIT')
+
 wayfire_dep = dependency('wayfire', version: '>=0.10', required: true)
 
 plugindir = wayfire_dep.get_variable(

@@ -6,7 +6,7 @@ Files: *
 Copyright: LumenShell contributors
 License: GPL-3.0-or-later
 
-Files: wayfire-plugins/pixdecor/*
+Files: subprojects/pixdecor/*
 Copyright: 2024 Scott Moreau
            2024 Ilia Bozhinov
            2024 Andrew Pliatsikas

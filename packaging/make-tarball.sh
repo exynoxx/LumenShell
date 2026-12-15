@@ -31,6 +31,10 @@ tarball="${outdir}/${prefix}.tar.gz"
 ref="$(git stash create || true)"
 [ -n "$ref" ] || ref="HEAD"
 
-git archive --format=tar.gz --prefix="${prefix}/" -o "$tarball" "$ref"
+# Package builds are offline, so the tarball carries the downloaded pixdecor source.
+meson subprojects download pixdecor >&2
+git archive --format=tar --prefix="${prefix}/" -o "${tarball%.gz}" "$ref"
+tar -rf "${tarball%.gz}" --exclude=.git --transform "s,^,${prefix}/," subprojects/pixdecor
+gzip -f "${tarball%.gz}"
 
 echo "$tarball"
