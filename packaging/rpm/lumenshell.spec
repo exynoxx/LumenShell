@@ -32,6 +32,9 @@ BuildRequires:  pkgconfig(wayland-protocols)
 BuildRequires:  pkgconfig(wayland-scanner)
 BuildRequires:  pkgconfig(libxml-2.0)
 BuildRequires:  pkgconfig(libevdev)
+BuildRequires:  pkgconfig(libpulse)
+BuildRequires:  pkgconfig(libpulse-mainloop-glib)
+BuildRequires:  pkgconfig(libnm)
 BuildRequires:  pkgconfig(wayfire)
 BuildRequires:  pkgconfig(wlroots-0.19)
 # Wayfire's headers include glm, but wayfire.pc does not list it.
@@ -54,11 +57,12 @@ Requires:       xdg-desktop-portal-gtk
 Requires:       pipewire
 Requires:       pipewire-pulseaudio
 Requires:       wireplumber
-Requires:       pulseaudio-utils
 Requires:       polkit
 Requires:       dbus-tools
 Requires:       gsettings-desktop-schemas
 Recommends:     NetworkManager
+# parec: the input meter on Settings' Sound page.
+Recommends:     pulseaudio-utils
 Recommends:     bluez
 Recommends:     accountsservice
 Recommends:     gnome-keyring

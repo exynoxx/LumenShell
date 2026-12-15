@@ -7,111 +7,62 @@ public class Backends {
         public bool   muted;
     }
 
-    // Setters use run_capture, not spawn_detached: the follow-up query must
-    // observe the new value.
-    private static void set_sync(string[] argv) {
-        LumenCommon.Proc.run_capture(argv);
+    // Keys cap at 100%: over-amplification is a Settings-slider choice. From
+    // above 100% the first press down lands on 100 - step instead of grinding
+    // through steps the clamped OSD can't show. Raising unmutes.
+    public static State volume_step(bool mic, int delta) {
+        return change_volume(mic, (ref pct, ref muted) => {
+            if (delta > 0) {
+                pct = int.max(pct, int.min(pct + delta, 100));
+                muted = false;
+            } else {
+                pct = int.max(int.min(pct, 100) + delta, 0);
+            }
+        });
     }
 
-    // Keys cap at 100%: over-amplification is a Settings-slider choice. Relative
-    // steps are kept where possible because an absolute value flattens balance.
-    private static string raise_arg(int cur, int step) {
-        return cur + step <= 100 ? "+%d%%".printf(step) : "%d%%".printf(int.max(cur, 100));
+    public static State volume_mute_toggle(bool mic) {
+        return change_volume(mic, (ref pct, ref muted) => { muted = !muted; });
     }
 
-    // From above 100% the first press lands straight on 100 - step instead of
-    // grinding through steps the clamped OSD can't show.
-    private static string lower_arg(int cur, int step) {
-        return cur > 100 ? "%d%%".printf(100 - step) : "-%d%%".printf(step);
+    private delegate void Edit(ref int pct, ref bool muted);
+
+    // Reads the default sink/source, applies `edit`, writes back what changed.
+    // Synchronous: callbacks run inside iterate(), while the locals they capture live.
+    private static State change_volume(bool mic, Edit edit) {
+        var loop = new PulseAudio.MainLoop();
+        var ctx  = new PulseAudio.Context(loop.get_api(), "lumen-osdctl");
+        ctx.connect(null, PulseAudio.Context.Flags.NOAUTOSPAWN);
+        while (ctx.get_state() != PulseAudio.Context.State.READY) {
+            if (ctx.get_state() == PulseAudio.Context.State.FAILED || ctx.get_state() == PulseAudio.Context.State.TERMINATED || loop.iterate() < 0) {
+                stderr.printf("lumen-osdctl: no sound server\n");
+                return State() { value = 0.0, muted = false };
+            }
+        }
+
+        string target = mic ? "@DEFAULT_SOURCE@" : "@DEFAULT_SINK@";
+        bool found = false, was_muted = false;
+        var cv = PulseAudio.CVolume();
+        if (mic) finish(loop, ctx.get_source_info_by_name(target, (c, i, eol) => { if (i != null) { found = true; cv = i.volume; was_muted = i.mute != 0; } }));
+        else     finish(loop, ctx.get_sink_info_by_name(target, (c, i, eol) => { if (i != null) { found = true; cv = i.volume; was_muted = i.mute != 0; } }));
+        if (!found) return State() { value = 0.0, muted = false };
+
+        int  was   = (int) (((uint64) cv.max() * 100 + PulseAudio.Volume.NORM / 2) / PulseAudio.Volume.NORM);
+        int  pct   = was;
+        bool muted = was_muted;
+        edit(ref pct, ref muted);
+
+        if (pct != was) {
+            cv.scale((PulseAudio.Volume) ((uint64) pct * PulseAudio.Volume.NORM / 100));   // keeps the balance
+            finish(loop, mic ? ctx.set_source_volume_by_name(target, cv) : ctx.set_sink_volume_by_name(target, cv));
+        }
+        if (muted != was_muted)
+            finish(loop, mic ? ctx.set_source_mute_by_name(target, muted) : ctx.set_sink_mute_by_name(target, muted));
+        return State() { value = (pct / 100.0).clamp(0.0, 1.0), muted = muted };
     }
 
-    private static int current_percent(string what, string target) {
-        return raw_percent(LumenCommon.Proc.run_capture(
-            new string[]{ "pactl", "get-%s-volume".printf(what), target }) ?? "");
-    }
-
-    // The OSD value is computed from the pre-change read rather than re-queried:
-    // raise is get + set + unmute (muted is then known false), lower is
-    // get + set + get-mute. Mirrors raise_arg/lower_arg exactly.
-    private static State volume_raise(string what, string target, int step) {
-        int cur = current_percent(what, target);
-        set_sync(new string[]{ "pactl", "set-%s-volume".printf(what), target, raise_arg(cur, step) });
-        set_sync(new string[]{ "pactl", "set-%s-mute".printf(what), target, "0" });
-        int now = cur + step <= 100 ? cur + step : int.max(cur, 100);
-        return State() { value = clamp_unit(now), muted = false };
-    }
-
-    private static State volume_lower(string what, string target, int step) {
-        int cur = current_percent(what, target);
-        set_sync(new string[]{ "pactl", "set-%s-volume".printf(what), target, lower_arg(cur, step) });
-        int now = cur > 100 ? 100 - step : cur - step;
-        string? mute = LumenCommon.Proc.run_capture(
-            new string[]{ "pactl", "get-%s-mute".printf(what), target });
-        return State() { value = clamp_unit(now), muted = (mute ?? "").down().contains("yes") };
-    }
-
-    public static State output_volume_raise(int step) {
-        return volume_raise("sink", "@DEFAULT_SINK@", step);
-    }
-
-    public static State output_volume_lower(int step) {
-        return volume_lower("sink", "@DEFAULT_SINK@", step);
-    }
-
-    public static State output_volume_mute_toggle() {
-        set_sync(new string[]{ "pactl", "set-sink-mute", "@DEFAULT_SINK@", "toggle" });
-        return query_sink();
-    }
-
-    public static State query_sink() {
-        string? vol = LumenCommon.Proc.run_capture(
-            new string[]{ "pactl", "get-sink-volume", "@DEFAULT_SINK@" });
-        string? mute = LumenCommon.Proc.run_capture(
-            new string[]{ "pactl", "get-sink-mute", "@DEFAULT_SINK@" });
-        return State() {
-            value = parse_percent(vol ?? ""),
-            muted = (mute ?? "").down().contains("yes")
-        };
-    }
-
-    public static State input_volume_raise(int step) {
-        return volume_raise("source", "@DEFAULT_SOURCE@", step);
-    }
-
-    public static State input_volume_lower(int step) {
-        return volume_lower("source", "@DEFAULT_SOURCE@", step);
-    }
-
-    public static State input_volume_mute_toggle() {
-        set_sync(new string[]{ "pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle" });
-        return query_source();
-    }
-
-    public static State query_source() {
-        string? vol = LumenCommon.Proc.run_capture(
-            new string[]{ "pactl", "get-source-volume", "@DEFAULT_SOURCE@" });
-        string? mute = LumenCommon.Proc.run_capture(
-            new string[]{ "pactl", "get-source-mute", "@DEFAULT_SOURCE@" });
-        return State() {
-            value = parse_percent(vol ?? ""),
-            muted = (mute ?? "").down().contains("yes")
-        };
-    }
-
-    private static double parse_percent(string text) {
-        return clamp_unit(raw_percent(text));
-    }
-
-    private static double clamp_unit(int percent) {
-        return (percent / 100.0).clamp(0.0, 1.0);
-    }
-
-    // First "NN%" in pactl output, unclamped (over-amplified sinks read > 100).
-    private static int raw_percent(string text) {
-        MatchInfo info;
-        int v = 0;
-        if (/([0-9]{1,3})%/.match(text, 0, out info) && int.try_parse(info.fetch(1), out v)) return v;
-        return 0;
+    private static void finish(PulseAudio.MainLoop loop, PulseAudio.Operation? op) {
+        while (op != null && op.get_state() == PulseAudio.Operation.State.RUNNING && loop.iterate() >= 0) {}
     }
 
     public static State brightness_raise(int step) { return step_backlight("backlight", "", step); }

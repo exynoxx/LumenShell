@@ -61,35 +61,19 @@ private static string? arg_after(string[] args, string flag) {
     return null;
 }
 
-private static int handle_pactl_sink(string[] args) {
+private static int handle_volume(string[] args, bool mic) {
     if (args.length < 3) { stderr.printf(USAGE); return 1; }
     int step = parse_step(args, 5);
     Backends.State st;
     switch (args[2]) {
-        case "raise":       st = Backends.output_volume_raise(step); break;
-        case "lower":       st = Backends.output_volume_lower(step); break;
-        case "mute-toggle": st = Backends.output_volume_mute_toggle(); break;
+        case "raise":       st = Backends.volume_step(mic, step); break;
+        case "lower":       st = Backends.volume_step(mic, -step); break;
+        case "mute-toggle": st = Backends.volume_mute_toggle(mic); break;
         default: stderr.printf(USAGE); return 1;
     }
     var opts = opts_new();
     opts.insert("muted", new Variant.boolean(st.muted));
-    send_show("volume", st.value, "", opts);
-    return 0;
-}
-
-private static int handle_pactl_source(string[] args) {
-    if (args.length < 3) { stderr.printf(USAGE); return 1; }
-    int step = parse_step(args, 5);
-    Backends.State st;
-    switch (args[2]) {
-        case "raise":       st = Backends.input_volume_raise(step); break;
-        case "lower":       st = Backends.input_volume_lower(step); break;
-        case "mute-toggle": st = Backends.input_volume_mute_toggle(); break;
-        default: stderr.printf(USAGE); return 1;
-    }
-    var opts = opts_new();
-    opts.insert("muted", new Variant.boolean(st.muted));
-    send_show("mic", st.value, "", opts);
+    send_show(mic ? "mic" : "volume", st.value, "", opts);
     return 0;
 }
 
@@ -150,15 +134,12 @@ private static int handle_display_current() {
 public static int main(string[] args) {
     if (args.length < 2) { stderr.printf(USAGE); return 1; }
 
-    // Children inherit this: pactl output is machine-parsed.
-    Environment.set_variable("LC_ALL", "C", true);
-
     switch (args[1]) {
         case "--output-volume":
-            return handle_pactl_sink(args);
+            return handle_volume(args, false);
 
         case "--input-volume":
-            return handle_pactl_source(args);
+            return handle_volume(args, true);
 
         case "--brightness":
             return handle_brightness(args, "brightness");

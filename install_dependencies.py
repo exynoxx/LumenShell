@@ -54,6 +54,9 @@ def install_ubuntu():
         'libxml2-dev',
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev-dev',
+        # Sound + network backends.
+        'libpulse-dev',
+        'libnm-dev',
         'wayfire',
         'wf-shell',           # wf-background (wallpaper)
         # C++ Wayfire plugins: headers + wlroots, plus glm which the Wayfire
@@ -68,9 +71,9 @@ def install_ubuntu():
         'libtinysparql-dev',
         'localsearch',
         # Runtime tools the panel/osdctl/settings shell out to.
-        'pulseaudio-utils',   # pactl
+        'pulseaudio-utils',   # parec (Settings' input meter)
         'bluez',              # bluetoothd (DBus)
-        'network-manager',    # nmcli
+        'network-manager',
         'pkexec',
         'pciutils',           # lspci (Settings > System)
         'libpam-gnome-keyring',
@@ -126,6 +129,9 @@ def install_fedora():
         'libxml2-devel',
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev-devel',
+        # Sound + network backends.
+        'pulseaudio-libs-devel',
+        'NetworkManager-libnm-devel',
         'wayfire',
         'wf-shell',           # wf-background (wallpaper)
         # C++ Wayfire plugins: headers + wlroots, plus glm which the Wayfire
@@ -137,9 +143,9 @@ def install_fedora():
         'tinysparql-devel',
         'localsearch',
         # Runtime tools the panel/osdctl/settings shell out to.
-        'pulseaudio-utils',   # pactl
+        'pulseaudio-utils',   # parec (Settings' input meter)
         'bluez',
-        'NetworkManager',     # nmcli
+        'NetworkManager',
         'polkit',             # pkexec
         'pciutils',
         'xdg-desktop-portal',
@@ -179,6 +185,9 @@ def install_arch():
         'libxml2',
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev',
+        # Sound + network backends.
+        'libpulse',           # also parec (Settings' input meter)
+        'libnm',
         # Arch's `wayfire` ships the headers; the C++ plugins also need wlroots
         # and glm (the Wayfire headers #include glm but wayfire.pc omits it).
         'wayfire',
@@ -189,9 +198,8 @@ def install_arch():
         'tinysparql',
         'localsearch',
         # Runtime tools the panel/osdctl/settings shell out to.
-        'libpulse',           # pactl
         'bluez',
-        'networkmanager',     # nmcli
+        'networkmanager',
         'pciutils',
         'xdg-desktop-portal',
         'xdg-desktop-portal-gtk',

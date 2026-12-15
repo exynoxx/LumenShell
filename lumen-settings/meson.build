@@ -76,7 +76,7 @@ settings_sources = files(
 )
 
 settings_sources += common_base + common_gtk + common_system + common_net
-settings_deps += pulse_deps
+settings_deps += net_deps
 
 libxml_settings_dep = dependency('libxml-2.0', required: false)
 settings_wayfire_enabled = libxml_settings_dep.found()
