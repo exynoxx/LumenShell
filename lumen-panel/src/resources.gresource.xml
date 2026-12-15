@@ -2,6 +2,7 @@
 <gresources>
   <gresource prefix="/dev/lumen/panel">
     <file compressed="true">style.css</file>
+    <file compressed="true">strip.css</file>
   </gresource>
   <gresource prefix="/dev/lumen/panel/icons">
     <file alias="app.svg">res/app.svg</file>

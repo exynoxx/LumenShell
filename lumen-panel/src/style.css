@@ -1,97 +1,3 @@
-window.lumen-panel,
-window.lumen-panel decoration {
-    background: transparent;
-    box-shadow: none;
-}
-
-/* A fixed-height strip rather than the window background, so the backdrop
-   never grows with the expanded tray. */
-.panel-strip {
-    background: @panel_background;
-}
-
-/* Auto-hide: lumen-settings keeps the RGB in sync with the panel, only alpha differs. */
-window.lumen-panel.auto-hide .panel-strip {
-    background: @panel_autohide_background;
-}
-
-/* The rounded box is painted in TrayBar.snapshot() so its bounds can animate;
-   a CSS background would fill the full-size widget and snap. */
-.tray-bar {
-    background: transparent;
-    border-radius: 18px;
-    margin-right: 20px;
-    margin-bottom: 6px;
-    color: @tray_text;
-}
-
-/* Top panel: float off the top edge instead of the bottom. */
-.tray-bar.at-top {
-    margin-top: 6px;
-    margin-bottom: 0;
-}
-
-.tray-icons {
-    background: transparent;
-    padding: 0 10px;
-}
-
-.tray-pages {
-    background: transparent;
-    color: @tray_text;
-}
-
-/* Passive status icons: the whole tray row is the click target. */
-.tray-icon {
-    min-width: 48px;
-    min-height: 48px;
-    padding: 0;
-    margin: 0 2px;
-    border-radius: 24px;
-    -gtk-icon-size: 22px;
-    color: @tray_text;
-}
-/* Subtle whole-row affordance that the compact bar is clickable. A class, not
-   :hover — TrayBar drops it over SNI icons so their own hover disc shows. */
-.tray-icons.row-hover {
-    background: @tray_icon_hover;
-    border-radius: 14px;
-}
-
-/* SNI app-tray. Items reuse .tray-icon chrome but in a tighter slot than the
-   48px system trays so several app icons don't crowd the bar. */
-.systray {
-    padding: 0;
-}
-/* Bare icon (no GTK button chrome); a round disc only on hover. */
-button.systray-item {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    min-width: 40px;
-    min-height: 40px;
-    padding: 0;
-    margin: 0;
-    border-radius: 20px;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-button.systray-item:hover {
-    background: @tray_icon_hover;
-}
-/* Search magnifier: its own disc like the SNI icons (TrayBar drops row-hover over it). */
-.tray-search {
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.tray-search:hover {
-    background: @tray_icon_hover;
-}
-/* Divider between the app-tray and the predefined system trays. */
-.tray-app-sep {
-    background: alpha(@cc_separator, 1.8);
-    min-width: 1px;
-    margin: 12px 8px;
-}
-
 /* DBusMenu popover (right-click app-tray menus). */
 .systray-menu {
     padding: 4px;
@@ -117,63 +23,12 @@ button.systray-menu-item label {
     color: @tray_text;
 }
 
-.clock {
-    padding: 0 14px;
-    margin: 0 4px;
-    border-radius: 10px;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.clock:hover {
-    background: @tray_icon_hover;
-}
+/* Not in strip.css: stays readable on a small panel, and the Control Center reuses it. */
 .clock-label {
     color: @tray_text;
     font-weight: 500;
     font-size: 14px;
     font-feature-settings: "tnum" 1;
-}
-
-.app-row {
-    padding: 0 6px;
-}
-
-button.app-entry {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    min-width: 70px;
-    min-height: 60px;
-    padding: 0;
-    margin: 0;
-    border-radius: 0;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-button.app-entry:hover {
-    background: @app_hover;
-}
-/* chip/lift hover styles draw their own hover in AppEntry.snapshot(). */
-button.app-entry.hover-custom:hover:not(.dragging) {
-    background: transparent;
-}
-button.app-entry.dragging {
-    background: @app_hover;
-    border-radius: 8px;
-}
-
-/* Persistent app-drawer launcher button at the left edge of the panel. */
-button.launcher-button {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    min-width: 70px;
-    min-height: 60px;
-    padding: 0;
-    margin: 0;
-    border-radius: 0;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-button.launcher-button:hover {
-    background: @app_hover;
 }
 
 /* Inline status caption under the password pill (Wi-Fi detail). */
