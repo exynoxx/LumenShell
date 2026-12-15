@@ -1,8 +1,8 @@
 %global srcname lumenshell
 
 Name:           %{srcname}
-Version:        1.0
-Release:        3%{?dist}
+Version:        1.0.5
+Release:        1%{?dist}
 Summary:        ChromeOS-inspired Wayland desktop shell
 
 License:        GPL-3.0-or-later AND MIT
@@ -122,7 +122,7 @@ cp -p subprojects/pixdecor/LICENSE LICENSE.pixdecor
 %{_datadir}/wayfire/metadata/pixdecor.xml
 
 %changelog
-* Tue Dec 15 2026 LumenShell <noreply@lumenshell> - 1.0-3
+* Tue Dec 15 2026 LumenShell <noreply@lumenshell> - 1.0.5-1
 - Build the Wayfire plugins by default; the shipped wayfire.ini needs them.
 - New default look, fly-peek drawer reveal, depth-push, scale, more shortcuts.
 

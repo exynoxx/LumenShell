@@ -21,6 +21,12 @@ if [ -z "$version" ]; then
     exit 1
 fi
 
+# A forgotten bump would build a package that dnf/apt won't upgrade to.
+grep -qE "^Version:[[:space:]]+${version//./\\.}$" packaging/rpm/lumenshell.spec && head -n1 packaging/debian/changelog | grep -qF "(${version})" || {
+    echo "make-tarball: meson.build says ${version}; rpm/lumenshell.spec and debian/changelog must match" >&2
+    exit 1
+}
+
 name="lumenshell"
 prefix="${name}-${version}"
 outdir="${1:-build/dist}"

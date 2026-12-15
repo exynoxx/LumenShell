@@ -43,6 +43,9 @@ Wayfire upgrade.
 
 ## Versioning
 
-The version comes from `version:` in the top-level `meson.build`. To cut a new
-release, bump it there and add a matching entry to both `rpm/lumenshell.spec`
-`%changelog` and `debian/changelog`.
+dnf and apt only upgrade to a higher version, so bump it for every release, in
+all three places (the build stops if they differ):
+
+1. `version:` in the top-level `meson.build`
+2. `Version:` in `rpm/lumenshell.spec` (keep `Release: 1`; add a `%changelog` entry)
+3. a new top entry in `debian/changelog`
