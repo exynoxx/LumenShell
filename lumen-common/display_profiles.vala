@@ -11,7 +11,7 @@ public class DisplayOutputState : GLib.Object {
     public int  x;
     public int  y;
     public int  transform;
-    public double scale;   // 0 = absent (pre-scale file): keep the head's current scale
+    public double scale;   // 0 = unknown: keep the head's current scale
 }
 
 public class DisplayProfile : GLib.Object {
@@ -67,7 +67,7 @@ public class DisplayProfileStore {
 
     // Truncates like wlroots' wlr_output_effective_resolution so neighbours abut exactly.
     public static int logical(int px, double scale) {
-        return (int) (px / scale);
+        return scale > 0 ? (int) (px / scale) : px;
     }
 
     // Heads to light when a layout would enable none.

@@ -55,6 +55,7 @@ def install_ubuntu():
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev-dev',
         'wayfire',
+        'wf-shell',           # wf-background (wallpaper)
         # C++ Wayfire plugins: headers + wlroots, plus glm which the Wayfire
         # headers #include but wayfire.pc does not list.
         'wayfire-dev',
@@ -125,6 +126,7 @@ def install_fedora():
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev-devel',
         'wayfire',
+        'wf-shell',           # wf-background (wallpaper)
         # C++ Wayfire plugins: headers + wlroots, plus glm which the Wayfire
         # headers #include but wayfire.pc does not list.
         'wayfire-devel',
@@ -179,6 +181,7 @@ def install_arch():
         # Arch's `wayfire` ships the headers; the C++ plugins also need wlroots
         # and glm (the Wayfire headers #include glm but wayfire.pc omits it).
         'wayfire',
+        'wf-shell',           # wf-background (wallpaper)
         'wlroots0.19',
         'glm',
         # lumen-search (tinysparql-3.0) + the LocalSearch file index it reads.

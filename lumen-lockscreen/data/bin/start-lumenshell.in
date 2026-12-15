@@ -26,6 +26,13 @@ export WAYFIRE_CONFIG_FILE="${WAYFIRE_CONFIG_FILE:-$LUMEN_CONFIG_DIR/wayfire.ini
 if [ ! -e "$WAYFIRE_CONFIG_FILE" ]; then
     mkdir -p "$(dirname "$WAYFIRE_CONFIG_FILE")"
     cp "@DATADIR@/lumenshell/wayfire.ini" "$WAYFIRE_CONFIG_FILE"
+    # Keep the keyboard layout and monitors from before this file existed; a
+    # wrong layout would make the lock screen reject the password.
+    old_ini="${XDG_CONFIG_HOME:-$HOME/.config}/wayfire.ini"
+    if [ -f "$old_ini" ]; then
+        { echo; awk '/^\[/ { keep = /^\[(input(-device(:.*)?)?|output(:.*)?)\]/ } keep' "$old_ini"; } \
+            >> "$WAYFIRE_CONFIG_FILE" || true
+    fi
 fi
 PINS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lumen-panel/pinned-apps.txt"
 mkdir -p "$LUMEN_CONFIG_DIR" "$(dirname "$PINS_FILE")"

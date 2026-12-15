@@ -128,7 +128,7 @@ Useful options:
 
 ### 3. Log in
 
-Pick **LumenShell** in your login manager (GDM, SDDM, greetd). On first login `start-lumenshell` copies the default Wayfire config to `~/.config/lumen-shell/wayfire.ini`; edit that file, not `~/.config/wayfire.ini`. Each component runs as a systemd user service with restart on crash:
+Pick **LumenShell** in your login manager (GDM, SDDM, greetd). On first login `start-lumenshell` copies the default Wayfire config to `~/.config/lumen-shell/wayfire.ini`; edit that file, not `~/.config/wayfire.ini`. Keyboard, mouse and monitor sections are carried over from an existing `~/.config/wayfire.ini`; custom shortcuts are not. Each component runs as a systemd user service with restart on crash:
 
 ```sh
 systemctl --user status 'lumen@*'

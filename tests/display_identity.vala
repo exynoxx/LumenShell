@@ -13,6 +13,7 @@ int main() {
 
     assert(DisplayProfileStore.logical(2560, 1.5) == 1706);
     assert(DisplayProfileStore.logical(3840, 2.0) == 1920);
+    assert(DisplayProfileStore.logical(1920, 0) == 1920);   // disabled head: scale unknown
 
     string[] docked = { "eDP-1", "DP-1" };
     var p = DisplayProfileStore.pick_fallback(docked, false);

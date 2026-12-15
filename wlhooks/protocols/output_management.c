@@ -186,7 +186,7 @@ static void mgr_head(void *data, struct zwlr_output_manager_v1 *mgr, struct zwlr
     }
     memset(hd, 0, sizeof(*hd));
     hd->proxy = h;
-    hd->scale = 1.0;
+    hd->scale = 0;   // unknown: only sent for enabled heads
     hd->current_mode_idx = -1;
     s_set_dirty = true;
     zwlr_output_head_v1_add_listener(h, &head_listener, hd);

@@ -5,6 +5,9 @@ lumenshell (1.0.5) unstable; urgency=medium
   * Drawer reveal is fly-peek; load depth-push and scale.
   * Super+Q opens the tray (Alt+F4 closes windows), Super+W the window
     overview, PrtSc opens gtk-wl-capture; Caps Lock and keyboard backlight OSD.
+  * First login keeps the input and monitor sections of ~/.config/wayfire.ini.
+  * Components get the whole login environment (language, PATH, ...).
+  * Win+P no longer resets a scaled display that was off to 1x.
 
  -- LumenShell <noreply@lumenshell>  Tue, 15 Dec 2026 00:00:00 +0000
 
