@@ -29,6 +29,8 @@ public class App : GLib.Object {
     public void activate (Gtk.Application app) {
         if (this.app != null) return;        // second launch of the unique app: already running
         this.app = app;
+        // Unplugging the panel's output closes its window; don't exit on that.
+        app.hold();
 
         PanelConfig.load();
         init_sizes();
@@ -65,10 +67,9 @@ public class App : GLib.Object {
 
         build_windows();
 
-        if (PanelConfig.multi_monitor) {
-            var monitors = Gdk.Display.get_default().get_monitors();
-            monitors.items_changed.connect((pos, removed, added) => rebuild_windows());
-        }
+        // Also in single-monitor mode: the window dies with its output.
+        Gdk.Display.get_default().get_monitors()
+            .items_changed.connect((pos, removed, added) => rebuild_windows());
     }
 
     // Static initialisers that call functions run in class_init, which for App
