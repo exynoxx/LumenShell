@@ -156,9 +156,11 @@ public class DrawerWindow : Gtk.ApplicationWindow {
             sync_keyboard_mode();
         });
 
+        // Every hide (any peek plugin, ESC, launch, panel toggle) ends with the
+        // compositor focusing something else: reset then, so it never reopens mid-search.
+        notify["is-active"].connect(() => { if (!is_active) reset_view(); });
+
         focus_id = DrawerToplevels.instance.focus_changed.connect((any) => {
-            // Grid is now hidden; reset so it never reopens mid-search.
-            if (any) reset_view();
             sync_keyboard_mode();
         });
     }
@@ -186,7 +188,6 @@ public class DrawerWindow : Gtk.ApplicationWindow {
         for (int i = 0; i < infos.length; i++) {
             var entry = new AppEntry(infos[i]);
             entry.launched.connect(() => {
-                reset_view();
                 LumenCommon.WayfireIpc.send_method("lumen-peek/stop");
             });
             apps[i] = entry;
@@ -294,7 +295,6 @@ public class DrawerWindow : Gtk.ApplicationWindow {
 
         switch (keyval) {
             case Gdk.Key.Escape:
-                reset_view();
                 LumenCommon.WayfireIpc.send_method("lumen-peek/stop");
                 return true;
             case Gdk.Key.Left:

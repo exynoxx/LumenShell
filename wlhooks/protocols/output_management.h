@@ -49,12 +49,14 @@ void wlhooks_output_mgmt_for_each_mode(int head_idx, output_mgmt_mode_cb cb, voi
 
 // Build + apply a configuration (synchronous).
 //   config_begin  -> 0 ok, -1 if no manager / no serial yet
-//   config_enable -> matches an existing mode by (w,h,refresh_mhz), else custom
+//   config_enable_scaled -> matches an existing mode by (w,h,refresh_mhz), else custom
 //   config_apply  -> 0 succeeded, 1 failed, 2 cancelled, -1 nothing built
 int  wlhooks_output_mgmt_config_begin(void);
 void wlhooks_output_mgmt_config_disable(const char *name);
-void wlhooks_output_mgmt_config_enable(const char *name, int w, int h, int refresh_mhz,
-                                       int x, int y, int transform);
+// scale <= 0 leaves the current scale untouched.
+// Positions are logical (mode px / scale).
+void wlhooks_output_mgmt_config_enable_scaled(const char *name, int w, int h, int refresh_mhz,
+                                              int x, int y, int transform, double scale);
 int  wlhooks_output_mgmt_config_apply(void);
 
 #endif // OUTPUT_MANAGEMENT_H

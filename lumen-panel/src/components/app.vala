@@ -1,9 +1,50 @@
 public class AppEntry : Gtk.Button {
 
-    public const int SLOT_WIDTH  = 70;
-    public const int SLOT_HEIGHT = 60;
-    public const int UNDERLINE_H = 4;
-    public const int ICON_SIZE   = 40;
+    public static int SLOT_WIDTH;
+    public static int SLOT_HEIGHT;
+    public static int UNDERLINE_H;
+    public static int ICON_SIZE;
+
+    public static void init_sizes () {
+        SLOT_WIDTH         = PanelConfig.px(70);
+        SLOT_HEIGHT        = PanelConfig.size;
+        UNDERLINE_H        = PanelConfig.px(4);
+        ICON_SIZE          = PanelConfig.px(40);
+        CHIP_INSET_X       = PanelConfig.px(7);
+        CHIP_INSET_Y       = PanelConfig.px(6);
+        CHIP_RADIUS        = PanelConfig.px(14);
+        LIFT_PX            = PanelConfig.px(4);
+        PILL_W             = PanelConfig.px(22);
+        PILL_H             = PanelConfig.px(4);
+        PILL_GAP           = PanelConfig.px(4);
+        CARET_W            = PanelConfig.px(14);
+        CARET_H            = PanelConfig.px(7);
+        TINT_INSET_X       = PanelConfig.px(10);
+        TINT_INSET_Y       = PanelConfig.px(7);
+        TINT_RADIUS        = PanelConfig.px(15);
+        TINT_BAR_W         = PanelConfig.px(16);
+        TINT_BAR_H         = PanelConfig.px(3);
+        COLUMN_RADIUS      = PanelConfig.px(12);
+        SPLIT_INSET        = PanelConfig.px(8);
+        SPLIT_H            = PanelConfig.px(3);
+        SPLIT_GAP          = PanelConfig.px(3);
+        OPEN_SHADE_H       = PanelConfig.px(12);
+        OPEN_DOT_D         = PanelConfig.px(6);
+        OPEN_DOT_GAP       = PanelConfig.px(4);
+        OPEN_TICK_D        = PanelConfig.px(5);
+        OPEN_TICK_ACTIVE_W = PanelConfig.px(9);
+        OPEN_TICK_GAP      = PanelConfig.px(3);
+        OPEN_PIP_D         = PanelConfig.px(4);
+        OPEN_EMBER_INSET   = PanelConfig.px(18);
+        OPEN_EMBER_H       = PanelConfig.px(2);
+        OPEN_MARK_GAP      = PanelConfig.px(4);
+        OPEN_SEG_INSET     = PanelConfig.px(14);
+        OPEN_SEG_H         = PanelConfig.px(2);
+        OPEN_GLASS_INSET   = PanelConfig.px(4);
+        OPEN_GLASS_RADIUS  = PanelConfig.px(8);
+        STACK_OFFSET       = PanelConfig.px(4);
+        STACK_RECENTER     = STACK_OFFSET;
+    }
 
     public string app_id { get; construct; }
     public string display_name { get; private set; }
@@ -223,61 +264,61 @@ public class AppEntry : Gtk.Button {
         return lazy_color(ref hover_loaded, ref hover_val, "app.hover", "rgba(255,255,255,0.20)");
     }
 
-    const int   CHIP_INSET_X = 7;
-    const int   CHIP_INSET_Y = 6;
-    const int   CHIP_RADIUS  = 14;
-    const float LIFT_PX      = 4f;
+    static int CHIP_INSET_X;
+    static int CHIP_INSET_Y;
+    static int CHIP_RADIUS;
+    static float LIFT_PX;
     const float LIFT_SCALE   = 0.06f;  // added to 1.0 at full lift
     const float LIFT_MS      = 120f;
     const float PRESS_SCALE  = 0.14f;  // subtracted from 1.0 at full press
     const float PRESS_MS     = 100f;
 
-    const int   PILL_W  = 22;
-    const int   PILL_H  = 4;
-    const int   PILL_GAP = 4;          // px from the pill to the panel-side edge
+    static int PILL_W;
+    static int PILL_H;
+    static int PILL_GAP;  // px from the pill to the panel-side edge
     const float PILL_MS = 250f;
-    const int   CARET_W = 14;
-    const int   CARET_H = 7;
+    static int CARET_W;
+    static int CARET_H;
 
-    const int TINT_INSET_X = 10;
-    const int TINT_INSET_Y = 7;
-    const int TINT_RADIUS  = 15;
-    const int TINT_BAR_W   = 16;
-    const int TINT_BAR_H   = 3;
+    static int TINT_INSET_X;
+    static int TINT_INSET_Y;
+    static int TINT_RADIUS;
+    static int TINT_BAR_W;
+    static int TINT_BAR_H;
     const int TINT_SAMPLE  = 16;       // px the icon is rendered at for averaging
 
-    const int   COLUMN_RADIUS = 12;
+    static int COLUMN_RADIUS;
     const float COLUMN_ALPHA  = 0.65f;
-    const int   SPLIT_INSET   = 8;
-    const int   SPLIT_H       = 3;
-    const int   SPLIT_GAP     = 3;
-    static Gdk.RGBA SPLIT_DIM = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.35f);
+    static int SPLIT_INSET;
+    static int SPLIT_H;
+    static int SPLIT_GAP;
+    static Gdk.RGBA SPLIT_DIM = Theme.rgba("app.indicator", 0.35f);
 
     // Pinned-but-closed icons under dim-closed.
     const float DIM_OPACITY    = 0.65f;
     const float DIM_SATURATION = 0.2f;
     const float DIM_BRIGHTNESS = 0.75f;
 
-    static Gdk.RGBA WHITE = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 1.0f);
+    static Gdk.RGBA WHITE = Theme.rgba("app.indicator");
 
-    const int   OPEN_SHADE_H     = 12;   // px height of the bottom shading band
+    static int OPEN_SHADE_H;  // px height of the bottom shading band
     const float OPEN_SHADE_ALPHA = 0.5f; // bottom-of-shade tint strength
-    const int   OPEN_DOT_D       = 6;    // px diameter of the centered dot
-    const int   OPEN_DOT_GAP     = 4;    // px from dot to the bottom edge
-    const int   OPEN_TICK_D      = 5;
-    const int   OPEN_TICK_ACTIVE_W = 9;  // first tick of the focused app
-    const int   OPEN_TICK_GAP    = 3;
+    static int OPEN_DOT_D;  // px diameter of the centered dot
+    static int OPEN_DOT_GAP;  // px from dot to the bottom edge
+    static int OPEN_TICK_D;
+    static int OPEN_TICK_ACTIVE_W;  // first tick of the focused app
+    static int OPEN_TICK_GAP;
     const int   OPEN_TICK_MAX    = 3;
-    const int   OPEN_PIP_D       = 4;
-    const int   OPEN_EMBER_INSET = 18;
-    const int   OPEN_EMBER_H     = 2;
-    const int   OPEN_MARK_GAP    = 4;    // px from ticks/pip to the bottom edge
-    static Gdk.RGBA OPEN_TICK_COLOR  = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.80f);
-    static Gdk.RGBA OPEN_PIP_COLOR   = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.75f);
-    static Gdk.RGBA OPEN_EMBER_COLOR = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.45f);
-    const int   OPEN_SEG_INSET   = 14;
-    const int   OPEN_SEG_H       = 2;
-    static Gdk.RGBA OPEN_SEG_COLOR   = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.55f);
+    static int OPEN_PIP_D;
+    static int OPEN_EMBER_INSET;
+    static int OPEN_EMBER_H;
+    static int OPEN_MARK_GAP;  // px from ticks/pip to the bottom edge
+    static Gdk.RGBA OPEN_TICK_COLOR  = Theme.rgba("app.indicator", 0.80f);
+    static Gdk.RGBA OPEN_PIP_COLOR   = Theme.rgba("app.indicator", 0.75f);
+    static Gdk.RGBA OPEN_EMBER_COLOR = Theme.rgba("app.indicator", 0.45f);
+    static int OPEN_SEG_INSET;
+    static int OPEN_SEG_H;
+    static Gdk.RGBA OPEN_SEG_COLOR   = Theme.rgba("app.indicator", 0.55f);
 
     static bool open_color_loaded = false;
     static Gdk.RGBA open_color_val;
@@ -285,22 +326,22 @@ public class AppEntry : Gtk.Button {
         return lazy_color(ref open_color_loaded, ref open_color_val,
                           "app.open-indicator-color", "rgba(61,122,255,1)");
     }
-    static Gdk.RGBA OPEN_GLASS_TOP = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.22f);
-    static Gdk.RGBA OPEN_GLASS_BOT = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.08f);
-    const int OPEN_GLASS_INSET  = 4;   // px gap from the slot edge
-    const int OPEN_GLASS_RADIUS = 8;   // px corner rounding (matches .dragging)
+    static Gdk.RGBA OPEN_GLASS_TOP = Theme.rgba("app.indicator", 0.22f);
+    static Gdk.RGBA OPEN_GLASS_BOT = Theme.rgba("app.indicator", 0.08f);
+    static int OPEN_GLASS_INSET;  // px gap from the slot edge
+    static int OPEN_GLASS_RADIUS;  // px corner rounding (matches .dragging)
 
     // Multi-window apps draw 2 back copies offset up-left; STACK_RECENTER shifts
     // the group back down-right so it reads as centred.
-    const int STACK_OFFSET = 4;     // px diagonal step per back layer
-    const float STACK_RECENTER = STACK_OFFSET;  // == (STACK_OFFSET * 2) / 2
+    static int STACK_OFFSET;  // px diagonal step per back layer
+    static float STACK_RECENTER;  // == (STACK_OFFSET * 2) / 2
 
     public override void snapshot (Gtk.Snapshot s) {
         bool shifted = drag_offset_x != 0 || dragging;
         if (shifted) {
             s.save();
             var t = Graphene.Point();
-            t.init((float) drag_offset_x, dragging ? -6f : 0f);
+            t.init((float) drag_offset_x, dragging ? -PanelConfig.px(6) : 0f);
             s.translate(t);
         }
 
@@ -341,7 +382,7 @@ public class AppEntry : Gtk.Button {
             s.translate(c);
         }
         if (lift > 0) {
-            Gsk.Shadow[] shadow = { { LumenCommon.Draw.rgba(0f, 0f, 0f, 0.35f * lift), 0f, 2f, 4f } };
+            Gsk.Shadow[] shadow = { { LumenCommon.Draw.rgba(0f, 0f, 0f, 0.35f * lift), 0f, PanelConfig.px(2), PanelConfig.px(4) } };
             s.push_shadow(shadow);
         }
         bool dim = PanelConfig.open_indicator == PanelConfig.OpenIndicator.DIM_CLOSED
@@ -642,7 +683,7 @@ public class AppEntry : Gtk.Button {
         c.red   = (c.red   + 1f) / 2f;
         c.green = (c.green + 1f) / 2f;
         c.blue  = (c.blue  + 1f) / 2f;
-        LumenCommon.Draw.fill_rounded(s, (get_width() - TINT_BAR_W) / 2f, get_height() - 2 - TINT_BAR_H, TINT_BAR_W, TINT_BAR_H, TINT_BAR_H / 2f, c);
+        LumenCommon.Draw.fill_rounded(s, (get_width() - TINT_BAR_W) / 2f, get_height() - PanelConfig.px(2) - TINT_BAR_H, TINT_BAR_W, TINT_BAR_H, TINT_BAR_H / 2f, c);
     }
 
     // The icon's dominant colour, computed once on first draw (it needs the
@@ -696,8 +737,8 @@ public class AppEntry : Gtk.Button {
     const int SUNSHINE_RAYS = 12;
     void draw_active_sunshine (Gtk.Snapshot s) {
         float cx = get_width() / 2f, cy = get_height() / 2f;
-        float r_in  = ICON_SIZE / 2f + 3f;
-        float r_out = float.min(ICON_SIZE / 2f + 12f, cy - 1f);   // clamp: panel is 60 px tall
+        float r_in  = ICON_SIZE / 2f + PanelConfig.px(3);
+        float r_out = float.min(ICON_SIZE / 2f + PanelConfig.px(12), cy - 1f);   // clamp: panel height
         double step = 2.0 * Math.PI / SUNSHINE_RAYS;
         double half = step * 0.28;   // angular half-width of each ray's base
         var pb = new Gsk.PathBuilder();
@@ -716,7 +757,7 @@ public class AppEntry : Gtk.Button {
 
     static Gdk.RGBA ACTIVE_GLASS_TOP = LumenCommon.Draw.rgba(0.08f, 0.16f, 0.35f, 0.60f);
     static Gdk.RGBA ACTIVE_GLASS_BOT = LumenCommon.Draw.rgba(0.08f, 0.16f, 0.35f, 0.30f);
-    static Gdk.RGBA ACTIVE_CIRCLE_FILL = LumenCommon.Draw.rgba(1.0f, 1.0f, 1.0f, 0.65f);
+    static Gdk.RGBA ACTIVE_CIRCLE_FILL = Theme.rgba("app.indicator", 0.65f);
 
     void draw_open_dot (Gtk.Snapshot s) {
         LumenCommon.Draw.fill_rounded(s, (get_width() - OPEN_DOT_D) / 2f,

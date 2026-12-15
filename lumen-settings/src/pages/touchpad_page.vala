@@ -19,7 +19,7 @@ namespace LumenSettings {
             pointer.add(input.double_row("touchpad_cursor_speed", "Pointer speed",
                 -1.0, 1.0, 0.05, 0.0, 2, "−1 slowest, +1 fastest"));
             pointer.add(input.combo_row("touchpad_accel_profile", "Acceleration profile",
-                accel_labels, accel_values, "default", "pointer acceleration curve"));
+                accel_labels, accel_values, "default"));
             page.add(pointer);
 
             string[] click_labels = { "Default", "None", "Button areas", "Click finger" };
@@ -27,13 +27,13 @@ namespace LumenSettings {
 
             var tapping = new Adw.PreferencesGroup() { title = "Tapping" };
             tapping.add(input.bool_row("tap_to_click", "Tap to click",
-                true, "tap the pad to register a click"));
+                true));
             tapping.add(input.bool_row("tap_and_drag", "Tap and drag",
-                true, "tap then drag to move with the button held"));
+                true));
             tapping.add(input.bool_row("drag_lock", "Drag lock",
-                false, "keep dragging after lifting briefly"));
+                false, "Keep dragging after a brief lift"));
             tapping.add(input.combo_row("click_method", "Click method",
-                click_labels, click_values, "default", "how physical clicks are detected"));
+                click_labels, click_values, "default"));
             page.add(tapping);
 
             string[] scroll_labels = { "Default", "None", "Two-finger", "Edge", "On button down" };
@@ -41,20 +41,20 @@ namespace LumenSettings {
 
             var scrolling = new Adw.PreferencesGroup() { title = "Scrolling" };
             scrolling.add(input.bool_row("natural_scroll", "Natural scrolling",
-                false, "content follows finger direction"));
+                false));
             scrolling.add(input.double_row("touchpad_scroll_speed", "Scroll speed",
-                0.0, 10.0, 0.1, 1.0, 1, "multiplier applied to two-finger scrolling"));
+                0.0, 10.0, 0.1, 1.0, 1));
             scrolling.add(input.combo_row("scroll_method", "Scroll method",
-                scroll_labels, scroll_values, "default", "gesture used to scroll"));
+                scroll_labels, scroll_values, "default"));
             page.add(scrolling);
 
             var behaviour = new Adw.PreferencesGroup() { title = "Behaviour" };
             behaviour.add(input.bool_row("disable_touchpad_while_typing",
-                "Disable while typing", false, "ignore the pad shortly after key presses"));
+                "Disable while typing", false));
             behaviour.add(input.bool_row("disable_touchpad_while_mouse",
-                "Disable when mouse plugged in", false, "ignore the pad while an external mouse is present"));
+                "Disable when mouse plugged in", false));
             behaviour.add(input.double_row("gesture_sensitivity", "Gesture sensitivity",
-                0.1, 5.0, 0.1, 1.0, 1, "multiplier for swipe/pinch gestures"));
+                0.1, 5.0, 0.1, 1.0, 1));
             page.add(behaviour);
 
             return page;

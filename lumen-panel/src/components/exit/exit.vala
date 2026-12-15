@@ -19,10 +19,7 @@ public class ExitTray : GLib.Object, ITrayApplet, IControlModule {
     }
 
     Gtk.Box build_row () {
-        var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0) {
-            hexpand = true, homogeneous = true, margin_top = 2,
-        };
-        box.add_css_class ("cc-power-row");
+        var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4) { halign = Gtk.Align.END };
         box.append (make_action ("lock",     "Lock",      () => lock_session ()));
         box.append (make_action ("suspend",  "Sleep",     () => bridge.suspend.begin ()));
         box.append (make_action ("logout",   "Log Out",   () => bridge.terminate_session.begin ()));
@@ -47,20 +44,12 @@ public class ExitTray : GLib.Object, ITrayApplet, IControlModule {
     delegate void ActionFunc ();
 
     Gtk.Widget make_action (string icon_name, string label_text, owned ActionFunc on_click) {
-        var col = new Gtk.Box (Gtk.Orientation.VERTICAL, 6) { halign = Gtk.Align.CENTER };
-
-        var btn = new Gtk.Button () { halign = Gtk.Align.CENTER };
+        var btn = new Gtk.Button () { tooltip_text = label_text };
         btn.add_css_class ("cc-power-btn");
-        var img = new Gtk.Image () { pixel_size = 22 };
-        img.set_from_resource (CcStyle.icon (icon_name));
+        var img = new Gtk.Image () { pixel_size = 18 };
+        img.set_from_paintable (CcStyle.icon (icon_name));
         btn.set_child (img);
         btn.clicked.connect (() => on_click ());
-        col.append (btn);
-
-        var lbl = new Gtk.Label (label_text) { halign = Gtk.Align.CENTER };
-        lbl.add_css_class ("cc-power-label");
-        col.append (lbl);
-
-        return col;
+        return btn;
     }
 }

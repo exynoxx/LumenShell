@@ -6,3 +6,4 @@ Description=LumenShell session
 # Wayfire and libadwaita apps fall back to light theme / ScreenCast is dead.
 BindsTo=graphical-session.target
 Before=graphical-session.target
+Wants=lumen@session.service lumen@polkit-agent.service lumen@notifications.service lumen@panel.service lumen@drawer.service lumen@osd.service lumen@search.service lumen@lockscreen.service

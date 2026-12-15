@@ -17,16 +17,15 @@ namespace LumenSettings {
             var behavior = new Adw.PreferencesGroup() { title = "Behaviour" };
             // Stored in ms, shown in seconds.
             behavior.add(rows.int_row("lockscreen.idle-timeout-ms", "Auto-lock when idle",
-                0, 3600, 30, 300000, "seconds of inactivity before locking (0 = never)", 1000));
-            behavior.add(rows.bool_row("lockscreen.show-power-menu", "Show power menu", true,
-                "suspend / restart / shut down buttons on the lock screen"));
+                0, 3600, 30, 300000, "Seconds, 0 = never", 1000));
+            behavior.add(rows.bool_row("lockscreen.show-power-menu", "Show power menu", true));
             page.add(behavior);
 
             var look = new Adw.PreferencesGroup() { title = "Appearance" };
             look.add(rows.int_row("lockscreen.blur-radius", "Backdrop blur",
-                0, 64, 1, 12, "px of blur over the wallpaper backdrop"));
+                0, 64, 1, 12, "Pixels"));
             look.add(rows.color_row("lockscreen.scrim", "Scrim tint",
-                "#00000059", "colour tinting the blurred backdrop"));
+                "#00000059"));
             page.add(look);
 
             return page;

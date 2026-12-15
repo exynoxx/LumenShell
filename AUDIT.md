@@ -376,3 +376,49 @@ Also: panel mixes Gee and GLib collections (−1 dependency if all GLib, see 202
 ## Stale docs (additions)
 
 CLAUDE.md on master also documents `depth-push` (plugin, option, panel `wayfire-depth-push/*` calls — branch `tray-depth-reveal` only), describes `TrayReveal` as a circular reveal (code is scale-from-corner), and omits `lumen-common/{css,draw,monitors,lock_proxy}.vala`, `Palette`, `Ini`, the `common_base`/`common_gtk` groups and the standalone `lumen-corner/` tree; lockscreen theme lists `accent`/`entry-border` keys that don't exist.
+
+---
+
+# Quality rating — 2026-12-13
+
+Scope: `master` @ `1f45c23`, read-only. Three parallel reviewers (panel/drawer/osd/notifications/corner; common/settings/session/search/meson; plugins/wlhooks/lockscreen/polkit/tests). Question asked: *general code quality, simplicity first*. Items marked **(verified)** were re-checked by hand; the rest are reviewer findings. Already-listed items are cross-referenced, not repeated.
+
+**Score: 6.5/10** (plugins+wlhooks+lockscreen 7, panel slice 6.5, common+settings 6). Full rebuild: zero Vala/C++ warnings (generated C uses `-w`). Strengths: comments record *why* and real hazards; careful state machines (`lock_gen`, search generation counters, sound in-flight/re-run flags); plugin duplication is reasonable given `common/` already holds the shared parts.
+
+## Bugs / security (fix first)
+
+1. **Password-free unlock over the session bus (verified).** `Lock1.Unlock()` → `manager.unlock_now()`; any same-user process can drop the lock. `lumen-lockctl unlock` is the only caller; logind Unlock has its own path [logind.vala:76]. Delete both. [lumen-lockscreen/src/dbus.vala:24-26; lumen-lockctl/src/main.vala:8,28]
+2. **nmcli locale still open (verified)** — 2026-11-07 "nmcli locale" item. No `run_capture` in nmcli.vala passes an env; `run_connect` uses bare `spawn_sync`. `Proc.run_capture(argv, {"LC_ALL=C"})` like pactl. [lumen-common/nmcli.vala:105,157,190,215,224,267]
+3. **Lockscreen password field hand-rolled.** Plain `Gtk.Text` + own Caps Lock detection; `Gtk.PasswordEntry` (non-pageable buffer, built-in caps warning) is already used by polkit-agent [lumen-polkit-agent/src/dialog.vala:106]. Password copied as immutable strings, never scrubbed. [lumen-lockscreen/src/widgets/password.vala:133,172-180; auth.vala:17; pam_auth.c:31]
+4. **Hung PAM locks the user out.** `authenticating` cleared only in the callback; no timeout/cancel. [lumen-lockscreen/src/manager.vala:210]
+5. **Plugin `/tmp` logs follow symlinks** — extends 2026-11-07 "Plugin logs" / #4: `fopen(path, "a")` on a predictable name lets another local user redirect writes. Move to `$XDG_RUNTIME_DIR` (as `diaglog.vala`). [wayfire-plugins/common/log.hpp:15]
+6. **Hotplug leak confirmed by code** — re-audit #12 "Probable leak": AppBar connects to `ToplevelStore` and never disconnects; tray applets connect to shared services the same way. `control_center.vala:96` documents the fix but applies it to brightness only. [lumen-panel/src/components/panel.vala:303-306; wifi.vala:14; sound.vala:14; battery.vala:11; systray.vala:26]
+7. **Hidden Wi-Fi retry likely drops `hidden yes`.** Bad-password re-prompt goes `prompt_password` → `connect_to(..., false)`. [lumen-settings/src/pages/networking_page.vala:240-242,273]
+8. **`lumen-osdctl` exits 0 on DBus failure** — `send_show` returns void. [lumen-osdctl/src/main.vala]
+9. **lumen-corner adds a display-wide CssProvider per config reload** (never removed). [lumen-corner/main.vala:62-64]
+10. **Small.**
+    - `window_list.c` unchecked `calloc` [:241]; comment "Replay already-announced windows" vs code emitting the *un*announced ones [:323-327].
+    - `idle.vala:422` hands an unowned delegate to C, which stores it globally — works only because the lambdas capture just `this`.
+    - Search `hl.parse` result unchecked while `rgba()` beside it falls back [lumen-search/src/window.vala:301]; `toggle()` 500 ms timing hack [:108].
+    - Settings sound page: own second `PactlClient`, blocking pactl in `build()` on the UI thread (pages are lazy since E1, still blocks on open) — extends A22. [sound_page.vala:21,58]
+
+## Simplify
+
+- **`app.vala` (781 lines) god class**: window tracking, launch, drag, hover animation, tint sampling, colour matrix, all indicator drawing. Indicator *styles* stay (rejected above, product call); move drawing into an `indicators.vala` and fix re-audit #1 there with one `edge_y()`. [lumen-panel/src/components/app.vala]
+- **Output modes**: settings `OutputMode` stores refresh as `double` and rounds back to mHz ×3 — breaks the "millihertz ints end to end" rule and is a 4th mode type beside `HeadMode`. Fold into A3. [lumen-settings/src/stores/output_manager.vala:12,21,23]
+- **Config path outside `Paths`**: `~/.config/lumen-panel/pinned-apps.txt` built inline (wrong dir too, not `lumen-shell/`) — add to A9 with a migration read. [lumen-panel/src/components/panel.vala:297]
+- `networking_page.vala` 633 lines for Wi-Fi + Ethernet + BT; `clear_box` re-inlined in `display_page.vala:144-149`; hand-rolled array joins [networking_page.vala:169-180,517-531]; Ethernet switch subtitle says "connected" not "enabled" [:407].
+- Drawer Alt+1/2/3 cases triplicated [lumen-drawer/src/window.vala:306-320]; 113 lines of inline CSS while the panel uses resources [:1-114].
+- `meson.build`: per-target `--pkg=` vala_args that Meson derives from `dependencies:`; `get_option(x).allowed() and dep.found()` — `found()` alone suffices with `required: feature`.
+- `lumen-session run_best_effort` builds a string then `Shell.parse_argv` — pass argv. [lumen-session/src/main.vala:57-70]
+- Naming: `sync_keyboard_mode()` only grabs focus [lumen-drawer/src/window.vala:177]; `private new bool has_default` shadows `Gtk.Widget.has_default` [lumen-notifications banner.vala:11].
+- Empty catches that silently default: [lumen-osd/src/state_watcher.vala:56,68; lumen-corner/config.vala:36]. Logging mix — see A25.
+- Style: `foo ()` vs `foo()` mixed within components (control_center/tray applets vs rest). Pick one.
+
+## Tests
+
+The three assert files fit the light-tests rule, but nothing covers the highest-risk code: PAM conversation (`pam_auth.c`), lock state machine, nmcli/pactl parsers. Cheapest high-value add: one parser test with da_DK-style fixtures. `fly_paths` NDEBUG — re-audit #12; also `build_by_default: false` [wayfire-plugins/fly-peek/meson.build:29].
+
+## Stale docs (additions)
+
+`lumen-corner/` is not in the root `meson.build` and has its own ignored `build/` — either wire it in or document it as a separate project.

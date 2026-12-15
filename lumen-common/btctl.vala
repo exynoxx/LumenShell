@@ -27,8 +27,7 @@ public class BtDeviceDetails : GLib.Object {
     public int    battery      = -1;   // -1 when absent
 }
 
-// Reads over BlueZ DBus; writes shell bluetoothctl, because pairing over DBus
-// needs an org.bluez.Agent1 registration to answer passkey prompts.
+// BlueZ over DBus: reads via ObjectManager, writes via Adapter1/Device1 calls.
 public class BtctlClient : GLib.Object {
 
     public signal void changed();
@@ -172,43 +171,102 @@ public class BtctlClient : GLib.Object {
         return missing;
     }
 
-    // ---- writes (bluetoothctl one-shot subcommands) -------------------------
+    // ---- writes (DBus; blocking, so worker threads only) -------------------
 
-    public void scan(uint secs) {
-        LumenCommon.Proc.run_capture(new string[]{
-            "bluetoothctl", "--timeout", "%u".printf(secs), "scan", "on"
-        });
+    // Object path of the first adapter (mac == null) or of the device with that address.
+    string? object_path(string? mac) {
+        var objects = managed_objects();
+        if (objects == null) return null;
+        for (size_t i = 0; i < objects.n_children(); i++) {
+            var entry  = objects.get_child_value(i);
+            var ifaces = entry.get_child_value(1);
+            var d      = parse_device(ifaces);
+            if (mac == null ? ifaces.lookup_value(ADAPTER_IFACE, VariantType.VARDICT) != null : d != null && d.mac.up() == mac.up())
+                return entry.get_child_value(0).get_string();
+        }
+        return null;
     }
 
-    // Blocking. Off is an rfkill soft-block (as GNOME does): systemd-rfkill
-    // persists it across reboots and BlueZ AutoEnable can't power past it, which
-    // a plain `power off` loses at boot. On unblocks first, or `power on` fails
-    // with off-blocked.
-    public void set_powered(bool on) {
-        if (on) {
-            LumenCommon.Proc.run_capture(new string[] { "rfkill", "unblock", "bluetooth" });
-            LumenCommon.Proc.run_capture(new string[] { "bluetoothctl", "power", "on" });
-        } else {
-            LumenCommon.Proc.run_capture(new string[] { "rfkill", "block", "bluetooth" });
+    bool call(string? path, string iface, string method, Variant? args = null, int timeout = 30000) {
+        if (path == null) return false;
+        try {
+            objmgr.get_connection().call_sync(BLUEZ, path, iface, method, args, null, DBusCallFlags.NONE, timeout, null);
+            return true;
+        } catch (Error e) {
+            warning("btctl: %s.%s on %s: %s", iface, method, path, e.message);
+            return false;
         }
     }
 
+    bool set_bool(string? path, string iface, string prop, bool val) {
+        return call(path, PROPS_IFACE, "Set", new Variant("(ssv)", iface, prop, new Variant.boolean(val)));
+    }
+
+    public void scan(uint secs) {
+        var adapter = object_path(null);
+        if (!call(adapter, ADAPTER_IFACE, "StartDiscovery")) return;
+        Thread.usleep((ulong) secs * 1000000);
+        call(adapter, ADAPTER_IFACE, "StopDiscovery");
+    }
+
+    // Off is an rfkill soft-block (as GNOME does): systemd-rfkill persists it
+    // across reboots and BlueZ AutoEnable can't power past it, which a plain
+    // Powered=false loses at boot. On unblocks first, or Powered=true fails.
+    public void set_powered(bool on) {
+        LumenCommon.Proc.run_capture(new string[] { "rfkill", on ? "unblock" : "block", "bluetooth" });
+        if (on) set_bool(object_path(null), ADAPTER_IFACE, "Powered", true);
+    }
+
     public new void connect(string mac) {
-        LumenCommon.Proc.spawn_detached(new string[] { "bluetoothctl", "connect", mac });
+        call(object_path(mac), DEVICE_IFACE, "Connect");
     }
 
     public new void disconnect(string mac) {
-        LumenCommon.Proc.spawn_detached(new string[] { "bluetoothctl", "disconnect", mac });
+        call(object_path(mac), DEVICE_IFACE, "Disconnect");
     }
 
-    // Blocking. "Just works" pairing only; passkey/PIN confirmation is not handled.
+    // BlueZ routes a Pair's prompts to the caller's own agent, so one registered
+    // just for this call answers them without becoming the system default agent.
     public void pair(string mac) {
-        LumenCommon.Proc.run_capture(new string[] { "bluetoothctl", "pair",    mac });
-        LumenCommon.Proc.run_capture(new string[] { "bluetoothctl", "trust",   mac });
-        LumenCommon.Proc.run_capture(new string[] { "bluetoothctl", "connect", mac });
+        var path = object_path(mac);
+        if (path == null) return;
+        var conn = objmgr.get_connection();
+        uint id;
+        try {
+            id = conn.register_object(AGENT_PATH, new BtAgent());
+        } catch (Error e) {
+            warning("btctl: cannot export pairing agent: %s", e.message);
+            return;
+        }
+        if (call("/org/bluez", "org.bluez.AgentManager1", "RegisterAgent", new Variant("(os)", AGENT_PATH, "NoInputNoOutput"))) {
+            if (call(path, DEVICE_IFACE, "Pair", null, 60000) && set_bool(path, DEVICE_IFACE, "Trusted", true))
+                call(path, DEVICE_IFACE, "Connect");
+            call("/org/bluez", "org.bluez.AgentManager1", "UnregisterAgent", new Variant("(o)", AGENT_PATH));
+        }
+        conn.unregister_object(id);
     }
 
     public void remove(string mac) {
-        LumenCommon.Proc.spawn_detached(new string[] { "bluetoothctl", "remove", mac });
+        var path = object_path(mac);
+        if (path != null) call(Path.get_dirname(path), ADAPTER_IFACE, "RemoveDevice", new Variant("(o)", path));
     }
+
+    const string AGENT_PATH = "/org/lumenshell/BtAgent";
+}
+
+[DBus (name = "org.bluez.Error")]
+public errordomain BluezError { REJECTED }
+
+// Pairing prompts for a Pair the user started from our UI: yes/no prompts are
+// accepted, typed PIN/passkey entry is rejected (not supported). BlueZ calls
+// these on the main loop while the worker thread blocks in Pair.
+[DBus (name = "org.bluez.Agent1")]
+public class BtAgent : GLib.Object {
+    public void release() throws GLib.Error {}
+    public void cancel() throws GLib.Error {}
+    public string request_pin_code(ObjectPath device) throws GLib.Error { throw new BluezError.REJECTED("PIN entry not supported"); }
+    public uint32 request_passkey(ObjectPath device) throws GLib.Error { throw new BluezError.REJECTED("Passkey entry not supported"); }
+    public void request_confirmation(ObjectPath device, uint32 passkey) throws GLib.Error {}
+    public void request_authorization(ObjectPath device) throws GLib.Error {}
+    public void authorize_service(ObjectPath device, string uuid) throws GLib.Error {}
 }

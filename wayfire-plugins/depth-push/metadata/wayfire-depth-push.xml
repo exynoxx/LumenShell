@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<wayfire>
+  <plugin name="wayfire-depth-push">
+    <_short>Depth Push</_short>
+    <_long>Sinks the desktop (wallpaper, desktop layer and windows) back toward the screen centre and dims it while lumen-panel's Control Center is open. The panel and other TOP-layer surfaces stay in front. Driven over IPC by lumen-panel.</_long>
+    <category>Desktop</category>
+    <option name="duration" type="animation">
+      <_short>Animation duration</_short>
+      <default>340ms circle</default>
+    </option>
+    <option name="scale" type="double">
+      <_short>Sunk scale</_short>
+      <_long>Size of the desktop while pushed back, as a fraction of the output.</_long>
+      <default>0.94</default>
+      <min>0.5</min>
+      <max>1.0</max>
+      <precision>0.01</precision>
+    </option>
+    <option name="dim" type="double">
+      <_short>Dim</_short>
+      <_long>Opacity of the black veil over the sunk desktop (0 = no dimming).</_long>
+      <default>0.4</default>
+      <min>0.0</min>
+      <max>1.0</max>
+      <precision>0.01</precision>
+    </option>
+  </plugin>
+</wayfire>

@@ -9,7 +9,7 @@ public class TrayButton : Gtk.Box {
         GLib.Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 0);
         add_css_class ("tray-icon");
         image = new Gtk.Image () {
-            pixel_size = 22,
+            pixel_size = PanelConfig.px(22),
             halign = Gtk.Align.CENTER, valign = Gtk.Align.CENTER,
             hexpand = true, vexpand = true,
         };
@@ -22,6 +22,6 @@ public class TrayButton : Gtk.Box {
     public void set_icon_from_resource (string name) {
         if (name == current) return;
         current = name;
-        image.set_from_resource ("/dev/lumen/panel/icons/" + name + ".svg");
+        image.set_from_paintable (CcStyle.icon (name));
     }
 }

@@ -4,6 +4,7 @@ public class LockApp : Gtk.Application {
 
     private LockManager manager;
     private LockService service;
+    private ScreenSaverService screensaver;
     private bool activated = false;
 
     public LockApp() {
@@ -20,12 +21,12 @@ public class LockApp : Gtk.Application {
         DiagLog.log("activate: session-lock-supported=%s",
             GtkSessionLock.is_supported().to_string());
 
-        Theme.load();
-        LumenCommon.Css.install_resource("/org/lumenshell/lockscreen/res/style.css", Theme.generate_root_css());
+        Theme.apply();
 
         manager = new LockManager(this);
         service = new LockService(manager);
         own_bus_name();
+        own_screensaver_name();
         hold();
     }
 
@@ -47,6 +48,26 @@ public class LockApp : Gtk.Application {
                 warning("lumen-lockscreen: could not acquire org.lumenshell.Lock (already running?); exiting");
                 quit();
             }
+        );
+    }
+
+    // Losing the name is not fatal: apps just can't inhibit the auto-lock.
+    private void own_screensaver_name() {
+        Bus.own_name(
+            BusType.SESSION,
+            "org.freedesktop.ScreenSaver",
+            BusNameOwnerFlags.NONE,
+            (conn) => {
+                screensaver = new ScreenSaverService(manager, conn);
+                try {
+                    conn.register_object("/org/freedesktop/ScreenSaver", screensaver);
+                    conn.register_object("/ScreenSaver", screensaver);
+                } catch (IOError e) {
+                    warning("lumen-lockscreen: ScreenSaver register_object failed: %s", e.message);
+                }
+            },
+            () => DiagLog.log("bus: acquired org.freedesktop.ScreenSaver"),
+            () => warning("lumen-lockscreen: org.freedesktop.ScreenSaver owned elsewhere; app idle inhibits not handled here")
         );
     }
 }

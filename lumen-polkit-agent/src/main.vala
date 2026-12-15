@@ -17,8 +17,6 @@ public class App : Gtk.Application {
         if (activated) return;
         activated = true;
 
-        LumenCommon.Css.install(AGENT_CSS);
-
         if (!register_agent()) {
             // Another agent owns this session, or no polkit: exit, don't linger.
             quit();
@@ -30,8 +28,11 @@ public class App : Gtk.Application {
     private bool register_agent() {
         try {
             // polkitd only calls us for authentications from this session.
-            var subject = new Polkit.UnixSession.for_process_sync(
-                (int) Posix.getpid(), null);
+            // A systemd user service is outside the session's cgroup, so the PID lookup fails.
+            var session_id = Environment.get_variable("XDG_SESSION_ID");
+            var subject = session_id != null && session_id != ""
+                ? new Polkit.UnixSession(session_id)
+                : new Polkit.UnixSession.for_process_sync((int) Posix.getpid(), null);
             if (subject == null) {
                 warning("lumen-polkit-agent: cannot resolve this process's "
                         + "login session (not under logind?)");

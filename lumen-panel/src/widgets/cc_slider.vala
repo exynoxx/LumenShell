@@ -9,8 +9,8 @@ public class CcSlider : Gtk.Widget {
 
     public signal void value_changed (int pct);
 
-    static Gdk.RGBA track_col = LumenCommon.Draw.rgba (1f, 1f, 1f, 0.16f);
-    static Gdk.RGBA fill_col  = LumenCommon.Draw.rgba (1f, 1f, 1f, 0.95f);
+    static Gdk.RGBA track_col = Theme.rgba ("cc.track");
+    static Gdk.RGBA fill_col  = Theme.rgba ("tray.text", 0.95f);
     static Gdk.RGBA knob_col  = LumenCommon.Draw.rgba (1f, 1f, 1f, 1f);
 
     public CcSlider () {

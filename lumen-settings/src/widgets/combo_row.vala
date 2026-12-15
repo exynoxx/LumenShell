@@ -24,6 +24,17 @@ namespace LumenSettings {
             });
         }
 
+        public string? current_value() {
+            return selected < values.length ? values[selected] : null;
+        }
+
+        // Show `w` only while this combo's value is one of `vals`.
+        public void show_only_for(Gtk.Widget w, string[] vals) {
+            var shown = vals;  // owned copy for the closure
+            w.visible = current_value() in shown;
+            value_changed.connect((v) => w.visible = v in shown);
+        }
+
         public void repopulate(string[] labels, string[] values, string? selected_value) {
             this.values = values;
             var sl = (Gtk.StringList) model;

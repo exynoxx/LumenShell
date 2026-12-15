@@ -35,7 +35,7 @@ public class TrayBar : Gtk.Box {
 
         // Pinned to the panel edge, not centred: the overlay stays full-height while
         // the CC contracts, so a centred row would float mid-box during collapse.
-        icon_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
+        icon_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, PanelConfig.px(6)) {
             halign = Gtk.Align.END,
             valign = PanelConfig.at_top ? Gtk.Align.START : Gtk.Align.END,
         };
@@ -57,7 +57,7 @@ public class TrayBar : Gtk.Box {
         motion.leave.connect (() => icon_row.remove_css_class ("row-hover"));
         icon_row.add_controller (motion);
 
-        reveal = new TrayReveal (PanelConfig.at_top);
+        reveal = new TrayReveal (PanelConfig.at_top, bg_color, BOX_RADIUS);
         reveal.add_css_class ("tray-pages");
 
         // Overlay, not a Box: the icon row is a permanent floor so the surface never
@@ -68,11 +68,16 @@ public class TrayBar : Gtk.Box {
         stack.set_measure_overlay (icon_row, true);
         append (stack);
 
-        reveal.fraction_changed.connect ((f) => {
-            icon_row.opacity = (1.0 - f * 2.5).clamp (0.0, 1.0);
-            // snapshot() interpolates the box bounds by the fraction: redraw every frame.
-            queue_draw ();
-        });
+        // The circle covers the row within the first ~40% of the reveal; fade it to match.
+        reveal.fraction_changed.connect ((f) => icon_row.opacity = (1.0 - f * 2.5).clamp (0.0, 1.0));
+#if PANEL_PEEK
+        // A panel that restarted (or a tray rebuilt on hotplug) while open must not
+        // leave the desktop sunk.
+        PeekIpc.depth_stop ();
+#endif
+        // Build the CC once the applets are added (after this constructor), so the first
+        // open doesn't construct and style it on the animation's first frame.
+        GLib.Idle.add (() => { ensure_cc (); return GLib.Source.REMOVE; });
         reveal.animation_done.connect (() => {
             // While expanded the invisible row sits over the CC; its clicks must fall through.
             icon_row.can_target = !reveal.revealed;
@@ -104,12 +109,18 @@ public class TrayBar : Gtk.Box {
         cc.show_home ();
         icon_row.can_target = false;
         reveal.set_reveal (true);
+#if PANEL_PEEK
+        PeekIpc.depth_start ();
+#endif
         expanded_changed ();
     }
 
     public void collapse () {
         if (!reveal.revealed) return;
         reveal.set_reveal (false);
+#if PANEL_PEEK
+        PeekIpc.depth_stop ();
+#endif
         expanded_changed ();
         cc.show_home ();
     }
@@ -117,12 +128,16 @@ public class TrayBar : Gtk.Box {
     public bool is_expanded ()  { return reveal.revealed; }
     public bool is_animating () { return reveal.animating; }
 
-    // Painted here rather than via CSS so the box bounds can track the reveal
-    // fraction (the widget itself is full-size for the whole open cycle).
-    const float BOX_RADIUS = 18.0f;
+    // The resting box behind the icon row; the expanded box is painted by TrayReveal
+    // inside its reveal circle.
+    static float BOX_RADIUS;
 
-    // icon_row's allocation isn't final on the first paint; redraw on every
-    // layout change so the resting box matches its width.
+    public static void init_sizes () {
+        BOX_RADIUS = PanelConfig.px(18);
+    }
+
+    // icon_row's allocation isn't final on the first paint; redraw on every layout
+    // change so the resting box matches its width.
     public override void size_allocate (int width, int height, int baseline) {
         base.size_allocate (width, height, baseline);
         queue_draw ();
@@ -131,7 +146,7 @@ public class TrayBar : Gtk.Box {
     public override void snapshot (Gtk.Snapshot s) {
         int full_w = get_width ();
         int full_h = get_height ();
-        if (full_w > 0 && full_h > 0) {
+        if (full_w > 0 && full_h > 0 && reveal.fraction < 1.0) {
             // icon_row's NATURAL size, not get_width(): the latter drops the .tray-icons
             // padding and clips the first icon, and measure() is valid on the first paint.
             int cw, ch, m, ib, nb;
@@ -139,14 +154,8 @@ public class TrayBar : Gtk.Box {
             icon_row.measure (Gtk.Orientation.VERTICAL,   -1, out m, out ch, out ib, out nb);
             if (cw <= 0) cw = full_w;
             if (ch <= 0) ch = full_h;
-
-            double f = reveal.fraction;
-            float bw = (float) (cw + (full_w - cw) * f);
-            float bh = (float) (ch + (full_h - ch) * f);
-            float x = full_w - bw;
-            float y = PanelConfig.at_top ? 0.0f : full_h - bh;
-
-            LumenCommon.Draw.fill_rounded (s, x, y, bw, bh, BOX_RADIUS, bg_color);
+            float y = PanelConfig.at_top ? 0.0f : full_h - ch;
+            LumenCommon.Draw.fill_rounded (s, full_w - cw, y, cw, ch, BOX_RADIUS, bg_color);
         }
         base.snapshot (s);
     }

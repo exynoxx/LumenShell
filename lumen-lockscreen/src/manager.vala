@@ -23,6 +23,7 @@ public class LockManager : GLib.Object {
     private uint lock_gen = 0;          // bumped per lock; stale PAM verdicts are dropped
     private uint backoff_id = 0;        // 3-strike backoff timer; nonzero = input disabled
     private uint sleep_timeout_id = 0;  // nonzero = delay inhibitor held for a pending suspend
+    private string fail_message = "Incorrect password";
 
     private Gdk.Texture? backdrop = null;       // cached blurred wallpaper (card backdrop)
 
@@ -72,6 +73,18 @@ public class LockManager : GLib.Object {
                 logind.take_delay_inhibitor();
             }
         });
+
+        // A previous instance died while locked: the outputs stay blanked until we relock.
+        if (logind.locked_hint) {
+            DiagLog.log("trigger: LockedHint set at startup");
+            Idle.add(() => { lock_now(); return Source.REMOVE; });
+        }
+    }
+
+    public void set_idle_inhibited(bool on) {
+        DiagLog.log("idle inhibit: %s", on.to_string());
+        idle.set_inhibited(on);
+        logind.set_idle_inhibited(on);
     }
 
     // No-op unless a suspend is waiting on the lock, so the startup inhibitor
@@ -109,6 +122,7 @@ public class LockManager : GLib.Object {
     }
 
     private void begin_lock() {
+        Theme.apply();   // pick up theme.json edits without a restart
         // Null falls back to the theme image / a solid scrim.
         backdrop = BlurredWallpaper.get_texture();
         lock_gen++;
@@ -140,6 +154,7 @@ public class LockManager : GLib.Object {
             (pos, removed, added) => reconcile_monitors());
 
         focus_primary();
+        logind.set_locked_hint(true);
         locked();
         release_sleep_inhibitor();   // surfaces exist; safe to sleep now
     }
@@ -172,6 +187,7 @@ public class LockManager : GLib.Object {
         is_locked = false;
         failures = 0;
         idle.arm();      // re-arm idle auto-lock for the unlocked session
+        logind.set_locked_hint(false);
         DiagLog.log("unlocked: session unlocked, idle re-armed");
         unlocked();
     }
@@ -206,7 +222,7 @@ public class LockManager : GLib.Object {
         primary.password.set_busy(true);
 
         uint gen = lock_gen;
-        pam.authenticate_async(password, (ok) => {
+        pam.authenticate_async(password, (ok, message) => {
             authenticating = false;
             // Outcome only — the password buffer is never logged anywhere.
             DiagLog.log("auth: %s", ok ? "success" : "failure");
@@ -218,18 +234,19 @@ public class LockManager : GLib.Object {
             if (ok) {
                 unlock_now();
             } else {
-                on_auth_fail();
+                on_auth_fail(message);
             }
         });
     }
 
-    private void on_auth_fail() {
+    private void on_auth_fail(string? message) {
         failures++;
+        fail_message = message != null ? message.strip() : "Incorrect password";
         var primary = current_primary();
         if (primary == null) return;   // the primary window always has a password field
 
         primary.password.clear();
-        primary.password.set_error("Incorrect password");
+        primary.password.set_error(fail_message);
 
         if (failures >= 3) {
             // Backoff: lock input for the configured window, then reset.
@@ -287,7 +304,7 @@ public class LockManager : GLib.Object {
             // A replacement primary (old one unplugged) inherits the lockout.
             if (backoff_id != 0) {
                 win.password.set_input_enabled(false);
-                win.password.set_error("Incorrect password");
+                win.password.set_error(fail_message);
             } else if (authenticating) {
                 win.password.set_busy(true);
             }

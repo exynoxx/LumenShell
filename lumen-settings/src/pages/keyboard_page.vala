@@ -53,7 +53,7 @@ namespace LumenSettings {
 
             var repeat = new Adw.PreferencesGroup() { title = "Key repeat" };
             repeat.add(input.int_row("kb_repeat_delay", "Repeat delay",
-                50, 2000, 10, 400, "ms a key is held before it repeats"));
+                50, 2000, 10, 400, "Milliseconds"));
             repeat.add(input.int_row("kb_repeat_rate", "Repeat rate",
                 1, 100, 1, 40, "key repeats per second"));
             page.add(repeat);
@@ -78,7 +78,7 @@ namespace LumenSettings {
             wf = new IniStore(LumenCommon.Paths.wayfire_ini());
             shortcuts = new Adw.PreferencesGroup() {
                 title = "Shortcuts",
-                description = "Run a command on a key combo (Wayfire command plugin)",
+                description = "Run a command on a key combo",
             };
 
             var add = new Gtk.Button.with_label("Add shortcut") { valign = Gtk.Align.CENTER };

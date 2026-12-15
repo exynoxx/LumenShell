@@ -1,0 +1,4 @@
+# File name must match XDG_CURRENT_DESKTOP. Read at xdpw startup only.
+[screencast]
+chooser_type=simple
+chooser_cmd=@BINDIR@/lumen-screenpicker

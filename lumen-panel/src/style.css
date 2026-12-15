@@ -1,97 +1,3 @@
-window.lumen-panel,
-window.lumen-panel decoration {
-    background: transparent;
-    box-shadow: none;
-}
-
-/* A fixed-height strip rather than the window background, so the backdrop
-   never grows with the expanded tray. */
-.panel-strip {
-    background: @panel_background;
-}
-
-/* Auto-hide: lumen-settings keeps the RGB in sync with the panel, only alpha differs. */
-window.lumen-panel.auto-hide .panel-strip {
-    background: @panel_autohide_background;
-}
-
-/* The rounded box is painted in TrayBar.snapshot() so its bounds can animate;
-   a CSS background would fill the full-size widget and snap. */
-.tray-bar {
-    background: transparent;
-    border-radius: 18px;
-    margin-right: 20px;
-    margin-bottom: 6px;
-    color: white;
-}
-
-/* Top panel: float off the top edge instead of the bottom. */
-.tray-bar.at-top {
-    margin-top: 6px;
-    margin-bottom: 0;
-}
-
-.tray-icons {
-    background: transparent;
-    padding: 0 10px;
-}
-
-.tray-pages {
-    background: transparent;
-    color: white;
-}
-
-/* Passive status icons: the whole tray row is the click target. */
-.tray-icon {
-    min-width: 48px;
-    min-height: 48px;
-    padding: 0;
-    margin: 0 2px;
-    border-radius: 24px;
-    -gtk-icon-size: 22px;
-    color: white;
-}
-/* Subtle whole-row affordance that the compact bar is clickable. A class, not
-   :hover — TrayBar drops it over SNI icons so their own hover disc shows. */
-.tray-icons.row-hover {
-    background: @tray_icon_hover;
-    border-radius: 14px;
-}
-
-/* SNI app-tray. Items reuse .tray-icon chrome but in a tighter slot than the
-   48px system trays so several app icons don't crowd the bar. */
-.systray {
-    padding: 0;
-}
-/* Bare icon (no GTK button chrome); a round disc only on hover. */
-button.systray-item {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    min-width: 40px;
-    min-height: 40px;
-    padding: 0;
-    margin: 0;
-    border-radius: 20px;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-button.systray-item:hover {
-    background: @tray_icon_hover;
-}
-/* Search magnifier: its own disc like the SNI icons (TrayBar drops row-hover over it). */
-.tray-search {
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.tray-search:hover {
-    background: @tray_icon_hover;
-}
-/* Divider between the app-tray and the predefined system trays. */
-.tray-app-sep {
-    background: rgba(255, 255, 255, 0.18);
-    min-width: 1px;
-    margin: 12px 8px;
-}
-
 /* DBusMenu popover (right-click app-tray menus). */
 .systray-menu {
     padding: 4px;
@@ -105,7 +11,7 @@ button.systray-menu-item {
     box-shadow: none;
     padding: 6px 10px;
     border-radius: 6px;
-    color: white;
+    color: @tray_text;
 }
 button.systray-menu-item:hover {
     background: @tray_icon_hover;
@@ -114,71 +20,20 @@ button.systray-menu-item:disabled {
     opacity: 0.45;
 }
 button.systray-menu-item label {
-    color: white;
+    color: @tray_text;
 }
 
-.clock {
-    padding: 0 14px;
-    margin: 0 4px;
-    border-radius: 10px;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.clock:hover {
-    background: @tray_icon_hover;
-}
+/* Not in strip.css: stays readable on a small panel, and the Control Center reuses it. */
 .clock-label {
-    color: white;
+    color: @tray_text;
     font-weight: 500;
     font-size: 14px;
     font-feature-settings: "tnum" 1;
 }
 
-.app-row {
-    padding: 0 6px;
-}
-
-button.app-entry {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    min-width: 70px;
-    min-height: 60px;
-    padding: 0;
-    margin: 0;
-    border-radius: 0;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-button.app-entry:hover {
-    background: @app_hover;
-}
-/* chip/lift hover styles draw their own hover in AppEntry.snapshot(). */
-button.app-entry.hover-custom:hover:not(.dragging) {
-    background: transparent;
-}
-button.app-entry.dragging {
-    background: @app_hover;
-    border-radius: 8px;
-}
-
-/* Persistent app-drawer launcher button at the left edge of the panel. */
-button.launcher-button {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    min-width: 70px;
-    min-height: 60px;
-    padding: 0;
-    margin: 0;
-    border-radius: 0;
-    transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-button.launcher-button:hover {
-    background: @app_hover;
-}
-
 /* Inline status caption under the password pill (Wi-Fi detail). */
 .wifi-status {
-    color: rgba(235, 235, 245, 0.6);
+    color: @tray_text_secondary;
     font-size: 12px;
     font-weight: 500;
     padding-left: 2px;
@@ -189,21 +44,21 @@ button.launcher-button:hover {
 
 /* Lumen text field — pill bg + focus state. snapshot() adds the focus halo. */
 .lumen-text-field {
-    background: rgba(255, 255, 255, 0.10);
+    background: @cc_button;
     border-radius: 14px;
 }
 .lumen-text-field:hover {
-    background: rgba(255, 255, 255, 0.13);
+    background: alpha(@cc_button, 1.3);
 }
 .lumen-text-field:focus-within {
-    background: rgba(255, 255, 255, 0.16);
+    background: alpha(@cc_button, 1.6);
 }
 .lumen-text-field.error {
-    background: rgba(58, 30, 36, 1);
+    background: @cc_field_error;
 }
 .lumen-text-field text {
     background: transparent;
-    color: rgba(255, 255, 255, 0.92);
+    color: alpha(@tray_text, 0.92);
     caret-color: rgba(128, 165, 255, 0.9);
 }
 .lumen-text-field text placeholder {
@@ -211,13 +66,13 @@ button.launcher-button:hover {
 }
 .lumen-text-field text selection {
     background: rgba(56, 100, 200, 0.5);
-    color: white;
+    color: @cc_on_accent;
 }
 
 /* Lumen flat button — iOS-accent pill used inside the Control Center. */
 button.lumen-button {
-    background: #0A84FF;
-    color: white;
+    background: @cc_accent;
+    color: @cc_on_accent;
     border: none;
     box-shadow: none;
     padding: 7px 16px;
@@ -246,12 +101,12 @@ button.lumen-button.danger:active {
 
 popover.app-popup contents {
     background: @tray_background;
-    color: white;
+    color: @tray_text;
     border-radius: 10px;
     padding: 6px;
 }
 popover.app-popup button {
-    color: white;
+    color: @tray_text;
     background: transparent;
     border: none;
     box-shadow: none;
@@ -259,19 +114,19 @@ popover.app-popup button {
     border-radius: 6px;
 }
 popover.app-popup button:hover {
-    background: @app_hover;
+    background: alpha(@tray_text, 0.2);
 }
 
 /* ===== Control Center (the expanded tray) ===== */
 
 .control-center {
     background: transparent;
-    color: white;
+    color: @tray_text;
 }
 
 /* Grouped inset card holding rows/tiles. */
 .cc-card {
-    background: rgba(255, 255, 255, 0.07);
+    background: @cc_card;
     border-radius: 13px;
 }
 
@@ -282,14 +137,14 @@ popover.app-popup button:hover {
 .cc-scroll undershoot,
 .cc-scroll overshoot { background: none; }
 .cc-scroll scrollbar slider {
-    background: rgba(255, 255, 255, 0.22);
+    background: alpha(@cc_track, 1.375);
     border-radius: 4px;
     min-width: 6px;
 }
 
 /* Hairline between grouped toggle rows, inset past the round toggle. */
 .cc-row-sep {
-    background: rgba(255, 255, 255, 0.10);
+    background: @cc_separator;
 }
 
 /* Connectivity row = round toggle + flat nav area. */
@@ -303,12 +158,12 @@ button.cc-toggle {
     border-radius: 21px;
     border: none;
     box-shadow: none;
-    background: rgba(255, 255, 255, 0.14);
-    color: white;
+    background: alpha(@cc_button, 1.4);
+    color: @tray_text;
     transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-button.cc-toggle:hover { background: rgba(255, 255, 255, 0.20); }
-button.cc-toggle.on { background: #0A84FF; }
+button.cc-toggle:hover { background: alpha(@cc_button, 2); }
+button.cc-toggle.on { background: @cc_accent; color: @cc_on_accent; }
 button.cc-toggle.on:hover { background: #2B95FF; }
 
 button.cc-nav {
@@ -319,20 +174,20 @@ button.cc-nav {
     border-radius: 10px;
     transition: background-color 120ms ease-out;
 }
-button.cc-nav:hover { background: rgba(255, 255, 255, 0.06); }
+button.cc-nav:hover { background: @cc_row_hover; }
 
 .cc-row-title {
-    color: white;
+    color: @tray_text;
     font-size: 15px;
     font-weight: 600;
 }
 .cc-row-subtitle {
-    color: rgba(235, 235, 245, 0.6);
+    color: @tray_text_secondary;
     font-size: 12px;
     font-weight: 400;
 }
 .cc-chevron {
-    color: rgba(235, 235, 245, 0.3);
+    color: alpha(@tray_text_secondary, 0.5);
     font-size: 19px;
     font-weight: 600;
     margin-right: 4px;
@@ -340,14 +195,14 @@ button.cc-nav:hover { background: rgba(255, 255, 255, 0.06); }
 
 /* Section caption ("OTHER NETWORKS"). */
 .cc-caption {
-    color: rgba(235, 235, 245, 0.6);
+    color: @tray_text_secondary;
     font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.06em;
 }
 
 .cc-empty {
-    color: rgba(235, 235, 245, 0.5);
+    color: alpha(@tray_text_secondary, 0.8334);
     font-size: 14px;
     font-weight: 500;
     margin: 28px 0;
@@ -355,7 +210,7 @@ button.cc-nav:hover { background: rgba(255, 255, 255, 0.06); }
 
 /* Detail header. */
 .cc-detail-title {
-    color: white;
+    color: @tray_text;
     font-size: 20px;
     font-weight: 700;
 }
@@ -369,11 +224,11 @@ button.cc-back {
     border-radius: 17px;
     transition: background-color 120ms ease-out;
 }
-button.cc-back:hover { background: rgba(255, 255, 255, 0.10); }
+button.cc-back:hover { background: @cc_button; }
 /* Fixed line-height stops the glyph making the button taller than wide, which
    breaks the circular hover. */
 .cc-back-chevron {
-    color: #0A84FF;
+    color: @cc_accent;
     font-size: 21px;
     font-weight: 700;
     line-height: 1;
@@ -382,8 +237,8 @@ button.cc-back:hover { background: rgba(255, 255, 255, 0.10); }
 
 /* Small circular utility buttons (refresh / reveal eye). */
 button.cc-icon-btn {
-    background: rgba(255, 255, 255, 0.10);
-    color: white;
+    background: @cc_button;
+    color: @tray_text;
     border: none;
     box-shadow: none;
     min-width: 34px;
@@ -392,14 +247,14 @@ button.cc-icon-btn {
     border-radius: 17px;
     transition: background-color 120ms ease-out;
 }
-button.cc-icon-btn:hover  { background: rgba(255, 255, 255, 0.18); }
-button.cc-icon-btn:checked { background: #0A84FF; }
+button.cc-icon-btn:hover  { background: alpha(@cc_button, 1.8); }
+button.cc-icon-btn:checked { background: @cc_accent; color: @cc_on_accent; }
 button.cc-icon-btn label { font-size: 15px; }
 
 /* Circular accent "go" arrow on the password pill. */
 button.cc-go {
-    background: #0A84FF;
-    color: white;
+    background: @cc_accent;
+    color: @cc_on_accent;
     border: none;
     box-shadow: none;
     min-width: 34px;
@@ -414,39 +269,37 @@ button.cc-go label { font-size: 17px; font-weight: 700; }
 
 /* Blue selection check on the active output device / connected network. */
 .cc-check {
-    color: #0A84FF;
+    color: @cc_accent;
     font-size: 16px;
     font-weight: 700;
     margin-right: 6px;
 }
 
 .cc-battery-pct {
-    color: white;
+    color: @tray_text;
     font-size: 17px;
     font-weight: 600;
     font-feature-settings: "tnum" 1;
 }
 
-/* Power actions row of round buttons. */
+/* Power actions: icon-only round buttons, top-right of the Control Center. */
 button.cc-power-btn {
-    background: rgba(255, 255, 255, 0.08);
-    color: white;
+    background: none;
+    color: @tray_text;
     border: none;
     box-shadow: none;
-    min-width: 54px;
-    min-height: 54px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0;
-    border-radius: 27px;
-    -gtk-icon-size: 22px;
+    border-radius: 17px;
     transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-button.cc-power-btn:hover  { background: rgba(255, 255, 255, 0.16); }
-button.cc-power-btn:active { background: rgba(255, 255, 255, 0.05); }
-.cc-power-label {
-    color: rgba(235, 235, 245, 0.6);
-    font-size: 11px;
-    font-weight: 500;
-}
+button.cc-power-btn:hover  { background: alpha(@cc_button, 1.6); }
+button.cc-power-btn:active { background: alpha(@cc_button, 0.5); }
+
+/* Control Center header: clock left, power actions right. */
+.cc-header .clock { margin: 0; padding: 0 2px; }
+.cc-header .clock:hover { background: none; }
 
 /* Wi-Fi / Bluetooth power switch: red when off, green when on. */
 switch.lumen-switch {

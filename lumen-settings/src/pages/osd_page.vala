@@ -26,30 +26,30 @@ namespace LumenSettings {
                 "bottom-left", "bottom-center", "bottom-right",
             };
             placement.add(rows.combo_row("osd.position", "Position", pos_labels, pos_values,
-                "bottom-center", "where OSD popups appear on the screen"));
-            placement.add(rows.int_row("osd.margin", "Margin from edge", 0, 400, 1, 76, "px from the screen's anchored edge"));
+                "bottom-center"));
+            placement.add(rows.int_row("osd.margin", "Margin from edge", 0, 400, 1, 76, "Pixels"));
             page.add(placement);
 
             var size = new Adw.PreferencesGroup() { title = "Size" };
-            size.add(rows.int_row("osd.width",  "Width",  100, 800, 1, 360, "long axis in px (the height on left/right positions)"));
-            size.add(rows.int_row("osd.height", "Height", 24,  200, 1, 56,  "thickness in px (the width on left/right positions)"));
+            size.add(rows.int_row("osd.width",  "Width",  100, 800, 1, 360, "Pixels"));
+            size.add(rows.int_row("osd.height", "Height", 24,  200, 1, 56,  "Pixels"));
             page.add(size);
 
             var behavior = new Adw.PreferencesGroup() { title = "Behavior" };
-            behavior.add(rows.int_row("osd.timeout-ms", "Timeout", 200, 10000, 100, 1500, "milliseconds before auto-dismiss"));
+            behavior.add(rows.int_row("osd.timeout-ms", "Timeout", 200, 10000, 100, 1500, "Milliseconds"));
             page.add(behavior);
 
             var spacing = new Adw.PreferencesGroup() { title = "Spacing" };
-            spacing.add(rows.int_row("osd.padding-x",       "Horizontal padding", 0, 100, 1, 22, "px of inner padding on the left and right"));
-            spacing.add(rows.int_row("osd.padding-y",       "Vertical padding",   0, 100, 1, 10, "px of inner padding on the top and bottom"));
-            spacing.add(rows.int_row("osd.content-spacing", "Content gap",        0, 60,  1, 14, "px between the icon, label, and progress bar"));
+            spacing.add(rows.int_row("osd.padding-x",       "Horizontal padding", 0, 100, 1, 22, "Pixels"));
+            spacing.add(rows.int_row("osd.padding-y",       "Vertical padding",   0, 100, 1, 10, "Pixels"));
+            spacing.add(rows.int_row("osd.content-spacing", "Content gap",        0, 60,  1, 14, "Pixels"));
             page.add(spacing);
 
             var colors = new Adw.PreferencesGroup() { title = "Colors" };
-            colors.add(rows.color_row("osd.background",     "OSD background", "#000000bf", "background of volume and brightness popups"));
-            colors.add(rows.color_row("osd.text",           "OSD text",       "#ffffffff", "label and icon color on OSD popups"));
-            colors.add(rows.color_row("osd.progress.track", "Progress track", "#ffffff26", "unfilled portion of the OSD progress bar"));
-            colors.add(rows.color_row("osd.progress.fill",  "Progress fill",  "#ffffffff", "filled portion of the OSD progress bar"));
+            colors.add(rows.color_row("osd.background",     "OSD background", "#000000bf"));
+            colors.add(rows.color_row("osd.text",           "OSD text",       "#ffffffff"));
+            colors.add(rows.color_row("osd.progress.track", "Progress track", "#ffffff26"));
+            colors.add(rows.color_row("osd.progress.fill",  "Progress fill",  "#ffffffff"));
             page.add(colors);
 
             return page;

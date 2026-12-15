@@ -76,14 +76,16 @@ namespace LumenSettings {
         public bool   enabled = true;
         public double scale = 1.0;   // read-only; not exposed in UI yet
 
-        // Effective on-screen size given the current mode + transform.
+        // Logical on-screen size (mode + transform + scale): the space positions live in.
         public int eff_width() {
             if (current_mode == null) return 0;
-            return transform.is_portrait() ? current_mode.height : current_mode.width;
+            return DisplayProfileStore.logical(
+                transform.is_portrait() ? current_mode.height : current_mode.width, scale);
         }
         public int eff_height() {
             if (current_mode == null) return 0;
-            return transform.is_portrait() ? current_mode.width : current_mode.height;
+            return DisplayProfileStore.logical(
+                transform.is_portrait() ? current_mode.width : current_mode.height, scale);
         }
 
         public OutputInfo clone() {
@@ -203,9 +205,9 @@ namespace LumenSettings {
                     DiagLog.log("apply:   %s -> off", o.name);
                 } else {
                     int mhz = o.current_mode.refresh_mhz();
-                    WLHooks.output_mgmt_config_enable(o.name,
+                    WLHooks.output_mgmt_config_enable_scaled(o.name,
                         o.current_mode.width, o.current_mode.height, mhz,
-                        o.pos_x, o.pos_y, (int) o.transform);
+                        o.pos_x, o.pos_y, (int) o.transform, o.scale);
                     DiagLog.log("apply:   %s -> on %dx%d@%d  pos=%d,%d  transform=%s",
                         o.name, o.current_mode.width, o.current_mode.height, mhz,
                         o.pos_x, o.pos_y, o.transform.to_arg());

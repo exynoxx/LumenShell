@@ -1,5 +1,5 @@
 project('lumenshell', ['c', 'vala'],
-  version: '1.0',
+  version: '1.0.5',
   default_options: ['buildtype=release']
 )
 
@@ -43,6 +43,7 @@ common_base = files(
   'lumen-common/accounts.vala',
   'lumen-common/display_profiles.vala',
   'lumen-common/tray_applets.vala',
+  'lumen-common/backlight.vala',
 )
 
 # + gtk4.
@@ -380,7 +381,7 @@ session_sources = files(
 )
 
 executable('lumen-session',
-  session_sources + common_base,
+  session_sources + common_base + display_ctl_source,
   vala_args: session_vala_args,
   c_args: lumen_datadir_c_args,
   dependencies: session_deps,
@@ -454,7 +455,7 @@ if get_option('with_polkit_agent').allowed() and polkit_agent_dep.found() and po
       'lumen-polkit-agent/src/listener.vala',
       'lumen-polkit-agent/src/auth_flow.vala',
       'lumen-polkit-agent/src/dialog.vala',
-    ) + common_gtk,
+    ) + common_base + common_gtk,
     vala_args: [
       '--vapidir=' + vapi_dir,
       '--pkg=gtk4',
@@ -465,7 +466,7 @@ if get_option('with_polkit_agent').allowed() and polkit_agent_dep.found() and po
       '--pkg=json-glib-1.0',
     ],
     # polkit refuses to expose its headers without these opt-in defines.
-    c_args: [
+    c_args: lumen_datadir_c_args + [
       '-DPOLKIT_AGENT_I_KNOW_API_IS_SUBJECT_TO_CHANGE',
       '-DPOLKIT_GOBJECT_I_KNOW_API_IS_SUBJECT_TO_CHANGE',
     ],
@@ -489,8 +490,56 @@ else
   message('lumen-polkit-agent: disabled (need polkit-agent-1 + polkit-gobject-1)')
 endif
 
+# --- lumen-screenpicker (xdg-desktop-portal-wlr chooser_cmd) ---
+executable('lumen-screenpicker',
+  files(
+    'lumen-screenpicker/src/main.vala',
+    'lumen-screenpicker/src/picker.vala',
+  ) + common_base + common_gtk,
+  vala_args: [
+    '--vapidir=' + vapi_dir,
+    '--pkg=gtk4',
+    '--pkg=gtk4-layer-shell-0',
+    '--pkg=json-glib-1.0',
+  ],
+  c_args: lumen_datadir_c_args,
+  dependencies: [
+    # gtk4-layer-shell MUST precede gtk4 (same rule as lumen-panel).
+    gtk4_layer_shell_dep,
+    gtk4_dep,
+    glib_dep,
+    gio_dep,
+    json_dep,
+    m_dep,
+  ],
+  link_args: ['-Wl,--no-as-needed'],
+  install: true,
+)
+
+# xdpw only looks in /etc/xdg, never under our prefix. File name must equal
+# XDG_CURRENT_DESKTOP. Absolute path: xdpw's PATH may lack our prefix.
+xdpw_conf = configuration_data()
+xdpw_conf.set('BINDIR', get_option('prefix') / get_option('bindir'))
+configure_file(
+  input: 'data/xdg-desktop-portal-wlr/LumenShell.in',
+  output: 'LumenShell',
+  configuration: xdpw_conf,
+  install_dir: '/etc/xdg/xdg-desktop-portal-wlr',
+)
+
 # --- lumen-lockscreen + lumen-lockctl ---
-gtk4_session_lock_dep = dependency('gtk4-session-lock-0', required: get_option('with_lockscreen'))
+gtk4_session_lock_dep = dependency('gtk4-session-lock-0', required: false)
+# The gtk4-layer-shell vapi already declares GtkSessionLock.
+session_lock_vala_args = ['--pkg=gtk4-session-lock-0']
+if not gtk4_session_lock_dep.found()
+  session_lock_vala_args = []
+  gtk4_session_lock_dep = dependency('gtk4-layer-shell-0', version: '>= 1.1.0', required: get_option('with_lockscreen'))
+  # Debian/Ubuntu split the header into its own package.
+  if gtk4_session_lock_dep.found() and not cc.has_header('gtk4-session-lock.h', dependencies: gtk4_session_lock_dep, required: get_option('with_lockscreen'))
+    warning('gtk4-session-lock.h not found, skipping lumen-lockscreen (Debian/Ubuntu: install libgtk4-session-lock-dev)')
+    gtk4_session_lock_dep = dependency('', required: false)
+  endif
+endif
 pam_dep               = cc.find_library('pam', required: get_option('with_lockscreen'))
 
 if get_option('with_lockscreen').allowed() and gtk4_session_lock_dep.found() and pam_dep.found()
@@ -519,10 +568,9 @@ if get_option('with_lockscreen').allowed() and gtk4_session_lock_dep.found() and
     m_dep,
   ]
 
-  lockscreen_vala_args = [
+  lockscreen_vala_args = session_lock_vala_args + [
     '--vapidir=' + vapi_dir,
     '--pkg=gtk4',
-    '--pkg=gtk4-session-lock-0',
     '--pkg=gtk4-wayland',
     '--pkg=libwlhooks',
     '--pkg=json-glib-1.0',
@@ -587,7 +635,7 @@ if get_option('with_lockscreen').allowed() and gtk4_session_lock_dep.found() and
 
   message('lumen-lockscreen: enabled')
 else
-  message('lumen-lockscreen: disabled (need gtk4-session-lock-0 + pam)')
+  message('lumen-lockscreen: disabled (need gtk4-layer-shell >= 1.1 + pam)')
 endif
 
 # --- session / XDG portal glue ---
@@ -606,27 +654,44 @@ install_data(
 # actual install prefix.
 session_conf = configuration_data()
 session_conf.set('BINDIR', get_option('prefix') / get_option('bindir'))
+session_conf.set('DATADIR', get_option('prefix') / get_option('datadir'))
 configure_file(
   input: 'lumen-lockscreen/data/wayland-sessions/lumenshell.desktop.in',
   output: 'lumenshell.desktop',
   configuration: session_conf,
   install_dir: get_option('datadir') / 'wayland-sessions',
 )
-install_data(
-  'lumen-lockscreen/data/bin/start-lumenshell',
+configure_file(
+  input: 'lumen-lockscreen/data/bin/start-lumenshell.in',
+  output: 'start-lumenshell',
+  configuration: session_conf,
   install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x',
 )
-# Path is referenced by the snippet's own header; keep them in sync.
-install_data(
-  'lumen-lockscreen/data/wayfire/lumenshell.ini.d/autostart.ini',
-  install_dir: get_option('datadir') / 'lumenshell' / 'wayfire.ini.d',
+configure_file(
+  input: 'data/systemd/lumen@.service.in',
+  output: 'lumen@.service',
+  configuration: session_conf,
+  install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user',
 )
+install_data(
+  'data/wayfire/wayfire.ini',
+  'data/defaults/panel.json',
+  'data/defaults/pinned-apps.txt',
+  install_dir: get_option('datadir') / 'lumenshell',
+)
+
+# No effect with a /usr/local prefix: GLib wants the base schemas in the same dir.
+install_data(
+  'data/glib-2.0/90_lumenshell.gschema.override',
+  install_dir: get_option('datadir') / 'glib-2.0' / 'schemas',
+)
+gnome.post_install(glib_compile_schemas: true)
 
 # --- wayfire-plugins/* ---
 # C++ is only enabled when a plugin is, so the Vala tree builds without it.
 wayfire_plugins = []
-foreach p : ['desktop-peek', 'curtain-peek', 'slide-peek', 'zoom-peek', 'fly-peek', 'panel-push', 'startup-zoom', 'night-light']
+foreach p : ['desktop-peek', 'curtain-peek', 'slide-peek', 'zoom-peek', 'fly-peek', 'panel-push', 'startup-zoom', 'night-light', 'depth-push']
   if get_option('with_' + p.underscorify())
     wayfire_plugins += p
   endif
@@ -637,6 +702,10 @@ endif
 foreach p : wayfire_plugins
   subdir('wayfire-plugins' / p)
 endforeach
+# Downloaded at the commit pinned in subprojects/pixdecor.wrap.
+if get_option('with_pixdecor')
+  subproject('pixdecor')
+endif
 
 # --- dev environment (`meson devenv -C build`) ---
 # GSK_RENDERER mirrors start-lumenshell so dev runs match the real session.

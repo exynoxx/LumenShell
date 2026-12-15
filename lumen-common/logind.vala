@@ -120,6 +120,26 @@ public class LogindBridge : GLib.Object {
         }
     }
 
+    // Survives a lockscreen crash.
+    public bool locked_hint {
+        get {
+            var v = session?.get_cached_property("LockedHint");
+            return v != null && v.is_of_type(VariantType.BOOLEAN) && v.get_boolean();
+        }
+    }
+
+    public void set_locked_hint(bool locked) {
+        if (session == null) return;
+        session.call.begin("SetLockedHint", new Variant("(b)", locked),
+                           DBusCallFlags.NONE, 2000, null, (obj, res) => {
+            try {
+                session.call.end(res);
+            } catch (Error e) {
+                warning("logind: SetLockedHint: %s", e.message);
+            }
+        });
+    }
+
     public void release_delay_inhibitor() {
         if (inhibit_fd >= 0) {
             Posix.close(inhibit_fd);

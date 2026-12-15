@@ -1,3 +1,56 @@
+lumenshell (1.0.5) unstable; urgency=medium
+
+  * New default look: pixdecor title bars (rounded, buttons on the left),
+    panel indicators, window animations, dark GTK apps.
+  * Drawer reveal is fly-peek; load depth-push and scale.
+  * Super+Q opens the tray (Alt+F4 closes windows), Super+W the window
+    overview, PrtSc opens gtk-wl-capture; Caps Lock and keyboard backlight OSD.
+  * First login keeps the input and monitor sections of ~/.config/wayfire.ini.
+  * Components get the whole login environment (language, PATH, ...).
+  * Win+P no longer resets a scaled display that was off to 1x.
+
+ -- LumenShell <noreply@lumenshell>  Tue, 15 Dec 2026 00:00:00 +0000
+
+lumenshell (1.0.4) unstable; urgency=medium
+
+  * Window title bars drawn by pixdecor (MIT) instead of Wayfire's
+    basic decoration plugin.
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
+lumenshell (1.0.3) unstable; urgency=medium
+
+  * Wallpaper via wf-shell's wf-background (new dependency).
+  * Ctrl+Alt+T opens a terminal, Super+E the file manager.
+  * Super alone opens the drawer with every reveal plugin, not just zoom-peek.
+  * Alt+Tab goes to the switcher plugin again; fast-switcher keeps Alt+Esc.
+  * lumen-settings no longer mangles multi-line wayfire.ini values (the
+    plugins list) when toggling plugins.
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
+lumenshell (1.0.2) unstable; urgency=medium
+
+  * Fix gray screen after re-login: stop the session units and portals when
+    GDM terminates the session, and reset them before starting a new one.
+  * Seed panel.json (launcher button, clock format) and pinned apps
+    (lumen-settings) on first login; fix empty clock without panel.json.
+  * wayfire.ini: load foreign-toplevel, gtk-shell, session-lock,
+    shortcuts-inhibit and xdg-activation; background colour; Super opens the
+    drawer.
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
+lumenshell (1.0.1) unstable; urgency=medium
+
+  * Run components as lumen@.service user units; ship the session wayfire.ini.
+  * Build lumen-lockscreen and lumen-polkit-agent; add portal, PipeWire and
+    audio runtime Depends.
+  * Add lumen-screenpicker, the xdg-desktop-portal-wlr screen-share chooser.
+  * Build the Wayfire plugins; depend on wayfire 0.10.x (plugin ABI).
+
+ -- LumenShell <noreply@lumenshell>  Mon, 14 Dec 2026 00:00:00 +0000
+
 lumenshell (1.0) unstable; urgency=medium
 
   * Initial Debian packaging.

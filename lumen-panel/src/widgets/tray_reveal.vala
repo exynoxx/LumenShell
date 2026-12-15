@@ -1,5 +1,7 @@
-// Single-child clip-reveal: the child is always allocated its full natural size
-// at a fixed corner, and one eased `fraction` drives the visible bloom.
+// Single-child circular reveal: the child is always allocated its full natural size
+// at a fixed corner, and one eased `fraction` grows a circle from that corner (bottom-
+// right, or top-right for a top panel) until it covers the box. Nothing is scaled or re-laid-out, so
+// the child never visibly resizes mid-animation.
 public class TrayReveal : Gtk.Widget {
 
     Gtk.Widget? _child = null;
@@ -12,15 +14,21 @@ public class TrayReveal : Gtk.Widget {
     double anim_to   = 0.0;
     bool  _target = false;    // desired expanded state
 
-    const int64 DURATION_US = 260000;
+    const int64 DURATION_US = 340000;
+
+    // Painted here, inside the circle, so box and content reveal as one shape.
+    Gdk.RGBA bg_color;
+    float bg_radius;
 
     public signal void animation_done ();
     public signal void fraction_changed (double fraction);
 
     public double fraction { get { return _fraction; } }
 
-    public TrayReveal (bool anchor_top) {
+    public TrayReveal (bool anchor_top, Gdk.RGBA bg_color, float bg_radius) {
         this.anchor_top = anchor_top;
+        this.bg_color = bg_color;
+        this.bg_radius = bg_radius;
         overflow = Gtk.Overflow.HIDDEN;
         // FILL: when the icon row is wider than the CC, the CC stretches to the box.
         halign = Gtk.Align.FILL;
@@ -32,7 +40,11 @@ public class TrayReveal : Gtk.Widget {
         set {
             if (_child != null) _child.unparent ();
             _child = value;
-            if (_child != null) _child.set_parent (this);
+            if (_child != null) {
+                _child.set_parent (this);
+                // Built ahead of the first open: stay unmapped until revealed.
+                _child.set_child_visible (_target || tick_id != 0);
+            }
             queue_resize ();
         }
     }
@@ -62,7 +74,7 @@ public class TrayReveal : Gtk.Widget {
             tick_id = 0;
             // Unmap when collapsed, so hidden CC widgets stop polling and drawing.
             if (anim_to == 0.0 && _child != null) _child.set_child_visible (false);
-            // tick_id is 0 now, so on collapse surface_full flips false: shrink once.
+            // tick_id is 0 now, so on collapse measure() drops to zero: shrink once.
             queue_resize ();
             animation_done ();
             return GLib.Source.REMOVE;
@@ -88,19 +100,19 @@ public class TrayReveal : Gtk.Widget {
         natural = 0;
         minimum_baseline = -1;
         natural_baseline = -1;
-        if (_child == null || !_child.visible) return;
+        // Collapsed: zero, without measuring the hidden CC on every panel relayout.
+        if (_child == null || !_child.visible || !(_target || tick_id != 0)) return;
 
         int cmin, cnat, ib, nb;
         _child.measure (orientation, -1, out cmin, out cnat, out ib, out nb);
         // Full extent for the whole open cycle, so the surface resizes only twice.
         // Must be the MINIMUM: GTK only grows a layer-shell surface to the content's minimum.
-        bool surface_full = _target || tick_id != 0;
-        minimum = surface_full ? cnat : 0;
+        minimum = cnat;
         natural = minimum;
     }
 
     public override void size_allocate (int width, int height, int baseline) {
-        if (_child == null) return;
+        if (_child == null || !_child.get_child_visible ()) return;
 
         int cw_min, cw_nat, ch_min, ch_nat, ib, nb;
         _child.measure (Gtk.Orientation.HORIZONTAL, -1, out cw_min, out cw_nat, out ib, out nb);
@@ -114,29 +126,25 @@ public class TrayReveal : Gtk.Widget {
         _child.allocate (cw, ch_nat, baseline, t);
     }
 
-    // Scale-from-corner bloom with a faster opacity fade; the child scales as one
-    // unit, so there is no reflow.
     public override void snapshot (Gtk.Snapshot s) {
-        if (_child == null) return;
-        int w = get_width ();
-        int h = get_height ();
+        if (_child == null || _fraction <= 0.0) return;
+        float w = get_width (), h = get_height ();
         if (w <= 0 || h <= 0) return;
-        double scale = _fraction;
-        if (scale <= 0.0) return;
 
-        // The fixed corner the bloom grows out of, in widget-local coords.
-        float pivot_x = (float) w;                        // right edge
-        float pivot_y = anchor_top ? 0.0f : (float) h;    // top- vs bottom-right
-        double alpha = (_fraction * 1.6).clamp (0.0, 1.0);
-
-        s.save ();
-        s.translate ({ pivot_x, pivot_y });
-        s.scale ((float) scale, (float) scale);
-        s.translate ({ -pivot_x, -pivot_y });
-        s.push_opacity (alpha);
+        bool clip = _fraction < 1.0;
+        if (clip) {
+            // Centred on the anchored corner; full radius reaches the opposite one.
+            float cy = anchor_top ? 0.0f : h;
+            float r = (float) (_fraction * Math.sqrtf (w * w + h * h));
+            var circle = Graphene.Rect ();
+            circle.init (w - r, cy - r, 2 * r, 2 * r);
+            var rr = Gsk.RoundedRect ();
+            rr.init_from_rect (circle, r);
+            s.push_rounded_clip (rr);
+        }
+        LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, bg_radius, bg_color);
         snapshot_child (_child, s);
-        s.pop ();
-        s.restore ();
+        if (clip) s.pop ();
     }
 
     public override void dispose () {

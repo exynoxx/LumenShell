@@ -1,0 +1,74 @@
+#!/bin/sh
+# LumenShell session launcher: runs Wayfire, whose [autostart] starts
+# lumenshell-session.target.
+
+set -e
+
+# --- 1. Session identity ----------------------------------------------------
+export XDG_CURRENT_DESKTOP=LumenShell
+export XDG_SESSION_DESKTOP=lumenshell
+export XDG_SESSION_TYPE=wayland
+
+# Pin NGL — Vulkan misbehaves on some host GPUs. Inherited by every autostarted
+# GTK binary; export GSK_RENDERER beforehand to override.
+export GSK_RENDERER="${GSK_RENDERER:-gl}"
+
+# --- 2. Optional pre-start hooks --------------------------------------------
+if [ -d /etc/lumenshell/pre-start.d ]; then
+    for hook in /etc/lumenshell/pre-start.d/*.sh; do
+        [ -r "$hook" ] && { . "$hook" || echo "start-lumenshell: $hook failed" >&2; }
+    done
+fi
+
+# --- 3. Session config -------------------------------------------------------
+LUMEN_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lumen-shell"
+export WAYFIRE_CONFIG_FILE="${WAYFIRE_CONFIG_FILE:-$LUMEN_CONFIG_DIR/wayfire.ini}"
+if [ ! -e "$WAYFIRE_CONFIG_FILE" ]; then
+    mkdir -p "$(dirname "$WAYFIRE_CONFIG_FILE")"
+    cp "@DATADIR@/lumenshell/wayfire.ini" "$WAYFIRE_CONFIG_FILE"
+    # Keep the keyboard layout and monitors from before this file existed; a
+    # wrong layout would make the lock screen reject the password.
+    old_ini="${XDG_CONFIG_HOME:-$HOME/.config}/wayfire.ini"
+    if [ -f "$old_ini" ]; then
+        { echo; awk '/^\[/ { keep = /^\[(input(-device(:.*)?)?|output(:.*)?)\]/ } keep' "$old_ini"; } \
+            >> "$WAYFIRE_CONFIG_FILE" || true
+    fi
+fi
+PINS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lumen-panel/pinned-apps.txt"
+mkdir -p "$LUMEN_CONFIG_DIR" "$(dirname "$PINS_FILE")"
+[ -e "$LUMEN_CONFIG_DIR/panel.json" ] || cp "@DATADIR@/lumenshell/panel.json" "$LUMEN_CONFIG_DIR/panel.json"
+[ -e "$PINS_FILE" ] || cp "@DATADIR@/lumenshell/pinned-apps.txt" "$PINS_FILE"
+
+# --- 4. Locate wayfire ------------------------------------------------------
+WAYFIRE_BIN="${WAYFIRE_BIN:-$(command -v wayfire || true)}"
+if [ -z "$WAYFIRE_BIN" ]; then
+    echo "start-lumenshell: wayfire not found on PATH" >&2
+    echo "Install wayfire (see install_dependencies.py) and retry." >&2
+    exit 1
+fi
+
+# --- 5. Launch --------------------------------------------------------------
+# The user manager outlives the session: units and portals left bound to the
+# dead display make every GTK app of the next login hang ~25 s.
+stop_session() {
+    systemctl --user --no-block stop lumenshell-session.target \
+        xdg-desktop-portal.service xdg-desktop-portal-gtk.service \
+        xdg-desktop-portal-wlr.service 2>/dev/null || true
+    systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_SESSION_ID \
+        WAYFIRE_SOCKET _WAYFIRE_SOCKET WAYFIRE_CONFIG_FILE 2>/dev/null || true
+}
+
+stop_session
+
+# Not exec'd, and SIGTERM (how GDM ends the session) is trapped, so the cleanup
+# below always runs.
+"$WAYFIRE_BIN" -c "$WAYFIRE_CONFIG_FILE" "$@" &
+wf_pid=$!
+trap 'kill -TERM "$wf_pid" 2>/dev/null' TERM HUP INT
+status=0
+wait "$wf_pid" || status=$?
+# A trapped signal interrupts the first wait; wait again for Wayfire to exit.
+wait "$wf_pid" 2>/dev/null || true
+
+stop_session
+exit $status

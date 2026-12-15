@@ -6,7 +6,6 @@
 #
 # Usage:
 #   packaging/build-rpm.sh [extra rpmbuild args...]
-#   packaging/build-rpm.sh --with wayfire_plugins   # build the C++ plugins too
 #
 # Requires: rpmbuild (rpm-build), plus the spec's BuildRequires. Install the
 # build deps first with:  sudo dnf builddep packaging/rpm/lumenshell.spec

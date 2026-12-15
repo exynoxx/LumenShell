@@ -19,9 +19,7 @@ namespace LumenSettings.Wayfire {
         public Gtk.Widget build() {
             var page = new Adw.PreferencesPage() {
                 description = Markup.escape_text(
-                    "Raw settings for the [%s] section. No plugin metadata is "
-                    .printf(section)
-                    + "installed for this section, so values are edited as text."),
+                    "No plugin metadata; [%s] values are edited as text.".printf(section)),
             };
 
             list = new Adw.PreferencesGroup() { title = "Settings" };

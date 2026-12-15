@@ -19,6 +19,7 @@ namespace LumenSettings {
 
         IniRows wf;   // wf-shell.ini [background]
         IniRows wp;   // wallpaper.ini [wallpaper]
+        JsonStore theme;   // theme.json (Appearance)
         Gtk.Picture preview;
         Gtk.FlowBox gallery;
         Adw.PreferencesGroup folders_group;
@@ -38,6 +39,7 @@ namespace LumenSettings {
             folder = wf_is_dir ? wf_image : (wp.get_str("slideshow-folder") ?? default_folder());
 
             var page = new Adw.PreferencesPage();
+            page.add(appearance_group());
 
             // ── Preview ───────────────────────────────────────────────
             preview = new Gtk.Picture() { can_shrink = true };
@@ -93,7 +95,7 @@ namespace LumenSettings {
             // ── Slideshow ─────────────────────────────────────────────
             var show_group = new Adw.PreferencesGroup() { title = "Slideshow" };
             slideshow = new Adw.SwitchRow() {
-                title = "Slideshow", subtitle = "cycle through the images in a folder",
+                title = "Slideshow", subtitle = "Cycle through a folder",
                 active = wf_is_dir,
             };
             slideshow.notify["active"].connect(on_slideshow_toggled);
@@ -114,6 +116,62 @@ namespace LumenSettings {
 
             show_preview();
             return page;
+        }
+
+        // ── Appearance ────────────────────────────────────────────────
+        // Dark/Light merges the preset (res/theme-presets.json) into theme.json / osd.json /
+        // notifications.json, keeping keys it lacks; "theme.mode" / "theme.apply-system" go in theme.json.
+        Adw.PreferencesGroup appearance_group() {
+            theme = new JsonStore(Paths.theme_json());
+            var group = new Adw.PreferencesGroup() { title = "Appearance" };
+            var style = new Adw.ComboRow() { title = "Style", model = new Gtk.StringList({ "Dark", "Light" }) };
+            style.selected = theme.get_string("theme.mode") == "light" ? 1 : 0;
+            var system = new Adw.SwitchRow() {
+                title = "Apply to other apps", subtitle = "Set the system dark/light preference too",
+                active = theme.get_bool("theme.apply-system", true),
+            };
+            style.notify["selected"].connect(() => apply_mode(style.selected == 1 ? "light" : "dark", system.active));
+            system.notify["active"].connect(() => {
+                theme.set_bool("theme.apply-system", system.active);
+                theme.save();
+                // Off leaves the system preference as it is.
+                if (system.active) set_system_scheme(style.selected == 1 ? "light" : "dark");
+            });
+            group.add(style);
+            group.add(system);
+            return group;
+        }
+
+        void apply_mode(string mode, bool apply_system) {
+            try {
+                var parser = new Json.Parser();
+                parser.load_from_data((string) resources_lookup_data("/org/lumenshell/settings/res/theme-presets.json", ResourceLookupFlags.NONE).get_data());
+                // Each group goes to the file its component reads; groups this build doesn't know are skipped.
+                parser.get_root().get_object().get_object_member(mode).foreach_member((o, group, gnode) => {
+                    var path = group == "theme" ? Paths.theme_json() : group == "osd" ? Paths.osd_json()
+                             : group == "notifications" ? Paths.notifications_json() : null;
+                    if (path == null) { warning("theme presets: unknown group %s", group); return; }
+                    var store = path == Paths.theme_json() ? theme : new JsonStore(path);
+                    gnode.get_object().foreach_member((g, key, node) => store.set_string(key, node.get_string()));
+                    if (store != theme) store.save();
+                });
+            } catch (Error e) {
+                warning("theme presets: %s", e.message);
+                return;
+            }
+            theme.set_string("theme.mode", mode);
+            theme.set_bool("theme.apply-system", apply_system);
+            theme.save();
+            if (apply_system) set_system_scheme(mode);
+            Theme.install();
+            foreach (var bin in new string[] { "lumen-panel", "lumen-osd", "lumen-notifications" }) SettingsWindow.restart(bin);
+        }
+
+        // No-op without the GNOME schema installed.
+        static void set_system_scheme(string mode) {
+            var src = SettingsSchemaSource.get_default();
+            if (src == null || src.lookup("org.gnome.desktop.interface", true) == null) return;
+            new GLib.Settings("org.gnome.desktop.interface").set_string("color-scheme", "prefer-" + mode);
         }
 
         string current_image() {

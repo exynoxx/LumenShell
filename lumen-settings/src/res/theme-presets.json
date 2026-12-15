@@ -1,0 +1,86 @@
+{
+    "dark": {
+        "theme": {
+            "settings.window-background": "rgba(26,29,39,1)",
+            "settings.text": "rgba(234,236,242,1)",
+            "panel.background": "#00000000",
+            "tray.background": "#11141FF7",
+            "tray.icon-hover": "#292E42FF",
+            "app.hover": "#FFFFFF33",
+            "app.active-underline": "#002CE6FF",
+            "polkit.background": "rgba(0,0,0,0.92)",
+            "polkit.text": "#ffffff",
+            "polkit.error": "#ff6b6b",
+            "panel.autohide-background": "rgba(17,20,31,0.5)",
+            "app.open-indicator-color": "rgba(61,122,255,1)",
+            "app.indicator": "#FFFFFFFF",
+            "tray.text": "#FFFFFFFF",
+            "tray.text-secondary": "rgba(235,235,245,0.6)",
+            "cc.card": "rgba(255,255,255,0.07)",
+            "cc.button": "rgba(255,255,255,0.1)",
+            "cc.row-hover": "rgba(255,255,255,0.06)",
+            "cc.separator": "rgba(255,255,255,0.1)",
+            "cc.track": "rgba(255,255,255,0.16)",
+            "cc.accent": "#0A84FFFF",
+            "cc.on-accent": "#FFFFFFFF",
+            "cc.field-error": "#3A1E24FF"
+        },
+        "osd": {
+            "osd.background": "#000000bf",
+            "osd.text": "#ffffffff",
+            "osd.progress.track": "#ffffff26",
+            "osd.progress.fill": "#ffffffff"
+        },
+        "notifications": {
+            "banner.background": "rgba(7%,8%,12%,0.96)",
+            "banner.border": "rgba(255,255,255,0.12)",
+            "banner.text": "rgba(92%,92%,92%,1)",
+            "banner.subtext": "rgba(69%,69%,69%,1)",
+            "action.background": "rgba(255,255,255,0.08)",
+            "action.background-hover": "rgba(255,255,255,0.16)",
+            "action.text": "rgba(255,255,255,1)"
+        }
+    },
+    "light": {
+        "theme": {
+            "settings.window-background": "rgba(246,247,250,1)",
+            "settings.text": "#1C1E26",
+            "panel.background": "#00000000",
+            "tray.background": "rgba(246,247,250,0.97)",
+            "tray.icon-hover": "rgba(0,0,0,0.06)",
+            "app.hover": "#FFFFFF33",
+            "app.active-underline": "#002CE6FF",
+            "polkit.background": "rgba(246,247,250,0.97)",
+            "polkit.text": "#1C1E26",
+            "polkit.error": "#D70015",
+            "panel.autohide-background": "rgba(246,247,250,0.5)",
+            "app.open-indicator-color": "rgba(61,122,255,1)",
+            "app.indicator": "#FFFFFFFF",
+            "tray.text": "#1C1E26",
+            "tray.text-secondary": "rgba(28,30,38,0.62)",
+            "cc.card": "rgba(0,0,0,0.05)",
+            "cc.button": "rgba(0,0,0,0.05)",
+            "cc.row-hover": "rgba(0,0,0,0.06)",
+            "cc.separator": "rgba(0,0,0,0.10)",
+            "cc.track": "rgba(0,0,0,0.12)",
+            "cc.accent": "#0A84FF",
+            "cc.on-accent": "#FFFFFF",
+            "cc.field-error": "rgba(255,69,58,0.15)"
+        },
+        "osd": {
+            "osd.background": "rgba(246,247,250,0.85)",
+            "osd.text": "#1C1E26",
+            "osd.progress.track": "rgba(0,0,0,0.12)",
+            "osd.progress.fill": "#1C1E26"
+        },
+        "notifications": {
+            "banner.background": "rgba(246,247,250,0.97)",
+            "banner.border": "rgba(0,0,0,0.10)",
+            "banner.text": "#1C1E26",
+            "banner.subtext": "rgba(28,30,38,0.62)",
+            "action.background": "rgba(0,0,0,0.05)",
+            "action.background-hover": "rgba(0,0,0,0.06)",
+            "action.text": "#1C1E26"
+        }
+    }
+}

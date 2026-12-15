@@ -13,11 +13,18 @@ Build-Depends: debhelper-compat (= 13),
                libgee-0.8-dev,
                libjson-glib-dev,
                libgtk-4-dev,
-               libgtk4-layer-shell-dev,
+               libgtk4-layer-shell-dev (>= 1.1.0),
                libadwaita-1-dev,
                libwayland-dev,
+               wayland-protocols,
+               libevdev-dev,
                libxml2-dev,
-               libtinysparql-dev
+               libtinysparql-dev,
+               libpam0g-dev,
+               libpolkit-agent-1-dev,
+               libpolkit-gobject-1-dev,
+               wayfire-dev (>= 0.10),
+               libwlroots-0.19-dev
 Standards-Version: 4.6.2
 Homepage: https://github.com/nicholas/LumenShell
 Rules-Requires-Root: no
@@ -26,9 +33,27 @@ Package: lumenshell
 Architecture: any
 Depends: ${shlibs:Depends},
          ${misc:Depends},
-         wayfire,
-         libgtk4-layer-shell0
-Recommends: localsearch
+         wayfire (>= 0.10), wayfire (<< 0.11),
+         wf-shell (>= 0.10),
+         libgtk4-layer-shell0,
+         xdg-desktop-portal,
+         xdg-desktop-portal-wlr,
+         xdg-desktop-portal-gtk,
+         pipewire,
+         pipewire-pulse,
+         wireplumber,
+         pulseaudio-utils,
+         dbus-user-session,
+         dbus-bin,
+         gsettings-desktop-schemas,
+         pkexec
+Recommends: localsearch,
+            network-manager,
+            bluez,
+            accountsservice,
+            gnome-keyring,
+            libpam-gnome-keyring,
+            fonts-cantarell
 Description: ChromeOS-inspired Wayland desktop shell
  LumenShell is a ChromeOS-inspired desktop shell for Wayland. It runs on the
  Wayfire compositor as a collection of small gtk4-layer-shell apps written in

@@ -3,5 +3,16 @@
     "tray.background":      "#11141FF7",
     "tray.icon-hover":      "#292E42FF",
     "app.hover":            "#FFFFFF33",
-    "app.active-underline": "#002CE6FF"
+    "app.active-underline": "#002CE6FF",
+    "app.indicator":        "#FFFFFFFF",
+    "tray.text":            "#FFFFFFFF",
+    "tray.text-secondary":  "rgba(235,235,245,0.6)",
+    "cc.card":              "rgba(255,255,255,0.07)",
+    "cc.button":            "rgba(255,255,255,0.1)",
+    "cc.row-hover":         "rgba(255,255,255,0.06)",
+    "cc.separator":         "rgba(255,255,255,0.1)",
+    "cc.track":             "rgba(255,255,255,0.16)",
+    "cc.accent":            "#0A84FFFF",
+    "cc.on-accent":         "#FFFFFFFF",
+    "cc.field-error":       "#3A1E24FF"
 }

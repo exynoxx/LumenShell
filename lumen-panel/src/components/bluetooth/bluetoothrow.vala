@@ -39,7 +39,7 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         set { if (_show_separator == value) return; _show_separator = value; queue_draw (); }
     }
 
-    static Gdk.RGBA dim_fg = LumenCommon.Draw.rgba (0.921f, 0.921f, 0.960f, 0.55f);
+    static Gdk.RGBA dim_fg = Theme.rgba ("tray.text-secondary", 0.9167f);
 
     public BluetoothRow (BtDevice dev) {
         this.mac           = dev.mac;
@@ -89,7 +89,7 @@ public class BluetoothRow : Gtk.Widget, CcRow {
 
         float inner = (BATT_W - 4) * int.min (battery, 100) / 100f;
         if (inner > 0)
-            LumenCommon.Draw.fill_rounded (s, x + 2, y + 2, inner, BATT_H - 4, 1, battery <= 20 ? low_fg : CcStyle.label);
+            LumenCommon.Draw.fill_rounded (s, x + 2, y + 2, inner, BATT_H - 4, 1, battery <= 20 ? low_fg : CcStyle.label ());
     }
 
     static Gdk.RGBA low_fg = LumenCommon.Draw.rgba (1.0f, 0.271f, 0.227f, 1f);   // #FF453A
@@ -111,12 +111,12 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         int h = get_height ();
 
         if (_selected || hovered)
-            LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected : CcStyle.row_hover);
+            LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected () : CcStyle.row_hover ());
 
         var glyph_layout = LumenCommon.Draw.text_layout (this, glyph, 15);
         int gw, gh;
         glyph_layout.get_pixel_size (out gw, out gh);
-        LumenCommon.Draw.draw_layout (s, glyph_layout, PAD, (h - gh) / 2, _is_connected ? CcStyle.label : dim_fg);
+        LumenCommon.Draw.draw_layout (s, glyph_layout, PAD, (h - gh) / 2, _is_connected ? CcStyle.label () : dim_fg);
 
         // Battery sits right after the name, so the name ellipsizes around it.
         Pango.Layout? batt = null;
@@ -132,7 +132,7 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         layout.set_ellipsize (Pango.EllipsizeMode.END);
         int tw, th;
         layout.get_pixel_size (out tw, out th);
-        LumenCommon.Draw.draw_layout (s, layout, NAME_X, (h - th) / 2, (_is_connected || is_paired) ? CcStyle.label : dim_fg);
+        LumenCommon.Draw.draw_layout (s, layout, NAME_X, (h - th) / 2, (_is_connected || is_paired) ? CcStyle.label () : dim_fg);
         if (batt != null) {
             int bx = NAME_X + tw + 8;
             draw_battery (s, bx, (h - BATT_H) / 2);
@@ -143,10 +143,10 @@ public class BluetoothRow : Gtk.Widget, CcRow {
             var check = LumenCommon.Draw.text_layout (this, "✓", 15, Pango.Weight.BOLD);
             int cw, ch;
             check.get_pixel_size (out cw, out ch);
-            LumenCommon.Draw.draw_layout (s, check, w - PAD - cw, (h - ch) / 2, CcStyle.accent);
+            LumenCommon.Draw.draw_layout (s, check, w - PAD - cw, (h - ch) / 2, CcStyle.accent ());
         }
 
         if (_show_separator)
-            LumenCommon.Draw.fill_rounded (s, NAME_X, h - 1, w - PAD - NAME_X, 1, 0, CcStyle.separator);
+            LumenCommon.Draw.fill_rounded (s, NAME_X, h - 1, w - PAD - NAME_X, 1, 0, CcStyle.separator ());
     }
 }

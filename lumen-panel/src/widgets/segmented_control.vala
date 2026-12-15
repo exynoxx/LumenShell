@@ -9,11 +9,11 @@ public class SegmentedControl : Gtk.Widget {
 
     public signal void segment_selected (int index);
 
-    static Gdk.RGBA track_col = LumenCommon.Draw.rgba(1f, 1f, 1f, 0.08f);
-    static Gdk.RGBA sel_bg    = LumenCommon.Draw.rgba(0.039f, 0.518f, 1.0f, 1f);   // #0A84FF
-    static Gdk.RGBA hov_bg    = LumenCommon.Draw.rgba(1f, 1f, 1f, 0.07f);
-    static Gdk.RGBA sel_fg    = LumenCommon.Draw.rgba(1f, 1f, 1f, 1f);
-    static Gdk.RGBA norm_fg   = LumenCommon.Draw.rgba(0.921f, 0.921f, 0.960f, 0.60f);
+    static Gdk.RGBA track_col = Theme.rgba("cc.button", 0.8f);
+    static Gdk.RGBA sel_bg    = Theme.rgba("cc.accent");
+    static Gdk.RGBA hov_bg    = Theme.rgba("cc.card");
+    static Gdk.RGBA sel_fg    = Theme.rgba("cc.on-accent");
+    static Gdk.RGBA norm_fg   = Theme.rgba("tray.text-secondary");
 
     public SegmentedControl () {
         height_request = CTRL_H;

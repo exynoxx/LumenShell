@@ -6,18 +6,17 @@ import sys
 import os
 
 def detect_distro():
-    try: 
-        with open('/etc/os-release', 'r') as f:
-            os_release = f.read().lower()
-            if 'ubuntu' in os_release or 'debian' in os_release:
-                return 'ubuntu'
-            elif 'fedora' in os_release: 
-                return 'fedora'
-            elif 'arch' in os_release or 'manjaro' in os_release:
-                return 'arch'
+    try:
+        with open('/etc/os-release') as f:
+            fields = dict(line.rstrip('\n').split('=', 1) for line in f if '=' in line)
     except FileNotFoundError:
-        pass
-    
+        fields = {}
+    ids = (fields.get('ID', '') + ' ' + fields.get('ID_LIKE', '')).strip('"').replace('"', '').split()
+    for distro_id, family in (('ubuntu', 'ubuntu'), ('debian', 'ubuntu'),
+                              ('fedora', 'fedora'), ('arch', 'arch')):
+        if distro_id in ids:
+            return family
+
     print("Error: Could not detect distribution.  Supported:  Ubuntu, Fedora, Arch Linux")
     sys.exit(1)
 
@@ -25,7 +24,7 @@ def run_command(cmd, use_sudo=True):
     if use_sudo and os.geteuid() != 0:
         cmd = ['sudo'] + cmd
     
-    print(f"Running: {' '. join(cmd)}")
+    print(f"Running: {' '.join(cmd)}")
     try:
         subprocess.run(cmd, check=True)
         return True
@@ -56,6 +55,7 @@ def install_ubuntu():
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev-dev',
         'wayfire',
+        'wf-shell',           # wf-background (wallpaper)
         # C++ Wayfire plugins: headers + wlroots, plus glm which the Wayfire
         # headers #include but wayfire.pc does not list.
         'wayfire-dev',
@@ -69,8 +69,7 @@ def install_ubuntu():
         'localsearch',
         # Runtime tools the panel/osdctl/settings shell out to.
         'pulseaudio-utils',   # pactl
-        'brightnessctl',
-        'bluez',              # bluetoothctl
+        'bluez',              # bluetoothd (DBus)
         'network-manager',    # nmcli
         'pkexec',
         'pciutils',           # lspci (Settings > System)
@@ -78,8 +77,13 @@ def install_ubuntu():
         'xdg-desktop-portal',
         'xdg-desktop-portal-gtk',
         'xdg-desktop-portal-wlr',
-        # lumen-lockscreen: PAM (build) + keyring/accounts (runtime).
-        # gtk4-session-lock isn't packaged: build https://github.com/wmww/gtk4-session-lock
+        # Audio + screen sharing (portal ScreenCast streams over PipeWire).
+        'pipewire',
+        'pipewire-pulse',
+        'wireplumber',
+        # lumen-lockscreen: session-lock header + PAM (build),
+        # keyring/accounts (runtime).
+        'libgtk4-session-lock-dev',
         'libpam0g-dev',
         'gnome-keyring',
         'accountsservice',
@@ -123,16 +127,28 @@ def install_fedora():
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev-devel',
         'wayfire',
+        'wf-shell',           # wf-background (wallpaper)
         # C++ Wayfire plugins: headers + wlroots, plus glm which the Wayfire
         # headers #include but wayfire.pc does not list.
         'wayfire-devel',
         'wlroots-devel',
         'glm-devel',
+        # lumen-search (tinysparql-3.0) + the LocalSearch file index it reads.
+        'tinysparql-devel',
+        'localsearch',
+        # Runtime tools the panel/osdctl/settings shell out to.
+        'pulseaudio-utils',   # pactl
+        'bluez',
+        'NetworkManager',     # nmcli
+        'polkit',             # pkexec
+        'pciutils',
         'xdg-desktop-portal',
         'xdg-desktop-portal-gtk',
         'xdg-desktop-portal-wlr',
+        'pipewire',
+        'pipewire-pulseaudio',
+        'wireplumber',
         # lumen-lockscreen: PAM (build) + keyring/accounts (runtime).
-        # gtk4-session-lock isn't packaged: build https://github.com/wmww/gtk4-session-lock
         'pam-devel',
         'gnome-keyring',
         'accountsservice',
@@ -140,8 +156,7 @@ def install_fedora():
         'polkit-devel',
     ]
 
-    cmd = ['dnf', 'install', '-y'] + packages
-    return run_command(cmd)
+    return run_command(['dnf', 'install', '-y', '--skip-unavailable'] + packages)
 
 def install_arch():
     print("Installing dependencies for Arch Linux...")
@@ -167,13 +182,24 @@ def install_arch():
         # Arch's `wayfire` ships the headers; the C++ plugins also need wlroots
         # and glm (the Wayfire headers #include glm but wayfire.pc omits it).
         'wayfire',
+        'wf-shell',           # wf-background (wallpaper)
         'wlroots0.19',
         'glm',
+        # lumen-search (tinysparql-3.0) + the LocalSearch file index it reads.
+        'tinysparql',
+        'localsearch',
+        # Runtime tools the panel/osdctl/settings shell out to.
+        'libpulse',           # pactl
+        'bluez',
+        'networkmanager',     # nmcli
+        'pciutils',
         'xdg-desktop-portal',
         'xdg-desktop-portal-gtk',
         'xdg-desktop-portal-wlr',
+        'pipewire',
+        'pipewire-pulse',
+        'wireplumber',
         # lumen-lockscreen: PAM (build) + keyring/accounts (runtime).
-        # gtk4-session-lock comes from the AUR.
         'pam',
         'gnome-keyring',
         'accountsservice',
@@ -181,8 +207,16 @@ def install_arch():
         'polkit',
     ]
 
-    cmd = ['pacman', '-S', '--needed', '--noconfirm'] + packages
-    return run_command(cmd)
+    # pacman aborts on one unknown name.
+    known = [p for p in packages
+             if subprocess.run(['pacman', '-Si', p], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL).returncode == 0
+             or subprocess.run(['pacman', '-Sg', p], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL).returncode == 0]
+    skipped = [p for p in packages if p not in known]
+    if skipped:
+        print(f"Not available in the repos, skipped: {' '.join(skipped)}")
+    return run_command(['pacman', '-S', '--needed', '--noconfirm'] + known)
 
 def main():
     print("Lumen Dependency Installation Script")
@@ -194,7 +228,7 @@ def main():
         print()
     
     distro = detect_distro()
-    print(f"Detected distribution: {distro. capitalize()}")
+    print(f"Detected distribution: {distro.capitalize()}")
     print()
     
     success = False

@@ -1,5 +1,4 @@
-// Reads sysfs directly (cheap, no subprocess); writes via brightnessctl, which
-// carries the udev permissions to touch the backlight.
+// Sysfs reads + logind writes via LumenCommon.Backlight.
 public class BrightnessService : GLib.Object {
 
     public signal void changed ();
@@ -7,23 +6,17 @@ public class BrightnessService : GLib.Object {
     public bool available { get; private set; default = false; }
     public int  percent   { get; private set; default = 0; }
 
-    string dir = "";
-    int    max = 0;
-
     private const uint POLL_MS = 1000;
 
+    LumenCommon.Backlight? dev;
     uint watchers   = 0;
     uint poll_timer = 0;
     LumenCommon.Coalescer writer;
 
     public BrightnessService () {
-        writer = new LumenCommon.Coalescer ((pct) => {
-            // -d: the device read() reads, not brightnessctl's default.
-            LumenCommon.Proc.spawn_detached (new string[] {
-                "brightnessctl", "-d", Path.get_basename (dir), "set", "%d%%".printf (pct)
-            });
-        });
-        detect ();
+        dev = LumenCommon.Backlight.find ("backlight");
+        available = dev != null;
+        writer = new LumenCommon.Coalescer ((pct) => dev.set_percent (pct));
         if (available) read ();
     }
 
@@ -41,26 +34,9 @@ public class BrightnessService : GLib.Object {
         poll_timer = 0;
     }
 
-    void detect () {
-        try {
-            var bl = File.new_for_path ("/sys/class/backlight");
-            var en = bl.enumerate_children ("standard::name", FileQueryInfoFlags.NONE);
-            FileInfo info;
-            while ((info = en.next_file ()) != null) {
-                string d = "/sys/class/backlight/" + info.get_name ();
-                int m = read_int (d + "/max_brightness");
-                if (m > 0) { dir = d; max = m; available = true; return; }
-            }
-        } catch (Error e) {
-            // No backlight class (desktop / VM) — stay unavailable.
-        }
-    }
-
     void read () {
         if (writer.busy) return;
-        int cur = read_int (dir + "/brightness");
-        int pct = (int) Math.round ((double) cur / max * 100.0);
-        pct = pct.clamp (1, 100);
+        int pct = dev.percent ().clamp (1, 100);
         if (pct == percent) return;
         percent = pct;
         changed ();
@@ -71,15 +47,5 @@ public class BrightnessService : GLib.Object {
         pct = pct.clamp (1, 100);
         percent = pct;
         writer.push (pct);
-    }
-
-    int read_int (string path) {
-        string contents;
-        try {
-            FileUtils.get_contents (path, out contents);
-        } catch (Error e) {
-            return 0;
-        }
-        return int.parse (contents.strip ());
     }
 }

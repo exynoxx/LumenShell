@@ -162,6 +162,7 @@ public class PanelWindow : Gtk.ApplicationWindow {
         slide_from_margin = current_margin;
         slide_start_us = 0;
         if (slide_tick_id != 0) return;
+        // The region is the whole surface for the entire slide: set it once here.
         slide_tick_id = ((Gtk.Widget) this).add_tick_callback((widget, clock) => {
             int target = reveal_target ? 0 : App.HIDDEN_MARGIN;
             if (slide_start_us == 0) slide_start_us = clock.get_frame_time();
@@ -169,16 +170,16 @@ public class PanelWindow : Gtk.ApplicationWindow {
             if (t >= 1.0) {
                 current_margin = target;
                 GtkLayerShell.set_margin(this, slide_edge, current_margin);
+                slide_tick_id = 0;          // before the region: it reads slide_tick_id
                 update_input_region();
-                slide_tick_id = 0;
                 return GLib.Source.REMOVE;
             }
             double eased = 1.0 - (1.0 - t) * (1.0 - t);
             current_margin = (int) (slide_from_margin + (target - slide_from_margin) * eased);
             GtkLayerShell.set_margin(this, slide_edge, current_margin);
-            update_input_region();
             return GLib.Source.CONTINUE;
         });
+        update_input_region();
     }
 
     void schedule_collapse () {

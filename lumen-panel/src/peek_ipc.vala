@@ -15,6 +15,15 @@ public class PeekIpc : GLib.Object {
         LumenCommon.WayfireIpc.send_method("wayfire-panel-push/stop");
     }
 
+    // Sinks and dims the desktop behind the open Control Center.
+    public static void depth_start () {
+        LumenCommon.WayfireIpc.send_method("wayfire-depth-push/start");
+    }
+
+    public static void depth_stop () {
+        LumenCommon.WayfireIpc.send_method("wayfire-depth-push/stop");
+    }
+
     public static void night_light_toggle () {
         LumenCommon.WayfireIpc.send_method("wayfire-night-light/toggle");
     }
