@@ -11,19 +11,36 @@ namespace LumenCommon {
             this.subsystem = subsystem; this.name = name; this.max = max;
         }
 
-        // First device under /sys/class/<subsystem> whose name ends in `suffix`
-        // and reports a usable max_brightness; null if none.
+        // Best device under /sys/class/<subsystem> whose name ends in `suffix`, ranked
+        // by sysfs `type` like GNOME (firmware > platform > raw); null if none.
         public static Backlight? find(string subsystem, string suffix = "") {
+            Backlight? best = null;
+            int best_rank = -1;
             try {
                 var dir = Dir.open("/sys/class/" + subsystem);
                 string? n;
                 while ((n = dir.read_name()) != null) {
                     if (!n.has_suffix(suffix)) continue;
                     int m = read_int("/sys/class/%s/%s/max_brightness".printf(subsystem, n));
-                    if (m > 0) return new Backlight(subsystem, n, m);
+                    int r = rank(subsystem, n);
+                    if (m > 0 && r > best_rank) { best = new Backlight(subsystem, n, m); best_rank = r; }
                 }
             } catch (FileError e) {}
-            return null;
+            return best;
+        }
+
+        // ddcci is an external monitor that also reports `raw`; rank it below the panel.
+        static int rank(string subsystem, string name) {
+            if (name.has_prefix("ddcci")) return 0;
+            string t;
+            try { FileUtils.get_contents("/sys/class/%s/%s/type".printf(subsystem, name), out t); }
+            catch (FileError e) { return 0; }
+            switch (t.strip()) {
+                case "firmware": return 3;
+                case "platform": return 2;
+                case "raw":      return 1;
+                default:         return 0;
+            }
         }
 
         int raw() { return read_int("/sys/class/%s/%s/brightness".printf(subsystem, name)); }
