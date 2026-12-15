@@ -81,8 +81,9 @@ def install_ubuntu():
         'pipewire',
         'pipewire-pulse',
         'wireplumber',
-        # lumen-lockscreen: PAM (build) + keyring/accounts (runtime). The
-        # session-lock API comes with libgtk4-layer-shell (>= 1.1).
+        # lumen-lockscreen: session-lock header + PAM (build),
+        # keyring/accounts (runtime).
+        'libgtk4-session-lock-dev',
         'libpam0g-dev',
         'gnome-keyring',
         'accountsservice',

@@ -527,18 +527,16 @@ configure_file(
 )
 
 # --- lumen-lockscreen + lumen-lockctl ---
-# Debian/Ubuntu ship the session-lock symbols without the header; use the vendored one.
 gtk4_session_lock_dep = dependency('gtk4-session-lock-0', required: false)
 # The gtk4-layer-shell vapi already declares GtkSessionLock.
 session_lock_vala_args = ['--pkg=gtk4-session-lock-0']
 if not gtk4_session_lock_dep.found()
   session_lock_vala_args = []
   gtk4_session_lock_dep = dependency('gtk4-layer-shell-0', version: '>= 1.1.0', required: get_option('with_lockscreen'))
-  if gtk4_session_lock_dep.found() and not cc.has_header('gtk4-session-lock.h', dependencies: gtk4_session_lock_dep)
-    gtk4_session_lock_dep = declare_dependency(
-      dependencies: gtk4_session_lock_dep,
-      include_directories: include_directories('third_party/gtk4-session-lock'),
-    )
+  # Debian/Ubuntu split the header into its own package.
+  if gtk4_session_lock_dep.found() and not cc.has_header('gtk4-session-lock.h', dependencies: gtk4_session_lock_dep, required: get_option('with_lockscreen'))
+    warning('gtk4-session-lock.h not found, skipping lumen-lockscreen (Debian/Ubuntu: install libgtk4-session-lock-dev)')
+    gtk4_session_lock_dep = dependency('', required: false)
   endif
 endif
 pam_dep               = cc.find_library('pam', required: get_option('with_lockscreen'))
