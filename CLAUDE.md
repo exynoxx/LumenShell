@@ -47,6 +47,7 @@ lumen-panel ──Wayfire IPC──▶ lumen-peek/toggle                 (launch
 
  any app ──DBus──▶ lumen-notifications  (org.freedesktop.Notifications)
  any app ──DBus──▶ lumen-panel SNI tray (org.kde.StatusNotifierWatcher)
+ any app ──portal ScreenCast──▶ xdg-desktop-portal-wlr ──chooser_cmd──▶ lumen-screenpicker
 
  lumen-settings (Adwaita config app; restarts the binary whose config it edits)
      │ writes display-profiles.json (on "Keep")
@@ -59,7 +60,7 @@ The Vala binaries are independent processes. Cross-binary coordination is only D
 
 ## Build targets (meson.build)
 
-Always-on executables: `lumen-osd`, `lumen-panel`, `lumen-notifications`, `lumen-drawer`, `lumen-osdctl`, `lumen-session`, `lumen-settings` (via `subdir`). Feature-gated: `lumen-polkit-agent`, `lumen-lockscreen` + `lumen-lockctl`, `lumen-search`. Plus C++ `shared_module` Wayfire plugins (liblumen-ext/extensions only on branch `extensions`) under `wayfire-plugins/`, each behind a `with_<name>` option. `add_languages('cpp')` is pulled in lazily only when a plugin option is on, so the Vala-only tree builds without Wayfire/C++ headers.
+Always-on executables: `lumen-osd`, `lumen-panel`, `lumen-notifications`, `lumen-drawer`, `lumen-osdctl`, `lumen-session`, `lumen-screenpicker`, `lumen-settings` (via `subdir`). Feature-gated: `lumen-polkit-agent`, `lumen-lockscreen` + `lumen-lockctl`, `lumen-search`. Plus C++ `shared_module` Wayfire plugins (liblumen-ext/extensions only on branch `extensions`) under `wayfire-plugins/`, each behind a `with_<name>` option. `add_languages('cpp')` is pulled in lazily only when a plugin option is on, so the Vala-only tree builds without Wayfire/C++ headers.
 
 Options (`meson_options.txt`; booleans default `true`):
 

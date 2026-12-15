@@ -489,6 +489,43 @@ else
   message('lumen-polkit-agent: disabled (need polkit-agent-1 + polkit-gobject-1)')
 endif
 
+# --- lumen-screenpicker (xdg-desktop-portal-wlr chooser_cmd) ---
+executable('lumen-screenpicker',
+  files(
+    'lumen-screenpicker/src/main.vala',
+    'lumen-screenpicker/src/picker.vala',
+  ) + common_base + common_gtk,
+  vala_args: [
+    '--vapidir=' + vapi_dir,
+    '--pkg=gtk4',
+    '--pkg=gtk4-layer-shell-0',
+    '--pkg=json-glib-1.0',
+  ],
+  c_args: lumen_datadir_c_args,
+  dependencies: [
+    # gtk4-layer-shell MUST precede gtk4 (same rule as lumen-panel).
+    gtk4_layer_shell_dep,
+    gtk4_dep,
+    glib_dep,
+    gio_dep,
+    json_dep,
+    m_dep,
+  ],
+  link_args: ['-Wl,--no-as-needed'],
+  install: true,
+)
+
+# xdpw only looks in /etc/xdg, never under our prefix. File name must equal
+# XDG_CURRENT_DESKTOP. Absolute path: xdpw's PATH may lack our prefix.
+xdpw_conf = configuration_data()
+xdpw_conf.set('BINDIR', get_option('prefix') / get_option('bindir'))
+configure_file(
+  input: 'data/xdg-desktop-portal-wlr/LumenShell.in',
+  output: 'LumenShell',
+  configuration: xdpw_conf,
+  install_dir: '/etc/xdg/xdg-desktop-portal-wlr',
+)
+
 # --- lumen-lockscreen + lumen-lockctl ---
 # Debian/Ubuntu ship the session-lock symbols without the header; use the vendored one.
 gtk4_session_lock_dep = dependency('gtk4-session-lock-0', required: false)
