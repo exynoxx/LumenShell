@@ -25,9 +25,10 @@ namespace LumenCommon {
         public static string power_ini()             { return config_dir() + "/power.ini"; }
         public static string display_profiles_json() { return config_dir() + "/display-profiles.json"; }
 
-        // Wayfire's own config lives beside ours, not inside lumen-shell/.
+        // Set by start-lumenshell; unset outside the session.
         public static string wayfire_ini() {
-            return Environment.get_user_config_dir() + "/wayfire.ini";
+            return Environment.get_variable("WAYFIRE_CONFIG_FILE")
+                ?? Environment.get_user_config_dir() + "/wayfire.ini";
         }
 
         // wf-background's config, also beside ours rather than inside.

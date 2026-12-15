@@ -1,5 +1,5 @@
 project('lumenshell', ['c', 'vala'],
-  version: '1.0',
+  version: '1.0.5',
   default_options: ['buildtype=release']
 )
 
@@ -655,22 +655,39 @@ install_data(
 # actual install prefix.
 session_conf = configuration_data()
 session_conf.set('BINDIR', get_option('prefix') / get_option('bindir'))
+session_conf.set('DATADIR', get_option('prefix') / get_option('datadir'))
 configure_file(
   input: 'lumen-lockscreen/data/wayland-sessions/lumenshell.desktop.in',
   output: 'lumenshell.desktop',
   configuration: session_conf,
   install_dir: get_option('datadir') / 'wayland-sessions',
 )
-install_data(
-  'lumen-lockscreen/data/bin/start-lumenshell',
+configure_file(
+  input: 'lumen-lockscreen/data/bin/start-lumenshell.in',
+  output: 'start-lumenshell',
+  configuration: session_conf,
   install_dir: get_option('bindir'),
   install_mode: 'rwxr-xr-x',
 )
-# Path is referenced by the snippet's own header; keep them in sync.
-install_data(
-  'lumen-lockscreen/data/wayfire/lumenshell.ini.d/autostart.ini',
-  install_dir: get_option('datadir') / 'lumenshell' / 'wayfire.ini.d',
+configure_file(
+  input: 'data/systemd/lumen@.service.in',
+  output: 'lumen@.service',
+  configuration: session_conf,
+  install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user',
 )
+install_data(
+  'data/wayfire/wayfire.ini',
+  'data/defaults/panel.json',
+  'data/defaults/pinned-apps.txt',
+  install_dir: get_option('datadir') / 'lumenshell',
+)
+
+# No effect with a /usr/local prefix: GLib wants the base schemas in the same dir.
+install_data(
+  'data/glib-2.0/90_lumenshell.gschema.override',
+  install_dir: get_option('datadir') / 'glib-2.0' / 'schemas',
+)
+gnome.post_install(glib_compile_schemas: true)
 
 # --- wayfire-plugins/* ---
 # C++ is only enabled when a plugin is, so the Vala tree builds without it.
@@ -686,6 +703,10 @@ endif
 foreach p : wayfire_plugins
   subdir('wayfire-plugins' / p)
 endforeach
+# Downloaded at the commit pinned in subprojects/pixdecor.wrap.
+if get_option('with_pixdecor')
+  subproject('pixdecor')
+endif
 
 # --- dev environment (`meson devenv -C build`) ---
 # GSK_RENDERER mirrors start-lumenshell so dev runs match the real session.

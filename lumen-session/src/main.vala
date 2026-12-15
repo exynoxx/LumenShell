@@ -1,6 +1,5 @@
 using GLib;
 
-// Must run as a child of Wayfire ([autostart]) to inherit $WAYLAND_DISPLAY.
 namespace LumenSession {
 
     static MainLoop  loop;
@@ -23,10 +22,11 @@ namespace LumenSession {
             return 1;
         }
 
+        // Exit 0 so Restart=on-failure doesn't loop on it.
         if (WLHooks.output_mgmt_init(display) != 0) {
             warning("lumen-session: compositor lacks wlr-output-management-v1; "
                     + "nothing to do");
-            return 1;
+            return 0;
         }
 
         // add_watch refs the channel, so it outlives this scope.
@@ -53,35 +53,11 @@ namespace LumenSession {
         return 0;
     }
 
-    // Under Wayfire nothing else imports the env and starts the target, so
-    // xdg-desktop-portal (Requisite=graphical-session.target) would never start.
-    // Best-effort and idempotent.
     static void session_bootstrap() {
-        string vars = "WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP";
-        run_best_effort("systemctl --user import-environment " + vars);
-        run_best_effort("dbus-update-activation-environment --systemd " + vars);
-        run_best_effort("systemctl --user start lumenshell-session.target");
-
         // Guarded so a dev-run under another DE never clobbers the user's real
         // last-session.
         if (Environment.get_variable("XDG_CURRENT_DESKTOP") == "LumenShell")
             AccountsClient.set_current_session("lumenshell");
-    }
-
-    static void run_best_effort(string cmdline) {
-        try {
-            string[] argv;
-            Shell.parse_argv(cmdline, out argv);
-            int status;
-            Process.spawn_sync(null, argv, null,
-                SpawnFlags.SEARCH_PATH | SpawnFlags.STDOUT_TO_DEV_NULL
-                    | SpawnFlags.STDERR_TO_DEV_NULL,
-                null, null, null, out status);
-            if (status != 0)
-                warning("lumen-session: `%s` exited with status %d", cmdline, status);
-        } catch (Error e) {
-            warning("lumen-session: could not run `%s`: %s", cmdline, e.message);
-        }
     }
 
     // UPower, not logind: logind may not emit PropertiesChanged for LidClosed.

@@ -1,0 +1,9 @@
+{
+    "app.launcher-button": true,
+    "app.open-indicator": "ticks",
+    "app.active-indicator": "column",
+    "behavior.multi-monitor": true,
+    "behavior.per-monitor-apps": true,
+    "behavior.tray-all-monitors": true,
+    "clock.format": "%d. %B %H:%M:%S"
+}

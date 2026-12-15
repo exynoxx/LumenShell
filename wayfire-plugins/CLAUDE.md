@@ -29,3 +29,5 @@ C++17 Wayfire `shared_module`s, one per meson option `with_<name>`: plugin `wayf
 - Never mutate view geometry: animate `view_2d_transformer_t` (or a custom GLES node) keyed off the **transition value, NOT `anim.progress()`** — progress always runs 0→1 and breaks the restore direction.
 
 `depth-push`: CC-open desktop sink + veil (`wayfire-depth-push/{start,stop}`), driven by lumen-panel's `TrayReveal`.
+
+`pixdecor` is not here: Meson downloads it (MIT, soreau/pixdecor) at the commit pinned in `subprojects/pixdecor.wrap`, the last one for Wayfire 0.10, and builds it with `subprojects/packagefiles/pixdecor/meson.build`. Ini section `[pixdecor]`. `packaging/make-tarball.sh` puts the source in the tarball, since package builds are offline. `-Dwith_pixdecor=false` skips it.

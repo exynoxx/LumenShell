@@ -124,9 +124,18 @@ Useful options:
 - `-Dwith_panel_peek=false` — build a standalone panel with no Wayfire coupling.
 - `-Dwith_lockscreen=disabled` — skip the lock screen (otherwise built automatically when `gtk4-layer-shell` >= 1.1 + `pam` are available).
 - `-Dwith_search=disabled` / `-Dwith_polkit_agent=disabled` — likewise for search and the polkit agent.
-- `--prefix=$HOME/.local` — install to your home instead of the system.
+- `--prefix=$HOME/.local` — install to your home instead of the system (dev only: display managers and systemd don't look there for the session file and `lumen@.service`).
 
-### 3. Run from the build tree (dev)
+### 3. Log in
+
+Pick **LumenShell** in your login manager (GDM, SDDM, greetd). On first login `start-lumenshell` copies the default Wayfire config to `~/.config/lumen-shell/wayfire.ini`; edit that file, not `~/.config/wayfire.ini`. Keyboard, mouse and monitor sections are carried over from an existing `~/.config/wayfire.ini`; custom shortcuts are not. Each component runs as a systemd user service with restart on crash:
+
+```sh
+systemctl --user status 'lumen@*'
+journalctl --user -u 'lumen@panel' -f
+```
+
+### 4. Run from the build tree (dev)
 
 `meson devenv` exports the `LUMEN_*` resource/theme variables and pins the GSK renderer, so build-tree binaries find their themes and resources without installing:
 

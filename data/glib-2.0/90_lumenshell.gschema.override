@@ -1,0 +1,7 @@
+# Applies only when XDG_CURRENT_DESKTOP=LumenShell.
+[org.gnome.desktop.interface:LumenShell]
+color-scheme='prefer-dark'
+
+# Same side as [pixdecor] button_layout in wayfire.ini.
+[org.gnome.desktop.wm.preferences:LumenShell]
+button-layout='close,maximize,minimize:icon'

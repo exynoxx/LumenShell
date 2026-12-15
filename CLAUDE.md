@@ -6,7 +6,7 @@
 
 ChromeOS-inspired Wayland desktop shell for Wayfire: GTK4 + `gtk4-layer-shell` Vala binaries plus C++ Wayfire plugins, one Meson tree (`meson.build`). Graphics are GSK, hardware-accelerated.
 
-**Per-component docs live in each directory's own `CLAUDE.md`** (loaded when you work there): `lumen-panel/` (also liblumen-ext/extensions), `lumen-common/` (shared backends, DisplayCtl, display profiles, Paths), `wayfire-plugins/`, `wlhooks/`, `lumen-settings/`, `lumen-lockscreen/`, `lumen-lockctl/`, `lumen-drawer/`, `lumen-osd/`, `lumen-osdctl/`, `lumen-session/`, `lumen-notifications/`, `lumen-search/`. Read the relevant one before editing a component.
+**Per-component docs live in each directory's own `CLAUDE.md`** (loaded when you work there): `lumen-panel/` (also liblumen-ext/extensions), `lumen-common/` (shared backends, DisplayCtl, display profiles, Paths), `wayfire-plugins/`, `wlhooks/`, `lumen-settings/`, `lumen-lockscreen/`, `lumen-lockctl/`, `lumen-drawer/`, `lumen-osd/`, `lumen-osdctl/`, `lumen-session/`, `lumen-notifications/`, `lumen-search/`, `lumen-screenpicker/`. Read the relevant one before editing a component.
 
 Build & install (do BOTH — install after every feature change):
 
@@ -15,6 +15,8 @@ meson setup build
 meson compile -C build
 sudo meson install -C build          # or --prefix=$HOME/.local for a user install
 ```
+
+**Session:** `start-lumenshell` (DM session `Exec=`) seeds `~/.config/lumen-shell/wayfire.ini` from `data/wayfire/wayfire.ini`, exports `WAYFIRE_CONFIG_FILE` and runs `wayfire -c` (not exec'd — on exit it stops `lumenshell-session.target` and unsets the imported env). That ini's single `[autostart]` line imports the env into systemd/DBus activation and starts `lumenshell-session.target`, which `Wants=` one `lumen@<name>.service` per component (`data/systemd/lumen@.service.in`: `ExecStart=lumen-%i`, `Restart=on-failure`, `ConditionFileIsExecutable` skips unbuilt ones). Never spawn a component directly (pkill/setsid) — restart its unit (`systemctl --user restart lumen@panel`). Services run outside the logind session's cgroup: look the session up via the imported `XDG_SESSION_ID`, never by PID.
 
 Dev-run without installing: `meson devenv -C build ./<bin>` (or `meson devenv -C build` for a subshell). `meson.add_devenv()` exports the `LUMEN_*` resource/theme vars, pins `GSK_RENDERER=gl`, puts `./build` on PATH. Real session sets `GSK_RENDERER=gl` in `start-lumenshell`. Dependencies: `python3 install_dependencies.py` (Fedora/Ubuntu/Debian/Arch).
 
@@ -45,15 +47,16 @@ lumen-panel ──Wayfire IPC──▶ lumen-peek/toggle                 (launch
 
  lumen-panel search button / Wayfire <super>Space ──▶ lumen-search --toggle  (resident, org.lumenshell.Search)
 
- any app ──DBus──▶ lumen-notifications  (org.freedesktop.Notifications)
- any app ──DBus──▶ lumen-panel SNI tray (org.kde.StatusNotifierWatcher)
+ any app ──DBus──▶ lumen-notifications  (org.freedesktop.Notifications; DND via org.lumenshell.Notifications1)
+ any app ──DBus──▶ lumen-lockscreen     (org.freedesktop.ScreenSaver Inhibit, e.g. meetings/video)
  any app ──portal ScreenCast──▶ xdg-desktop-portal-wlr ──chooser_cmd──▶ lumen-screenpicker
+ any app ──DBus──▶ lumen-panel SNI tray (org.kde.StatusNotifierWatcher)
 
  lumen-settings (Adwaita config app; restarts the binary whose config it edits)
      │ writes display-profiles.json (on "Keep")
      ▼
  lumen-session (headless daemon; own wl_display) ─▶ re-applies matching saved monitor layout on hotplug;
-     bootstrap imports env into systemd/DBus activation + starts lumenshell-session.target
+     (env import + target start live in the session wayfire.ini [autostart], not here)
 ```
 
 The Vala binaries are independent processes. Cross-binary coordination is only DBus, Wayfire IPC, and shared *config files* — no shared in-process state. Code sharing is **source-level**: `lumen-common/` files are listed in several `executable()` source lists, never built into a shared `.so`.
@@ -89,7 +92,7 @@ Options (`meson_options.txt`; booleans default `true`):
 - **No `lumen-greeter`.** LumenShell relies on an external login manager (greetd/GDM/SDDM) listing `wayland-sessions/lumenshell.desktop`; lumen-session writes the last session to AccountsService.
 - **Config filenames live in `LumenCommon.Paths`, nowhere else.** A new `~/.config/lumen-shell/` file gets a getter there; theme files go through `Paths.theme_file(...)`. Details in `lumen-common/CLAUDE.md`.
 - **wlhooks:** never change existing function signatures — add new entry points (`wlhooks/CLAUDE.md`).
-- **Wayfire IPC framing** (`LumenCommon.WayfireIpc`): Unix socket from `_WAYFIRE_SOCKET` (fallback `WAYFIRE_SOCKET`), send `[u32 LE length][JSON]` with `{"method":"<plugin>/<verb>","data":{}}`. Reply read best-effort, not parsed. Silent no-op if the env var is unset — so IPC users must be launched as Wayfire descendants (`[autostart]`). Needs Wayfire's `ipc` plugin in `core/plugins`.
+- **Wayfire IPC framing** (`LumenCommon.WayfireIpc`): Unix socket from `_WAYFIRE_SOCKET` (fallback `WAYFIRE_SOCKET`), send `[u32 LE length][JSON]` with `{"method":"<plugin>/<verb>","data":{}}`. Reply read best-effort, not parsed. Silent no-op if the env var is unset — the session's `[autostart]` imports `WAYFIRE_SOCKET` into the systemd user env, so `lumen@*.service` units get it. Needs Wayfire's `ipc` plugin in `core/plugins`.
 - **Security:** never log lumen-lockscreen's password buffer; notification content only at `debug()`. See those components' docs.
 - **`CcStyle` colours: never `static` fields initialised by calls** (class_init never runs) — see `lumen-panel/CLAUDE.md`.
 - Vala `Object` is ambiguous with `using Json;`: spell `GLib.Object`.

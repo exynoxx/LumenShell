@@ -6,7 +6,7 @@
     <category>Desktop</category>
     <option name="toggle" type="activator">
       <_short>Toggle curtain</_short>
-      <default>&lt;super&gt; KEY_S</default>
+      <default>&lt;super&gt; | &lt;super&gt; KEY_S</default>
     </option>
     <option name="duration" type="animation">
       <_short>Animation duration</_short>
