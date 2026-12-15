@@ -50,7 +50,6 @@ Depends: ${shlibs:Depends},
          pkexec
 Recommends: localsearch,
             network-manager,
-            pulseaudio-utils,
             bluez,
             accountsservice,
             gnome-keyring,

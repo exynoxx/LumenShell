@@ -61,8 +61,6 @@ Requires:       polkit
 Requires:       dbus-tools
 Requires:       gsettings-desktop-schemas
 Recommends:     NetworkManager
-# parec: the input meter on Settings' Sound page.
-Recommends:     pulseaudio-utils
 Recommends:     bluez
 Recommends:     accountsservice
 Recommends:     gnome-keyring

@@ -85,14 +85,11 @@ namespace LumenSettings {
             var holder = new Adw.PreferencesGroup();
             holder.add(root_box);
             var page = new Adw.PreferencesPage();
-            // Pages are built eagerly; poll only while this one is on screen.
-            wifi.paused = true;
+            // Pages are built eagerly; scan only once this one is on screen.
             page.map.connect(() => {
-                wifi.paused = false;
-                wifi.refresh_scan(true);
+                wifi.rescan();
                 bt.refresh_scan(true);
             });
-            page.unmap.connect(() => { wifi.paused = true; });
             page.add(holder);
             return page;
         }
@@ -112,7 +109,7 @@ namespace LumenSettings {
             var rescan = new Gtk.Button.from_icon_name("view-refresh-symbolic");
             rescan.add_css_class("flat");
             rescan.tooltip_text = "Rescan";
-            rescan.clicked.connect(() => wifi.refresh_scan(true));
+            rescan.clicked.connect(() => wifi.rescan());
             hb.append(wifi_spinner);
             hb.append(rescan);
             group.set_header_suffix(hb);
@@ -130,7 +127,7 @@ namespace LumenSettings {
             wifi_spinner.visible  = wifi.scanning;
             if (wifi.scanning) wifi_spinner.start(); else wifi_spinner.stop();
 
-            // Skip the row rebuild when nothing a row renders changed, so a poll
+            // Skip the row rebuild when nothing a row renders changed, so an update
             // doesn't tear rows down mid-click. Strength counts only by its icon bucket.
             var key = new StringBuilder("%s|%s|%s".printf(wifi.enabled.to_string(),
                                         wifi.connected_ssid, wifi.connecting_ssid));
@@ -228,10 +225,8 @@ namespace LumenSettings {
                     else if (resp == "forget") wifi.forget(net.ssid);
                 });
                 dlg.present(root_widget());
-            } else if (net.is_saved) {
-                wifi.connect_to(net.ssid, "", true);
-            } else if (!net.is_secured()) {
-                wifi.connect_to(net.ssid, "", false);
+            } else if (net.is_saved || !net.is_secured()) {
+                wifi.connect_to(net.ssid, "");
             } else {
                 prompt_password(net.ssid, false);
             }
@@ -270,7 +265,7 @@ namespace LumenSettings {
             dlg.response.connect((resp) => {
                 if (resp == "connect") {
                     pending_pw_ssid = ssid;
-                    wifi.connect_to(ssid, pw.text, false);
+                    wifi.connect_to(ssid, pw.text);
                 } else {
                     pending_pw_ssid = "";
                 }

@@ -12,7 +12,6 @@ public class WifiTray : GLib.Object, ITrayApplet, IControlModule {
         module_tile.tile ().activated.connect (() => open_detail ());
 
         service.state_changed.connect (update_icon);
-        service.refresh_scan (false);
     }
 
     void update_icon () {

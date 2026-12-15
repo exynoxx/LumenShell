@@ -23,13 +23,13 @@ public class SourceInfo : GLib.Object {
 }
 
 public class StreamInfo : GLib.Object {
-    public string index;
+    public uint32 index;
     public string app_name;
     public int    volume_pct;
     public bool   muted;
     public PulseAudio.CVolume cv;   // per-channel volume, scaled on write to keep balance
 
-    public StreamInfo(string index, string app_name, int volume_pct, bool muted) {
+    public StreamInfo(uint32 index, string app_name, int volume_pct, bool muted) {
         this.index      = index;
         this.app_name   = app_name;
         this.volume_pct = volume_pct;
@@ -42,7 +42,7 @@ public class StreamInfo : GLib.Object {
 public class SoundService : GLib.Object {
 
     public signal void state_changed();
-    // Throttled to ~20 Hz.
+    // ~20 Hz while the input meter runs.
     public signal void input_peak_changed(double peak);
 
     // Unclamped: over-amplified devices read > 100.
@@ -74,12 +74,7 @@ public class SoundService : GLib.Object {
     private SourceInfo[] next_sources = {};
     private StreamInfo[] next_inputs  = {};
 
-    private GLib.Subprocess? meter_proc = null;
-    private bool             meter_running = false;
-    private int64            last_peak_emit_us = 0;
-
-    // Ignores server events (not explicit refresh() calls) while set.
-    public bool paused = false;
+    private PulseAudio.Stream? meter = null;
 
     public SoundService(bool track_streams = false) {
         this.track_streams = track_streams;
@@ -90,6 +85,7 @@ public class SoundService : GLib.Object {
     // closure over locals would be freed before it runs.
     private void connect_server() {
         writes = 0;   // ops of a dead context never call back
+        meter  = null;
         ctx = new PulseAudio.Context(pa_loop.get_api(), "LumenShell");
         ctx.set_state_callback(on_state);
         ctx.connect(null, PulseAudio.Context.Flags.NOFAIL);
@@ -98,7 +94,7 @@ public class SoundService : GLib.Object {
     private void on_state(PulseAudio.Context c) {
         var st = c.get_state();
         if (st == PulseAudio.Context.State.READY) {
-            c.set_subscribe_callback((c, t, idx) => { if (!paused) refresh(); });
+            c.set_subscribe_callback((c, t, idx) => refresh());
             var mask = PulseAudio.Context.SubscriptionMask.SINK | PulseAudio.Context.SubscriptionMask.SERVER;
             if (track_streams) mask |= PulseAudio.Context.SubscriptionMask.SOURCE | PulseAudio.Context.SubscriptionMask.SINK_INPUT;
             c.subscribe(mask);
@@ -109,7 +105,7 @@ public class SoundService : GLib.Object {
         }
     }
 
-    public void refresh() {
+    private void refresh() {
         if (queued) return;
         queued = true;
         GLib.Idle.add(() => { queued = false; query(); return Source.REMOVE; });
@@ -120,12 +116,8 @@ public class SoundService : GLib.Object {
         if (ctx.get_state() != PulseAudio.Context.State.READY) return;
         ctx.get_server_info((c, i) => {
             if (i == null) return;
-            string src = i.default_source_name ?? "";
-            default_sink = i.default_sink_name ?? "";
-            if (src != default_source) {
-                default_source = src;
-                if (meter_running) respawn_meter();
-            }
+            default_sink   = i.default_sink_name ?? "";
+            default_source = i.default_source_name ?? "";
         });
         ctx.get_sink_info_list((c, s, eol) => {
             if (eol == 0) {
@@ -158,7 +150,7 @@ public class SoundService : GLib.Object {
             if (eol == 0) {
                 string name = s.proplist.gets(PulseAudio.Proplist.PROP_APPLICATION_NAME) ?? s.proplist.gets(PulseAudio.Proplist.PROP_MEDIA_NAME)
                               ?? s.proplist.gets(PulseAudio.Proplist.PROP_APPLICATION_PROCESS_BINARY) ?? "Application";
-                var si = new StreamInfo(s.index.to_string(), name, to_pct(s.volume.max()), s.mute != 0);
+                var si = new StreamInfo(s.index, name, to_pct(s.volume.max()), s.mute != 0);
                 si.cv = s.volume;
                 next_inputs += si;
                 return;
@@ -253,109 +245,56 @@ public class SoundService : GLib.Object {
         if (source_id == "") return;
         ctx.set_default_source(source_id);
         default_source = source_id;
-        if (meter_running) respawn_meter();
         state_changed();
     }
 
-    public void change_sink_input_volume(string index, int pct) {
+    public void change_sink_input_volume(uint32 index, int pct) {
         foreach (var s in sink_inputs) {
             if (s.index != index) continue;
             s.volume_pct = pct.clamp(0, 150);
             s.cv.scale(to_vol(s.volume_pct));
-            ctx.set_sink_input_volume((uint32) int.parse(index), s.cv);
+            ctx.set_sink_input_volume(index, s.cv);
             state_changed();
             return;
         }
     }
 
-    public void toggle_sink_input_mute(string index) {
+    public void toggle_sink_input_mute(uint32 index) {
         foreach (var s in sink_inputs) {
             if (s.index != index) continue;
             s.muted = !s.muted;
-            ctx.set_sink_input_mute((uint32) int.parse(index), s.muted);
+            ctx.set_sink_input_mute(index, s.muted);
             state_changed();
             return;
         }
     }
 
     // Opt-in input meter: never started by the ctor, so lumen-panel never holds
-    // the mic open. Only lumen-settings' Sound page starts it.
-
-    public bool meter_available() {
-        return GLib.Environment.find_program_in_path("parec") != null;
-    }
-
+    // the mic open. Only lumen-settings' Sound page starts it. No device is
+    // named, so the server moves it along with the default source.
     public void start_input_monitor() {
-        if (meter_running) return;
-        if (!meter_available()) return;
-        meter_running = true;
-        spawn_meter();
+        if (meter != null || ctx.get_state() != PulseAudio.Context.State.READY) return;
+        // PEAK_DETECT: one sample per period, holding that period's peak.
+        var spec = PulseAudio.SampleSpec() { format = PulseAudio.SampleFormat.FLOAT32NE, rate = 20, channels = 1 };
+        var attr = PulseAudio.Stream.BufferAttr() { maxlength = uint32.MAX, fragsize = (uint32) sizeof(float) };
+        meter = new PulseAudio.Stream(ctx, "Input level", spec);
+        meter.set_read_callback(on_peak);
+        meter.connect_record(null, attr, PulseAudio.Stream.Flags.PEAK_DETECT | PulseAudio.Stream.Flags.ADJUST_LATENCY);
     }
 
     public void stop_input_monitor() {
-        meter_running = false;
-        kill_meter();
+        if (meter != null) meter.disconnect();
+        meter = null;
         input_peak_changed(0.0);
     }
 
-    private void respawn_meter() {
-        kill_meter();
-        spawn_meter();
-    }
-
-    private void kill_meter() {
-        if (meter_proc != null) {
-            meter_proc.force_exit();
-            meter_proc = null;
-        }
-    }
-
-    private void spawn_meter() {
-        if (!meter_running) return;
-        try {
-            string[] argv = { "parec" };
-            if (default_source != "") {
-                argv += "-d";
-                argv += default_source;
-            }
-            argv += "--raw";
-            argv += "--format=u8";
-            argv += "--channels=1";
-            argv += "--rate=8000";
-            argv += "--stream-name=lumen-settings-meter";
-
-            meter_proc = new GLib.Subprocess.newv(argv,
-                GLib.SubprocessFlags.STDOUT_PIPE | GLib.SubprocessFlags.STDERR_SILENCE);
-            read_loop.begin(meter_proc.get_stdout_pipe(), meter_proc);
-        } catch (GLib.Error e) {
-            meter_proc = null;
-        }
-    }
-
-    // `owner` pins this loop's subprocess, so a respawn makes the old loop exit.
-    private async void read_loop(GLib.InputStream stream, GLib.Subprocess owner) {
-        while (meter_running && meter_proc == owner) {
-            try {
-                var bytes = yield stream.read_bytes_async(2048, GLib.Priority.DEFAULT, null);
-                if (bytes == null || bytes.get_size() == 0) break;
-
-                int max = 0;
-                foreach (var b in bytes.get_data()) {
-                    int d = ((int) b) - 128;
-                    if (d < 0) d = -d;
-                    if (d > max) max = d;
-                }
-                double peak = ((double) max) / 128.0;
-                if (peak > 1.0) peak = 1.0;
-
-                int64 now = GLib.get_monotonic_time();
-                if (now - last_peak_emit_us >= 50000) {   // ~20 Hz
-                    last_peak_emit_us = now;
-                    input_peak_changed(peak);
-                }
-            } catch (GLib.Error e) {
-                break;
-            }
-        }
+    private void on_peak(PulseAudio.Stream s, size_t nbytes) {
+        void* data;
+        size_t len;
+        if (s.peek(out data, out len) < 0 || len == 0) return;
+        // data is null for a hole in the stream; it still has to be dropped.
+        double peak = data != null ? ((float*) data)[len / sizeof(float) - 1] : 0.0;
+        s.drop();
+        input_peak_changed(peak.abs().clamp(0.0, 1.0));
     }
 }

@@ -71,7 +71,6 @@ def install_ubuntu():
         'libtinysparql-dev',
         'localsearch',
         # Runtime tools the panel/osdctl/settings shell out to.
-        'pulseaudio-utils',   # parec (Settings' input meter)
         'bluez',              # bluetoothd (DBus)
         'network-manager',
         'pkexec',
@@ -143,7 +142,6 @@ def install_fedora():
         'tinysparql-devel',
         'localsearch',
         # Runtime tools the panel/osdctl/settings shell out to.
-        'pulseaudio-utils',   # parec (Settings' input meter)
         'bluez',
         'NetworkManager',
         'polkit',             # pkexec
@@ -186,7 +184,7 @@ def install_arch():
         # lumen-settings' shortcut recorder names keys via libevdev.
         'libevdev',
         # Sound + network backends.
-        'libpulse',           # also parec (Settings' input meter)
+        'libpulse',
         'libnm',
         # Arch's `wayfire` ships the headers; the C++ plugins also need wlroots
         # and glm (the Wayfire headers #include glm but wayfire.pc omits it).

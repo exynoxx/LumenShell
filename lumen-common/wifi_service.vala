@@ -62,18 +62,6 @@ public class WifiService : GLib.Object {
     private uint       sync_timer = 0;
     private string     shown      = "";     // last published state
 
-    // Holds back NetworkManager events (not explicit calls) while set; anything
-    // missed is read once on unpause.
-    private bool _paused = false;
-    private bool dirty   = false;
-    public bool paused {
-        get { return _paused; }
-        set {
-            _paused = value;
-            if (!value && dirty) sync();
-        }
-    }
-
     // Radio state persists without us: NetworkManager keeps WirelessEnabled
     // in its own state file.
     public WifiService() {
@@ -106,7 +94,6 @@ public class WifiService : GLib.Object {
 
     // NetworkManager changes arrive in bursts.
     private void queue_sync() {
-        if (paused) { dirty = true; return; }
         if (sync_timer != 0) return;
         sync_timer = GLib.Timeout.add(SYNC_DELAY_MS, () => {
             sync_timer = 0;
@@ -117,7 +104,6 @@ public class WifiService : GLib.Object {
 
     private void sync() {
         if (client == null) return;
-        dirty = false;
 
         var wifi = find_device(NM.DeviceType.WIFI) as NM.DeviceWifi;
         var eth  = find_device(NM.DeviceType.ETHERNET);
@@ -254,9 +240,8 @@ public class WifiService : GLib.Object {
         queue_sync();
     }
 
-    public void refresh_scan(bool rescan = false) {
-        sync();
-        if (rescan) scan.begin();
+    public void rescan() {
+        scan.begin();
     }
 
     private async void scan() {
@@ -284,8 +269,9 @@ public class WifiService : GLib.Object {
         yield;
     }
 
-    public void connect_to(string ssid, string password, bool from_saved = false) {
-        start_connect.begin(ssid, from_saved ? "" : password, false);
+    // An empty password uses the saved profile, or joins an open network.
+    public void connect_to(string ssid, string password) {
+        start_connect.begin(ssid, password, false);
     }
 
     public void connect_to_hidden(string ssid, string password) {

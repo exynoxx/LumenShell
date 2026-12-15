@@ -34,11 +34,10 @@ public class WifiDetail : CcListDetail {
 
         service.state_changed.connect (on_service_changed);
         service.connect_result.connect (on_connect_result);
-        service.refresh_scan (false);
     }
 
     protected override void power_requested (bool on) { service.set_radio (on); }
-    protected override void refresh_requested ()      { service.refresh_scan (true); }
+    protected override void refresh_requested ()      { service.rescan (); }
 
     void build_content () {
         conn_card = new Gtk.Box (Gtk.Orientation.VERTICAL, 0) { visible = false };
@@ -158,10 +157,9 @@ public class WifiDetail : CcListDetail {
         var net = sorted_nets[idx];
 
         string pass = password_field.visible ? password_field.text : "";
-        bool from_saved = net.is_saved && pass == "";
 
         error_ssid = ""; error_msg = "";
-        service.connect_to (net.ssid, pass, from_saved);
+        service.connect_to (net.ssid, pass);
     }
 
     void do_disconnect () {

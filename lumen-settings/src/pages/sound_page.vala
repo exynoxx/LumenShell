@@ -1,6 +1,6 @@
 namespace LumenSettings {
 
-    // Kept in an index-keyed map so each poll diffs rows instead of rebuilding.
+    // Kept in an index-keyed map so each change diffs rows instead of rebuilding.
     private class AppRowWidgets : GLib.Object {
         public Adw.ActionRow row;
         public Gtk.Button mute_btn;
@@ -42,24 +42,19 @@ namespace LumenSettings {
         // Applications
         Adw.PreferencesGroup apps_group;
         Adw.ActionRow apps_empty_row;
-        GLib.HashTable<string, AppRowWidgets> app_rows;
+        GLib.HashTable<uint32, AppRowWidgets> app_rows;
 
         // Alerts
         Adw.ActionRow alert_row;
         Gtk.Scale   alert_scale;
-        string      alert_index = "";
+        uint32      alert_index = PulseAudio.INVALID_INDEX;
         bool        alert_dragging = false;
 
         public Gtk.Widget build() {
             service   = new SoundService(true);
-            app_rows  = new GLib.HashTable<string, AppRowWidgets>(str_hash, str_equal);
+            app_rows  = new GLib.HashTable<uint32, AppRowWidgets>(null, null);
 
             var page = new Adw.PreferencesPage();
-
-            // Pages are built eagerly; poll only while this one is on screen.
-            service.paused = true;
-            page.map.connect(() => { service.paused = false; service.refresh(); });
-            page.unmap.connect(() => { service.paused = true; });
 
             page.add(build_output_group());
             page.add(build_input_group());
@@ -160,45 +155,43 @@ namespace LumenSettings {
 
             // Strictly manual: a mic capture stream forces Bluetooth headsets
             // from A2DP down to the HSP/HFP call profile.
-            if (service.meter_available()) {
-                var level_bar = new Gtk.LevelBar.for_interval(0.0, 1.0) {
-                    mode = Gtk.LevelBarMode.CONTINUOUS,
-                    hexpand = false,
-                    width_request = 160,
-                    valign = Gtk.Align.CENTER,
-                };
-                var level_toggle = new Gtk.ToggleButton.with_label("Test") {
-                    valign = Gtk.Align.CENTER,
-                };
-                level_toggle.add_css_class("flat");
-                level_toggle.toggled.connect(() => {
-                    if (level_toggle.active)
-                        service.start_input_monitor();
-                    else
-                        service.stop_input_monitor();
-                });
+            var level_bar = new Gtk.LevelBar.for_interval(0.0, 1.0) {
+                mode = Gtk.LevelBarMode.CONTINUOUS,
+                hexpand = false,
+                width_request = 160,
+                valign = Gtk.Align.CENTER,
+            };
+            var level_toggle = new Gtk.ToggleButton.with_label("Test") {
+                valign = Gtk.Align.CENTER,
+            };
+            level_toggle.add_css_class("flat");
+            level_toggle.toggled.connect(() => {
+                if (level_toggle.active)
+                    service.start_input_monitor();
+                else
+                    service.stop_input_monitor();
+            });
 
-                var lbox = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 6) { valign = Gtk.Align.CENTER };
-                lbox.append(level_toggle);
-                lbox.append(level_bar);
+            var lbox = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 6) { valign = Gtk.Align.CENTER };
+            lbox.append(level_toggle);
+            lbox.append(level_bar);
 
-                var lrow = new Adw.ActionRow() {
-                    title = "Input Level",
-                    subtitle = "May switch Bluetooth headsets to call quality",
-                };
-                lrow.add_suffix(lbox);
-                input_group.add(lrow);
+            var lrow = new Adw.ActionRow() {
+                title = "Input Level",
+                subtitle = "May switch Bluetooth headsets to call quality",
+            };
+            lrow.add_suffix(lbox);
+            input_group.add(lrow);
 
-                service.input_peak_changed.connect((peak) => {
-                    level_bar.value = peak;
-                });
+            service.input_peak_changed.connect((peak) => {
+                level_bar.value = peak;
+            });
 
-                // Never leave a headset stuck in the call profile off-screen.
-                input_group.unmap.connect(() => {
-                    if (level_toggle.active)
-                        level_toggle.active = false;
-                });
-            }
+            // Never leave a headset stuck in the call profile off-screen.
+            input_group.unmap.connect(() => {
+                if (level_toggle.active)
+                    level_toggle.active = false;
+            });
 
             return input_group;
         }
@@ -219,7 +212,7 @@ namespace LumenSettings {
             track_drag(alert_scale, (v) => { alert_dragging = v; });
             alert_scale.value_changed.connect(() => {
                 if (syncing) return;
-                if (alert_index == "") return;
+                if (alert_index == PulseAudio.INVALID_INDEX) return;
                 service.change_sink_input_volume(alert_index, (int) alert_scale.get_value());
             });
             alert_row = new Adw.ActionRow() {
@@ -281,7 +274,7 @@ namespace LumenSettings {
         }
 
         void sync_app_rows() {
-            var seen = new GLib.GenericSet<string>(str_hash, str_equal);
+            var seen = new GLib.GenericSet<uint32>(null, null);
 
             foreach (var s in service.sink_inputs) {
                 if (is_system_sounds(s.app_name)) continue;  // shown in Alerts
@@ -319,7 +312,7 @@ namespace LumenSettings {
             aw.mute_btn = flat_icon_button("audio-volume-high-symbolic");
             aw.label    = pct_label();
 
-            string index = s.index;
+            uint32 index = s.index;
             track_drag(aw.scale, (v) => { aw.dragging = v; });
             aw.scale.value_changed.connect(() => {
                 if (syncing) return;
@@ -337,7 +330,7 @@ namespace LumenSettings {
         }
 
         void sync_alert_row() {
-            alert_index = "";
+            alert_index = PulseAudio.INVALID_INDEX;
             foreach (var s in service.sink_inputs) {
                 if (is_system_sounds(s.app_name)) { alert_index = s.index;
                     if (!alert_dragging && (int) alert_scale.get_value() != s.volume_pct)
@@ -345,7 +338,7 @@ namespace LumenSettings {
                     break;
                 }
             }
-            alert_row.sensitive = (alert_index != "");
+            alert_row.sensitive = (alert_index != PulseAudio.INVALID_INDEX);
         }
 
         bool is_system_sounds(string name) {
