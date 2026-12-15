@@ -52,7 +52,7 @@ public class NotificationManager : Object {
     }
 
     private void arm_expire(Notification n) {
-        if (n.critical) return;   // critical never expires, whatever the client asked
+        if (n.critical) return;
         int ms;
         if (n.expire_timeout < 0)      ms = Theme.expire_default_ms;
         else if (n.expire_timeout == 0) return;   // never expires

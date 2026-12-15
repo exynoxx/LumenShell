@@ -83,8 +83,6 @@ namespace LumenSettings {
 
         public static void restart(string target) {
             try {
-                // Components are lumen@<name>.service units; killing one by
-                // hand would just get it restarted next to a second copy.
                 GLib.Process.spawn_command_line_async(
                     "systemctl --user restart lumen@%s.service".printf(target.replace("lumen-", "")));
             } catch (GLib.SpawnError e) {

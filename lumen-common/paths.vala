@@ -25,8 +25,7 @@ namespace LumenCommon {
         public static string power_ini()             { return config_dir() + "/power.ini"; }
         public static string display_profiles_json() { return config_dir() + "/display-profiles.json"; }
 
-        // start-lumenshell runs Wayfire with -c $WAYFIRE_CONFIG_FILE
-        // (lumen-shell/wayfire.ini); outside the session fall back to Wayfire's default.
+        // Set by start-lumenshell; unset outside the session.
         public static string wayfire_ini() {
             return Environment.get_variable("WAYFIRE_CONFIG_FILE")
                 ?? Environment.get_user_config_dir() + "/wayfire.ini";

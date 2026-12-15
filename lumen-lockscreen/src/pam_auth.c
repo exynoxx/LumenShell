@@ -10,8 +10,7 @@
  * stays reentrant (one per authenticate). */
 struct conv_data {
     const char *password;
-    char *error_msg;
-    char *info_msg;
+    char *message;
 };
 
 static void keep_msg(char **slot, const char *text)
@@ -57,10 +56,8 @@ static int lumen_conv(int num_msg, const struct pam_message **msg,
             }
             break;
         case PAM_ERROR_MSG:
-            keep_msg(&d->error_msg, msg[i]->msg);
-            break;
         case PAM_TEXT_INFO:
-            keep_msg(&d->info_msg, msg[i]->msg);
+            keep_msg(&d->message, msg[i]->msg);
             break;
         default:
             break;
@@ -74,7 +71,7 @@ static int lumen_conv(int num_msg, const struct pam_message **msg,
 int lumen_pam_authenticate(const char *service, const char *user, const char *password,
                            char **message)
 {
-    struct conv_data data = { password, NULL, NULL };
+    struct conv_data data = { password, NULL };
     struct pam_conv conv = { lumen_conv, &data };
     pam_handle_t *pamh = NULL;
 
@@ -94,19 +91,13 @@ int lumen_pam_authenticate(const char *service, const char *user, const char *pa
         if (rc == PAM_SUCCESS)
             pam_setcred(pamh, PAM_REINITIALIZE_CRED);
 
-        if (data.error_msg == NULL && data.info_msg == NULL
-            && rc != PAM_SUCCESS && rc != PAM_AUTH_ERR)
-            keep_msg(&data.error_msg, pam_strerror(pamh, rc));
+        if (data.message == NULL && rc != PAM_SUCCESS && rc != PAM_AUTH_ERR)
+            keep_msg(&data.message, pam_strerror(pamh, rc));
     }
     if (pamh != NULL)
         pam_end(pamh, rc);
 
-    if (data.error_msg != NULL) {
-        *message = data.error_msg;
-        free(data.info_msg);
-    } else {
-        *message = data.info_msg;
-    }
+    *message = data.message;
 
     /* The caller hands us its own heap copy; scrub it once PAM is done. */
     explicit_bzero((char *) password, strlen(password));

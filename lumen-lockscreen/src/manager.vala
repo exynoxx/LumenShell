@@ -23,7 +23,7 @@ public class LockManager : GLib.Object {
     private uint lock_gen = 0;          // bumped per lock; stale PAM verdicts are dropped
     private uint backoff_id = 0;        // 3-strike backoff timer; nonzero = input disabled
     private uint sleep_timeout_id = 0;  // nonzero = delay inhibitor held for a pending suspend
-    private string fail_message = "Incorrect password";   // shown during the backoff, too
+    private string fail_message = "Incorrect password";
 
     private Gdk.Texture? backdrop = null;       // cached blurred wallpaper (card backdrop)
 
@@ -74,16 +74,13 @@ public class LockManager : GLib.Object {
             }
         });
 
-        // A previous instance died while locked (we set LockedHint on lock):
-        // the compositor keeps the outputs blanked, so take the lock back.
+        // A previous instance died while locked: the outputs stay blanked until we relock.
         if (logind.locked_hint) {
             DiagLog.log("trigger: LockedHint set at startup");
             Idle.add(() => { lock_now(); return Source.REMOVE; });
         }
     }
 
-    // App-requested idle inhibit (org.freedesktop.ScreenSaver). Also blocks
-    // logind's IdleAction, like the panel's Caffeine toggle.
     public void set_idle_inhibited(bool on) {
         DiagLog.log("idle inhibit: %s", on.to_string());
         idle.set_inhibited(on);
@@ -242,7 +239,6 @@ public class LockManager : GLib.Object {
         });
     }
 
-    // `message`: PAM's own explanation (e.g. pam_faillock lockout), if it gave one.
     private void on_auth_fail(string? message) {
         failures++;
         fail_message = message != null ? message.strip() : "Incorrect password";

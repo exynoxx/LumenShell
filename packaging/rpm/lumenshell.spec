@@ -1,34 +1,8 @@
 %global srcname lumenshell
 
-# C++ Wayfire plugins (desktop-peek, curtain-peek, slide-peek, panel-push,
-# startup-zoom, night-light) need Wayfire >= 0.10 + wlroots dev headers, which
-# are not always
-# packaged. They are OFF by default; build with `--with wayfire_plugins`:
-#   rpmbuild -ba packaging/rpm/lumenshell.spec --with wayfire_plugins
-%bcond_with wayfire_plugins
-
-# lumen-lockscreen + lumen-lockctl use gtk4-layer-shell's session-lock API
-# (>= 1.1) and PAM. ON by default; `--without lockscreen` to skip.
-%bcond_without lockscreen
-
-# lumen-polkit-agent needs polkit-agent-1 + polkit-gobject-1 devel. The meson
-# option is `auto`, and %%meson injects --auto-features=enabled, so it MUST be
-# passed explicitly or rpmbuild builds a binary that %%files does not package.
-%bcond_without polkit_agent
-
-# lumen-search needs tinysparql (packaged on Fedora); same explicit-pass rule.
-%bcond_without search
-
-# Resolve the boolean meson value for the (default-off) plugin options once.
-%if %{with wayfire_plugins}
-%global plugins true
-%else
-%global plugins false
-%endif
-
 Name:           %{srcname}
 Version:        1.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        ChromeOS-inspired Wayland desktop shell
 
 License:        GPL-3.0-or-later
@@ -58,28 +32,22 @@ BuildRequires:  pkgconfig(wayland-protocols)
 BuildRequires:  pkgconfig(wayland-scanner)
 BuildRequires:  pkgconfig(libxml-2.0)
 BuildRequires:  pkgconfig(libevdev)
-%if %{with wayfire_plugins}
 BuildRequires:  pkgconfig(wayfire)
 BuildRequires:  pkgconfig(wlroots-0.19)
-%endif
-%if %{with lockscreen}
+# Wayfire's headers include glm, but wayfire.pc does not list it.
+BuildRequires:  glm-devel
 BuildRequires:  pkgconfig(gtk4-layer-shell-0) >= 1.1.0
 BuildRequires:  pam-devel
-%endif
-%if %{with polkit_agent}
 BuildRequires:  pkgconfig(polkit-agent-1)
 BuildRequires:  pkgconfig(polkit-gobject-1)
-%endif
-%if %{with search}
 BuildRequires:  pkgconfig(tinysparql-3.0)
-%endif
 
 # Runtime compositor + layer-shell stack. The lumen-* binaries are useless
 # without a Wayfire session to host them.
-Requires:       wayfire
+# Plugins are ABI-tied to Wayfire's minor version.
+Requires:       (wayfire >= 0.10 with wayfire < 0.11)
 Requires:       wf-shell
 Requires:       gtk4-layer-shell
-# Portals + PipeWire: theme, file pickers and screen sharing.
 Requires:       xdg-desktop-portal
 Requires:       xdg-desktop-portal-wlr
 Requires:       xdg-desktop-portal-gtk
@@ -88,15 +56,16 @@ Requires:       pipewire-pulseaudio
 Requires:       wireplumber
 Requires:       pulseaudio-utils
 Requires:       polkit
+Requires:       dbus-tools
+Requires:       gsettings-desktop-schemas
 Recommends:     NetworkManager
 Recommends:     bluez
 Recommends:     accountsservice
 Recommends:     gnome-keyring
 Recommends:     gnome-keyring-pam
-%if %{with search}
+Recommends:     abattis-cantarell-fonts
 # lumen-search reads the LocalSearch file index.
 Recommends:     localsearch
-%endif
 
 %description
 LumenShell is a ChromeOS-inspired desktop shell for Wayland. It runs on the
@@ -109,24 +78,11 @@ package adds a "LumenShell" entry to the display manager's session menu.
 %autosetup -n %{srcname}-%{version}
 
 %build
-# %%meson injects --auto-features=enabled, which would force the `auto`
-# with_lockscreen feature ON; pass every gated option explicitly so the build
-# is reproducible regardless of which optional dev headers happen to be present.
 %meson \
-    -Dwith_desktop_peek=%{plugins} \
-    -Dwith_curtain_peek=%{plugins} \
-    -Dwith_slide_peek=%{plugins} \
-    -Dwith_zoom_peek=%{plugins} \
-    -Dwith_fly_peek=%{plugins} \
-    -Dwith_panel_push=%{plugins} \
-    -Dwith_startup_zoom=%{plugins} \
-    -Dwith_night_light=%{plugins} \
-    -Dwith_depth_push=%{plugins} \
-    -Dwith_pixdecor=%{plugins} \
-    -Dwith_lockscreen=%{?with_lockscreen:enabled}%{!?with_lockscreen:disabled} \
+    -Dwith_lockscreen=enabled \
     -Dpam_base=system-auth \
-    -Dwith_polkit_agent=%{?with_polkit_agent:enabled}%{!?with_polkit_agent:disabled} \
-    -Dwith_search=%{?with_search:enabled}%{!?with_search:disabled}
+    -Dwith_polkit_agent=enabled \
+    -Dwith_search=enabled
 %meson_build
 
 %install
@@ -147,31 +103,28 @@ package adds a "LumenShell" entry to the display manager's session menu.
 %config(noreplace) %{_sysconfdir}/xdg/xdg-desktop-portal-wlr/LumenShell
 %{_datadir}/lumen-panel/
 %{_datadir}/lumenshell/
+%{_datadir}/glib-2.0/schemas/90_lumenshell.gschema.override
 %{_datadir}/lumen-settings/
 %{_datadir}/applications/org.lumenshell.Settings.desktop
 %{_datadir}/wayland-sessions/lumenshell.desktop
 %{_datadir}/xdg-desktop-portal/lumenshell-portals.conf
 %{_userunitdir}/lumenshell-session.target
 %{_userunitdir}/lumen@.service
-%if %{with lockscreen}
 %{_bindir}/lumen-lockscreen
 %{_bindir}/lumen-lockctl
 %config(noreplace) %{_sysconfdir}/pam.d/lumen-lockscreen
-%endif
-%if %{with polkit_agent}
 %{_bindir}/lumen-polkit-agent
-%endif
-%if %{with search}
 %{_bindir}/lumen-search
-%endif
-%if %{with wayfire_plugins}
 %{_libdir}/wayfire/libwayfire-*.so
 %{_datadir}/wayfire/metadata/wayfire-*.xml
 %{_libdir}/wayfire/libpixdecor.so
 %{_datadir}/wayfire/metadata/pixdecor.xml
-%endif
 
 %changelog
+* Tue Dec 15 2026 LumenShell <noreply@lumenshell> - 1.0-3
+- Build the Wayfire plugins by default; the shipped wayfire.ini needs them.
+- New default look, fly-peek drawer reveal, depth-push, scale, more shortcuts.
+
 * Mon Dec 14 2026 LumenShell <noreply@lumenshell> - 1.0-2
 - Run components as lumen@.service user units; ship the session wayfire.ini.
 - Build lumen-lockscreen and lumen-polkit-agent by default; add portal,

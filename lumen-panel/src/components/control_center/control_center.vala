@@ -146,9 +146,7 @@ public class ControlCenter : Gtk.Box {
         return row;
     }
 
-    // lumen-notifications' DoNotDisturb. GDBusProxy reloads its cache when the name
-    // owner changes, so a daemon restart refreshes the button; a foreign daemon
-    // (mako, dunst) has no such property and leaves it insensitive.
+    // A foreign notification daemon lacks the property, which leaves the button insensitive.
     Gtk.Widget build_dnd_button () {
         var btn = new Gtk.Button () { valign = Gtk.Align.CENTER, sensitive = false,
                                       tooltip_text = "Do Not Disturb" };
@@ -172,9 +170,8 @@ public class ControlCenter : Gtk.Box {
                 sync_dnd (btn);
             });
 
-        // No optimistic flip: the PropertiesChanged echo updates the button.
         btn.clicked.connect (() => {
-            var v = notif.get_cached_property ("DoNotDisturb");   // sensitive ⇒ present
+            var v = notif.get_cached_property ("DoNotDisturb");
             notif.call.begin ("org.freedesktop.DBus.Properties.Set",
                 new Variant ("(ssv)", "org.lumenshell.Notifications1", "DoNotDisturb",
                              new Variant.boolean (!v.get_boolean ())),

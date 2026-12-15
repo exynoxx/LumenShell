@@ -153,7 +153,6 @@ def install_fedora():
         'polkit-devel',
     ]
 
-    # Like apt, plain dnf aborts on one unknown name.
     return run_command(['dnf', 'install', '-y', '--skip-unavailable'] + packages)
 
 def install_arch():
@@ -204,7 +203,7 @@ def install_arch():
         'polkit',
     ]
 
-    # pacman aborts on one unknown name too (e.g. wlroots0.19 once superseded).
+    # pacman aborts on one unknown name.
     known = [p for p in packages
              if subprocess.run(['pacman', '-Si', p], stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL).returncode == 0

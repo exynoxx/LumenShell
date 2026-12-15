@@ -120,7 +120,7 @@ public class LogindBridge : GLib.Object {
         }
     }
 
-    // False without a session. Set by the lockscreen, so it survives a locker crash.
+    // Survives a lockscreen crash.
     public bool locked_hint {
         get {
             var v = session?.get_cached_property("LockedHint");

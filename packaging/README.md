@@ -25,26 +25,8 @@ sudo dnf builddep packaging/rpm/lumenshell.spec
 packaging/build-rpm.sh
 ```
 
-The C++ Wayfire plugins (desktop-peek, curtain-peek, slide-peek, panel-push,
-startup-zoom) are **off by default** — they need `wayfire`/`wlroots` dev
-headers that aren't always packaged. Enable them with:
-
-```sh
-packaging/build-rpm.sh --with wayfire_plugins
-```
-
-`lumen-lockscreen` + `lumen-lockctl` are likewise **off by default** — they
-need `gtk4-session-lock-0` (not packaged on stock Fedora — build it from
-https://github.com/wmww/gtk4-session-lock) plus `pam-devel`. Once those are
-available, enable the lock screen with:
-
-```sh
-packaging/build-rpm.sh --with lockscreen
-```
-
-The `%meson` macro forces `--auto-features=enabled`, so the spec passes
-`-Dwith_lockscreen` explicitly; without `--with lockscreen` it is disabled
-rather than auto-detected, keeping the default build reproducible.
+The C++ Wayfire plugins are ABI-tied to Wayfire's minor version, so the package
+requires Wayfire 0.10.x: bump it on a Wayfire upgrade.
 
 ## DEB (Debian/Ubuntu)
 
@@ -64,12 +46,3 @@ Wayfire upgrade.
 The version comes from `version:` in the top-level `meson.build`. To cut a new
 release, bump it there and add a matching entry to both `rpm/lumenshell.spec`
 `%changelog` and `debian/changelog`.
-
-## Not yet packaged
-
-`lumen-lockscreen`/`lumen-lockctl` build but are gated behind
-`--with lockscreen` (see above) because their `gtk4-session-lock-0` dependency
-is not packaged on stock Fedora. `lumen-polkit-agent` is likewise gated behind
-`--with polkit_agent`: its meson option is `auto`, and `%meson` injects
-`--auto-features=enabled`, so leaving it unset would build a binary that
-`%files` does not package and fail the rpmbuild.

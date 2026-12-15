@@ -380,7 +380,7 @@ session_sources = files(
 )
 
 executable('lumen-session',
-  session_sources + common_base,
+  session_sources + common_base + display_ctl_source,
   vala_args: session_vala_args,
   c_args: lumen_datadir_c_args,
   dependencies: session_deps,
@@ -515,10 +515,8 @@ executable('lumen-screenpicker',
   install: true,
 )
 
-# xdpw only looks in SYSCONFDIR/xdg (/etc on distro builds), never under our
-# prefix, so this goes to /etc regardless (like the PAM file). File name must
-# equal XDG_CURRENT_DESKTOP. @BINDIR@: xdpw runs chooser_cmd via /bin/sh -c with
-# the systemd user PATH, which may lack a ~/.local or /usr/local prefix.
+# xdpw only looks in /etc/xdg, never under our prefix. File name must equal
+# XDG_CURRENT_DESKTOP. Absolute path: xdpw's PATH may lack our prefix.
 xdpw_conf = configuration_data()
 xdpw_conf.set('BINDIR', get_option('prefix') / get_option('bindir'))
 configure_file(
@@ -529,8 +527,7 @@ configure_file(
 )
 
 # --- lumen-lockscreen + lumen-lockctl ---
-# gtk4-layer-shell >= 1.1 contains the session-lock API; Debian/Ubuntu ship the
-# symbols without gtk4-session-lock.h, so fall back to the vendored header.
+# Debian/Ubuntu ship the session-lock symbols without the header; use the vendored one.
 gtk4_session_lock_dep = dependency('gtk4-session-lock-0', required: false)
 # The gtk4-layer-shell vapi already declares GtkSessionLock.
 session_lock_vala_args = ['--pkg=gtk4-session-lock-0']
@@ -678,13 +675,19 @@ configure_file(
   configuration: session_conf,
   install_dir: get_option('prefix') / 'lib' / 'systemd' / 'user',
 )
-# start-lumenshell seeds the user's config from these on first login.
 install_data(
   'data/wayfire/wayfire.ini',
   'data/defaults/panel.json',
   'data/defaults/pinned-apps.txt',
   install_dir: get_option('datadir') / 'lumenshell',
 )
+
+# No effect with a /usr/local prefix: GLib wants the base schemas in the same dir.
+install_data(
+  'data/glib-2.0/90_lumenshell.gschema.override',
+  install_dir: get_option('datadir') / 'glib-2.0' / 'schemas',
+)
+gnome.post_install(glib_compile_schemas: true)
 
 # --- wayfire-plugins/* ---
 # C++ is only enabled when a plugin is, so the Vala tree builds without it.

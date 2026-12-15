@@ -6,10 +6,7 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 %:
 	dh $@
 
-# Gated features are passed explicitly so the build is reproducible rather
-# than auto-detected. lumen-lockscreen uses libgtk4-layer-shell's session-lock
-# API (header vendored in third_party/). The Wayfire plugins build against
-# wayfire-dev 0.10; control pins the runtime wayfire to the same minor (ABI).
+# Explicit so the build never depends on auto-detection.
 override_dh_auto_configure:
 	dh_auto_configure -- \
 		-Dwith_lockscreen=enabled \

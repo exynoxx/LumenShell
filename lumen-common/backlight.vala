@@ -11,9 +11,8 @@ namespace LumenCommon {
             this.subsystem = subsystem; this.name = name; this.max = max;
         }
 
-        // Best device under /sys/class/<subsystem> whose name ends in `suffix`
-        // and reports a usable max_brightness; null if none. Ranked by sysfs
-        // `type` like GNOME (firmware > platform > raw), not readdir order.
+        // Best device under /sys/class/<subsystem> whose name ends in `suffix`, ranked
+        // by sysfs `type` like GNOME (firmware > platform > raw); null if none.
         public static Backlight? find(string subsystem, string suffix = "") {
             Backlight? best = null;
             int best_rank = -1;
@@ -30,8 +29,7 @@ namespace LumenCommon {
             return best;
         }
 
-        // leds have no `type` file (all rank 0). ddcci is an external monitor
-        // and also reports `raw`, so it ranks below the panel's raw device.
+        // ddcci is an external monitor that also reports `raw`; rank it below the panel.
         static int rank(string subsystem, string name) {
             if (name.has_prefix("ddcci")) return 0;
             string t;

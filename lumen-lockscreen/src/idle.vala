@@ -27,11 +27,8 @@ public class IdleWatcher : GLib.Object {
         WLHooks.idle_notify_unregister();
     }
 
-    // zwp_idle_inhibitor on a bare, never-mapped wl_surface. Wayfire 0.10
-    // counts every inhibitor regardless of surface visibility (core.cpp
-    // wlr_idle_inhibitor_t → wf::idle_inhibitor_t), which silences both
-    // ext-idle-notify (our auto-lock) and the idle plugin's DPMS. Compositors
-    // that honour the spec's visibility rule would ignore it.
+    // Inhibits on a never-mapped surface: Wayfire 0.10 ignores the spec's visibility
+    // rule, so this also silences our own ext-idle-notify and the idle plugin's DPMS.
     public void set_inhibited(bool on) {
         var gdk = Gdk.Display.get_default() as Gdk.Wayland.Display;
         if (gdk == null || WLHooks.idle_inhibit_init(gdk.get_wl_display()) != 0) {

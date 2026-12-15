@@ -21,7 +21,7 @@ public class PamAuth : GLib.Object {
             string? message;
             int rc = PamHelper.authenticate(svc, usr, pw, out message);
             bool ok = (rc == 0);   // PAM_SUCCESS == 0
-            // The conversation ran on this thread; hop back to the main loop to touch GTK.
+            // Hop back to the main loop to touch GTK.
             Idle.add(() => {
                 cb(ok, message);
                 return Source.REMOVE;

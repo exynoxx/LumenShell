@@ -65,15 +65,12 @@ public class DisplayProfileStore {
         return u.has_prefix("EDP") || u.has_prefix("LVDS") || u.has_prefix("DSI");
     }
 
-    // wlr-output-management positions are logical (mode px / scale). Truncates
-    // like wlroots' wlr_output_effective_resolution so neighbours abut exactly.
+    // Truncates like wlroots' wlr_output_effective_resolution so neighbours abut exactly.
     public static int logical(int px, double scale) {
         return (int) (px / scale);
     }
 
-    // Heads to light when a layout would enable none: the internal panel(s), or
-    // the externals instead while the lid is closed; all heads if there is no
-    // internal panel.
+    // Heads to light when a layout would enable none.
     public static bool[] pick_fallback(string[] connectors, bool lid_closed) {
         bool has_external = false;
         foreach (var c in connectors) if (!is_internal(c)) has_external = true;

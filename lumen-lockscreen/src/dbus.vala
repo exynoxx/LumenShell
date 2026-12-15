@@ -31,10 +31,8 @@ public class LockService : Object {
     }
 }
 
-// Inhibit/UnInhibit for apps that keep the screen awake (browsers, Slack,
-// Zoom). Exported on /org/freedesktop/ScreenSaver and /ScreenSaver. Cookies
-// are tracked per sender and dropped when the sender leaves the bus, so a
-// crashed app can't pin the inhibit forever.
+// Cookies are dropped when their sender leaves the bus, so a crashed app can't
+// pin the inhibit forever.
 [DBus(name = "org.freedesktop.ScreenSaver")]
 public class ScreenSaverService : Object {
 

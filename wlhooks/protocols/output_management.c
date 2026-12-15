@@ -337,11 +337,6 @@ void wlhooks_output_mgmt_config_disable(const char *name) {
     zwlr_output_configuration_v1_disable_head(s_config, h->proxy);
 }
 
-void wlhooks_output_mgmt_config_enable(const char *name, int w, int h_, int refresh_mhz,
-                                       int x, int y, int transform) {
-    wlhooks_output_mgmt_config_enable_scaled(name, w, h_, refresh_mhz, x, y, transform, 0);
-}
-
 void wlhooks_output_mgmt_config_enable_scaled(const char *name, int w, int h_, int refresh_mhz,
                                               int x, int y, int transform, double scale) {
     if (!s_config) return;

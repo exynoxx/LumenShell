@@ -45,7 +45,6 @@ string monitor_details(Gdk.Monitor m) {
     return monitor_name(m) == m.connector ? res : m.connector + " · " + res;
 }
 
-// The real monitor's dimmed surface; lit up while its tile is selected.
 class Backdrop : Gtk.Window {
     private Gtk.Box banner;
 
@@ -78,8 +77,6 @@ class Backdrop : Gtk.Window {
     }
 }
 
-// Card (on whichever output the compositor gives an unpinned surface, i.e. the
-// focused one) + one Backdrop per monitor. Selection = last focused tile.
 class Picker : GLib.Object {
     public signal void done(string? connector);
 

@@ -91,7 +91,7 @@ public class NotifApp : Gtk.Application {
     }
 
     private void emit_dnd_changed() {
-        if (conn == null) return;   // not on the bus yet; GetAll will report it
+        if (conn == null) return;
         var changed = new VariantBuilder(new VariantType("a{sv}"));
         changed.add("{sv}", "DoNotDisturb", new Variant.boolean(lumen_service.do_not_disturb));
         try {

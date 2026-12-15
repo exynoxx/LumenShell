@@ -1,6 +1,5 @@
-// xdg-desktop-portal-wlr `chooser_type=simple` chooser. stdout is the contract:
-// exactly "Monitor: <connector>\n" + exit 0 to share, nothing + exit 1 to decline.
-// Logs go to stderr only.
+// xdg-desktop-portal-wlr chooser. stdout is the contract: "Monitor: <connector>\n"
+// and exit 0 to share; nothing and exit 1 to decline.
 public static int main(string[] args) {
     Gtk.init();
     if (!GtkLayerShell.is_supported()) {

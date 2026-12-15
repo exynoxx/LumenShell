@@ -29,7 +29,7 @@ public class App : GLib.Object {
     public void activate (Gtk.Application app) {
         if (this.app != null) return;        // second launch of the unique app: already running
         this.app = app;
-        // Unplugging the panel's output closes its only window; never exit on that.
+        // Unplugging the panel's output closes its window; don't exit on that.
         app.hold();
 
         PanelConfig.load();
@@ -66,7 +66,7 @@ public class App : GLib.Object {
 
         build_windows();
 
-        // Single-monitor mode too: the window dies with its output.
+        // Also in single-monitor mode: the window dies with its output.
         Gdk.Display.get_default().get_monitors()
             .items_changed.connect((pos, removed, added) => rebuild_windows());
     }
@@ -92,7 +92,7 @@ public class App : GLib.Object {
     }
 
     // The first monitor is the tray host; single-monitor mode builds one window
-    // with monitor = null (the compositor places it on a live output).
+    // with monitor = null.
     void build_windows () {
         if (!PanelConfig.multi_monitor) {
             windows.add(new PanelWindow(app, null, true, tray));

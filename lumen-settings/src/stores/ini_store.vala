@@ -135,8 +135,7 @@ namespace LumenSettings {
             bool in_group = false;
             string? pending = null;
             foreach (var raw in content.split("\n")) {
-                // Wayfire joins a trailing-`\` line with the next (multi-line
-                // plugins list); KeyFile doesn't, so join them here.
+                // Wayfire joins trailing-`\` lines; KeyFile doesn't.
                 var line = pending != null ? pending + " " + raw.strip() : raw;
                 var t = line.strip();
                 if (t.has_suffix("\\") && !t.has_prefix("#")) {

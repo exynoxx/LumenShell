@@ -11,7 +11,6 @@ int main() {
     assert(ids.get(1) == "edid:Dell:P2419H:@DP-2");
     assert(ids.get(2) == "edid:BOE:P2419H:");   // lone monitor keeps its saved ID
 
-    // Logical px truncate like wlroots, so a 1.5x 2560 panel's neighbour sits at 1706.
     assert(DisplayProfileStore.logical(2560, 1.5) == 1706);
     assert(DisplayProfileStore.logical(3840, 2.0) == 1920);
 

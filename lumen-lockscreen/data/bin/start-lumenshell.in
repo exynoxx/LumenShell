@@ -1,7 +1,6 @@
 #!/bin/sh
-# LumenShell session launcher (lumenshell.desktop Exec=). Runs Wayfire with the
-# session config, whose [autostart] starts lumenshell-session.target, which
-# runs every component as a lumen@<name>.service systemd user unit.
+# LumenShell session launcher: runs Wayfire, whose [autostart] starts
+# lumenshell-session.target.
 
 set -e
 
@@ -22,8 +21,6 @@ if [ -d /etc/lumenshell/pre-start.d ]; then
 fi
 
 # --- 3. Session config -------------------------------------------------------
-# Own file, so a plain Wayfire session's ~/.config/wayfire.ini is untouched.
-# WAYFIRE_CONFIG_FILE is what lumen-settings (Paths.wayfire_ini) edits.
 LUMEN_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lumen-shell"
 export WAYFIRE_CONFIG_FILE="${WAYFIRE_CONFIG_FILE:-$LUMEN_CONFIG_DIR/wayfire.ini}"
 if [ ! -e "$WAYFIRE_CONFIG_FILE" ]; then
@@ -44,11 +41,8 @@ if [ -z "$WAYFIRE_BIN" ]; then
 fi
 
 # --- 5. Launch --------------------------------------------------------------
-# Not exec'd: the session's components are systemd user units that would
-# otherwise outlive Wayfire (and keep a stale WAYLAND_DISPLAY) after logout.
-# The portals are stopped too: the user manager outlives the session, and a
-# portal left bound to a dead display makes every GTK app of the next login
-# hang ~25 s on startup (gray screen).
+# The user manager outlives the session: units and portals left bound to the
+# dead display make every GTK app of the next login hang ~25 s.
 stop_session() {
     systemctl --user --no-block stop lumenshell-session.target \
         xdg-desktop-portal.service xdg-desktop-portal-gtk.service \
@@ -59,8 +53,8 @@ stop_session() {
 
 stop_session
 
-# GDM ends the session with SIGTERM to this script; without the trap the
-# cleanup below never runs and the units restart against a dead compositor.
+# Not exec'd, and SIGTERM (how GDM ends the session) is trapped, so the cleanup
+# below always runs.
 "$WAYFIRE_BIN" -c "$WAYFIRE_CONFIG_FILE" "$@" &
 wf_pid=$!
 trap 'kill -TERM "$wf_pid" 2>/dev/null' TERM HUP INT

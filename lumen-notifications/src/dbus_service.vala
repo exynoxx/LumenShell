@@ -53,9 +53,7 @@ public class NotificationsService : Object {
     }
 }
 
-// Lives on the same connection as org.freedesktop.Notifications, at
-// /org/lumenshell/Notifications. Vala never emits PropertiesChanged for a
-// server-side property; NotifApp does it on notify.
+// Vala never emits PropertiesChanged for a server-side property; NotifApp does it.
 [DBus(name = "org.lumenshell.Notifications1")]
 public class LumenNotificationsService : Object {
     public bool do_not_disturb { get; set; default = false; }

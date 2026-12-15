@@ -1,27 +1,17 @@
 using GLib;
 
-// Runs as lumen-session.service; $WAYLAND_DISPLAY comes from the systemd user
-// env that Wayfire's autostart line imports before starting the target.
 namespace LumenSession {
 
     static MainLoop  loop;
     static bool      restore_queued = false;
     static DBusProxy? upower = null;
-    // Set on lid open: with no profile, nothing else would turn the panel back on.
+    // Set on lid open; without a profile nothing else turns the panel back on.
     static bool      reenable_internal = false;
-
-    class Head {
-        public string conn;
-        public string id;
-        public DisplayOutputState live = new DisplayOutputState();
-        public int pref_w; public int pref_h; public int pref_mhz;
-    }
 
     public static int main(string[] args) {
         loop = new MainLoop();
 
-        // Before any Wayland work, so it still happens on a compositor without
-        // wlr-output-management-v1 (where we exit early below).
+        // First, so it still happens when we exit early below.
         session_bootstrap();
 
         string sock = Environment.get_variable("WAYLAND_DISPLAY") ?? "wayland-0";
@@ -32,7 +22,7 @@ namespace LumenSession {
             return 1;
         }
 
-        // Exit 0: permanent, so Restart=on-failure mustn't loop on it.
+        // Exit 0 so Restart=on-failure doesn't loop on it.
         if (WLHooks.output_mgmt_init(display) != 0) {
             warning("lumen-session: compositor lacks wlr-output-management-v1; "
                     + "nothing to do");
@@ -63,8 +53,6 @@ namespace LumenSession {
         return 0;
     }
 
-    // The env import + lumenshell-session.target start happen before this
-    // service runs (Wayfire autostart); only the AccountsService part is ours.
     static void session_bootstrap() {
         // Guarded so a dev-run under another DE never clobbers the user's real
         // last-session.
@@ -72,8 +60,7 @@ namespace LumenSession {
             AccountsClient.set_current_session("lumenshell");
     }
 
-    // UPower, not logind: logind's LidClosed isn't relied on to emit
-    // PropertiesChanged, UPower's LidIsClosed is (gsd-power watches it).
+    // UPower, not logind: logind may not emit PropertiesChanged for LidClosed.
     static void watch_lid() {
         try {
             upower = new DBusProxy.for_bus_sync(BusType.SYSTEM, DBusProxyFlags.NONE, null,
@@ -106,52 +93,17 @@ namespace LumenSession {
         });
     }
 
-    static GenericArray<Head> enumerate() {
-        var heads = new GenericArray<Head>();
-        var keys = new GenericArray<string>();
-        var conns = new GenericArray<string>();
-        WLHooks.output_mgmt_for_each_head_identity((idx, name, make, model, serial, desc) => {
-            keys.add(DisplayProfileStore.identity_for(make, model, serial, desc, name));
-            conns.add(name);
-        });
-        DisplayProfileStore.disambiguate(keys, conns);
-
-        var by_conn = new HashTable<string, Head>(str_hash, str_equal);
-        for (int i = 0; i < keys.length; i++) {
-            var h = new Head() { conn = conns.get(i), id = keys.get(i) };
-            heads.add(h);
-            by_conn.set(h.conn, h);
-        }
-        WLHooks.output_mgmt_for_each_head((idx, name, desc, enabled, x, y, transform, scale) => {
-            var h = by_conn.get(name);
-            h.live.enabled = enabled;
-            h.live.x = x; h.live.y = y;
-            h.live.transform = transform;
-            h.live.scale = scale;
-            WLHooks.output_mgmt_for_each_mode(idx, (hidx, w, ht, mhz, preferred, current) => {
-                if (current) { h.live.width = w; h.live.height = ht; h.live.refresh_mhz = mhz; }
-                if (preferred || h.pref_w == 0) { h.pref_w = w; h.pref_h = ht; h.pref_mhz = mhz; }
-            });
-        });
-        return heads;
-    }
-
     static int logical_width(DisplayOutputState st) {
         return DisplayProfileStore.logical(st.transform % 2 != 0 ? st.height : st.width, st.scale);
     }
 
-    static DisplayOutputState preferred_at(Head h, int x) {
-        return new DisplayOutputState() {
-            enabled = true, width = h.pref_w, height = h.pref_h, refresh_mhz = h.pref_mhz,
-            x = x, y = 0, transform = h.live.transform, scale = h.live.scale,
-        };
-    }
-
-    static DisplayOutputState copy(DisplayOutputState s) {
-        return new DisplayOutputState() {
-            enabled = s.enabled, width = s.width, height = s.height, refresh_mhz = s.refresh_mhz,
-            x = s.x, y = s.y, transform = s.transform, scale = s.scale,
-        };
+    static DisplayOutputState preferred_at(DisplayCtl.Head h, int x) {
+        var st = h.to_state();
+        var m = h.preferred_mode();
+        st.enabled = true;
+        if (m != null) { st.width = m.width; st.height = m.height; st.refresh_mhz = m.refresh_mhz; }
+        st.x = x; st.y = 0;
+        return st;
     }
 
     static bool same(DisplayOutputState a, DisplayOutputState b) {
@@ -164,15 +116,14 @@ namespace LumenSession {
 
     // Desired state = saved profile (else live), then the lid, then never-all-black.
     static void do_restore() {
-        WLHooks.output_mgmt_refresh();
-        var heads = enumerate();
+        var heads = DisplayCtl.read_heads();
         bool reenable = reenable_internal;
         reenable_internal = false;
-        if (heads.length == 0) return;   // nothing connected yet
+        if (heads.length == 0) return;
 
         var keys = new GenericArray<string>();
         string[] conns = {};
-        foreach (var h in heads.data) { keys.add(h.id); conns += h.conn; }
+        foreach (var h in heads.data) { keys.add(h.identity); conns += h.name; }
         var prof = DisplayProfileStore.match(keys);
         if (prof == null)
             message("lumen-session: no saved profile for set [%s]",
@@ -180,12 +131,12 @@ namespace LumenSession {
 
         var want = new GenericArray<DisplayOutputState>();
         foreach (var h in heads.data) {
-            var st = prof != null ? prof.states.get(h.id) : null;
+            var st = prof != null ? prof.states.get(h.identity) : null;
             if (st == null) {
-                st = copy(h.live);   // edited below; live stays the "changed?" baseline
+                st = h.to_state();
             } else {
                 st.enabled = st.enabled && st.width > 0 && st.height > 0;
-                if (st.scale <= 0) st.scale = h.live.scale;
+                if (st.scale <= 0) st.scale = h.scale;
             }
             want.add(st);
         }
@@ -223,7 +174,7 @@ namespace LumenSession {
 
         bool changed = false;
         for (int i = 0; i < heads.length; i++)
-            changed |= !same(want.get(i), heads.get(i).live);
+            changed |= !same(want.get(i), heads.get(i).to_state());
         if (!changed) return;
 
         if (WLHooks.output_mgmt_config_begin() != 0) {

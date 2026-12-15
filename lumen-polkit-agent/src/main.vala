@@ -28,8 +28,7 @@ public class App : Gtk.Application {
     private bool register_agent() {
         try {
             // polkitd only calls us for authentications from this session.
-            // As a systemd user service we're outside the logind session's
-            // cgroup, so the PID lookup fails; the session env is imported.
+            // A systemd user service is outside the session's cgroup, so the PID lookup fails.
             var session_id = Environment.get_variable("XDG_SESSION_ID");
             var subject = session_id != null && session_id != ""
                 ? new Polkit.UnixSession(session_id)

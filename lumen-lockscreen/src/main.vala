@@ -51,8 +51,7 @@ public class LockApp : Gtk.Application {
         );
     }
 
-    // NONE: never replaces an existing owner. Losing the name is not fatal —
-    // locking works without it, apps just can't inhibit the auto-lock.
+    // Losing the name is not fatal: apps just can't inhibit the auto-lock.
     private void own_screensaver_name() {
         Bus.own_name(
             BusType.SESSION,
