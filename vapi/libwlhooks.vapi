@@ -82,9 +82,9 @@ namespace WLHooks {
     [CCode (cname = "wlhooks_output_mgmt_config_disable")]
     public void output_mgmt_config_disable (string name);
 
-    [CCode (cname = "wlhooks_output_mgmt_config_enable")]
-    public void output_mgmt_config_enable (string name, int w, int h, int refresh_mhz,
-                                           int x, int y, int transform);
+    [CCode (cname = "wlhooks_output_mgmt_config_enable_scaled")]
+    public void output_mgmt_config_enable_scaled (string name, int w, int h, int refresh_mhz,
+                                                  int x, int y, int transform, double scale);
 
     [CCode (cname = "wlhooks_output_mgmt_config_apply")]
     public int output_mgmt_config_apply ();

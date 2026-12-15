@@ -186,7 +186,7 @@ static void mgr_head(void *data, struct zwlr_output_manager_v1 *mgr, struct zwlr
     }
     memset(hd, 0, sizeof(*hd));
     hd->proxy = h;
-    hd->scale = 1.0;
+    hd->scale = 0;   // unknown: only sent for enabled heads
     hd->current_mode_idx = -1;
     s_set_dirty = true;
     zwlr_output_head_v1_add_listener(h, &head_listener, hd);
@@ -337,8 +337,8 @@ void wlhooks_output_mgmt_config_disable(const char *name) {
     zwlr_output_configuration_v1_disable_head(s_config, h->proxy);
 }
 
-void wlhooks_output_mgmt_config_enable(const char *name, int w, int h_, int refresh_mhz,
-                                       int x, int y, int transform) {
+void wlhooks_output_mgmt_config_enable_scaled(const char *name, int w, int h_, int refresh_mhz,
+                                              int x, int y, int transform, double scale) {
     if (!s_config) return;
     om_head_t *h = head_by_name(name);
     if (!h) { fprintf(stderr, "output_mgmt: enable: head '%s' not found\n", name ? name : "(null)"); return; }
@@ -357,6 +357,7 @@ void wlhooks_output_mgmt_config_enable(const char *name, int w, int h_, int refr
 
     zwlr_output_configuration_head_v1_set_position(ch, x, y);
     zwlr_output_configuration_head_v1_set_transform(ch, transform);
+    if (scale > 0) zwlr_output_configuration_head_v1_set_scale(ch, wl_fixed_from_double(scale));
 }
 
 int wlhooks_output_mgmt_config_apply(void) {

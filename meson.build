@@ -380,7 +380,7 @@ session_sources = files(
 )
 
 executable('lumen-session',
-  session_sources + common_base,
+  session_sources + common_base + display_ctl_source,
   vala_args: session_vala_args,
   c_args: lumen_datadir_c_args,
   dependencies: session_deps,

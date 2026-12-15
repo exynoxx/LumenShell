@@ -43,14 +43,14 @@ public class DisplayCtl {
     }
 
     // Refresh stays integer mHz: no float, so no locale decimal separator.
-    private class HeadMode {
+    public class HeadMode {
         public int  width;
         public int  height;
         public int  refresh_mhz;
         public bool preferred;
     }
 
-    private class Head {
+    public class Head {
         public int    idx;
         public string name;         // connector, e.g. "eDP-1"
         public string identity;     // EDID-based key (DisplayProfileStore)
@@ -58,25 +58,38 @@ public class DisplayCtl {
         public int    pos_x;
         public int    pos_y;
         public int    transform;
+        public double scale;
         public GenericArray<HeadMode> modes = new GenericArray<HeadMode>();
         public HeadMode? current_mode;
 
         public bool is_internal() {
-            string u = name.up();
-            return u.has_prefix("EDP") || u.has_prefix("LVDS") || u.has_prefix("DSI");
+            return DisplayProfileStore.is_internal(name);
         }
 
         public HeadMode? pick_mode() {
-            if (current_mode != null) return current_mode;
+            return current_mode ?? preferred_mode();
+        }
+
+        public HeadMode? preferred_mode() {
             for (int i = 0; i < modes.length; i++)
                 if (modes.get(i).preferred) return modes.get(i);
             return modes.length > 0 ? modes.get(0) : null;
         }
 
-        // 90/270 transforms swap axes, so rotated monitors don't overlap.
+        // Logical width: 90/270 transforms swap axes, scale shrinks the mode.
         public int width_on_screen(HeadMode m) {
             bool portrait = (transform % 2) != 0;
-            return portrait ? m.height : m.width;
+            return DisplayProfileStore.logical(portrait ? m.height : m.width, scale);
+        }
+
+        public DisplayOutputState to_state() {
+            var m = current_mode;
+            return new DisplayOutputState() {
+                enabled = enabled,
+                width = m != null ? m.width : 0, height = m != null ? m.height : 0,
+                refresh_mhz = m != null ? m.refresh_mhz : 0,
+                x = pos_x, y = pos_y, transform = transform, scale = scale,
+            };
         }
     }
 
@@ -104,8 +117,12 @@ public class DisplayCtl {
     }
 
     private static GenericArray<Head> enumerate() {
+        return ensure_init() ? read_heads() : new GenericArray<Head>();
+    }
+
+    // The caller has already run output_mgmt_init (lumen-session owns its own display).
+    public static GenericArray<Head> read_heads() {
         var heads = new GenericArray<Head>();
-        if (!ensure_init()) return heads;
         WLHooks.output_mgmt_refresh();
 
         var by_name = new HashTable<string, Head>(str_hash, str_equal);
@@ -116,6 +133,7 @@ public class DisplayCtl {
             h.enabled = enabled;
             h.pos_x = x; h.pos_y = y;
             h.transform = transform;
+            h.scale = scale;
             heads.add(h);
             by_name.set(name, h);
         });
@@ -185,17 +203,8 @@ public class DisplayCtl {
         var prof = new DisplayProfile();
         for (int i = 0; i < heads.length; i++) {
             var h = heads.get(i);
-            var m = h.current_mode;
-            var st = new DisplayOutputState();
-            st.enabled     = h.enabled;
-            st.width       = m != null ? m.width : 0;
-            st.height      = m != null ? m.height : 0;
-            st.refresh_mhz = m != null ? m.refresh_mhz : 0;
-            st.x           = h.pos_x;
-            st.y           = h.pos_y;
-            st.transform   = h.transform;
             prof.outputs.add(h.identity);
-            prof.states.set(h.identity, st);
+            prof.states.set(h.identity, h.to_state());
         }
         DisplayProfileStore.save_or_update(prof);
     }
@@ -243,8 +252,8 @@ public class DisplayCtl {
 
             var st = (saved != null) ? saved.states.get(h.identity) : null;
             if (st != null) {
-                WLHooks.output_mgmt_config_enable(h.name, st.width, st.height,
-                    st.refresh_mhz, st.x, st.y, st.transform);
+                WLHooks.output_mgmt_config_enable_scaled(h.name, st.width, st.height,
+                    st.refresh_mhz, st.x, st.y, st.transform, st.scale);
                 enabled_count++;
                 continue;
             }
@@ -254,8 +263,8 @@ public class DisplayCtl {
                 WLHooks.output_mgmt_config_disable(h.name);
                 continue;
             }
-            WLHooks.output_mgmt_config_enable(h.name, m.width, m.height,
-                m.refresh_mhz, x, 0, h.transform);
+            WLHooks.output_mgmt_config_enable_scaled(h.name, m.width, m.height,
+                m.refresh_mhz, x, 0, h.transform, h.scale);
             x += h.width_on_screen(m);
             enabled_count++;
         }
