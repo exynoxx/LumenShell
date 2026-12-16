@@ -422,3 +422,56 @@ The three assert files fit the light-tests rule, but nothing covers the highest-
 ## Stale docs (additions)
 
 `lumen-corner/` is not in the root `meson.build` and has its own ignored `build/` — either wire it in or document it as a separate project.
+
+---
+
+# Portability audit — 2026-12-16
+
+Scope: `release_ntj_fly-peek-per-monitor-grid` @ `9a58b02`, read-only. Question asked: *what held on the original dev PC but not on other systems?* Three parallel reviewers (plugins; shell UI; hardware/services/packaging). Items marked **(verified)** were re-checked by hand in the source; the rest are reviewer findings. Nothing was reproduced in a live session. Reference machine: laptop, lid closed, two DisplayLink monitors, all scale 1.
+
+Trigger: fly-peek kept one icon grid for all monitors, so icons were clipped when monitor heights differed. **[DONE `9a58b02`]**, not yet tested live.
+
+## Docking and multi-monitor
+
+1. **Night light ignores later monitors and its toggle can jam (verified).** Outputs added while it is on stay untinted. If every tinted output is gone, `set_all(false)` finds nothing to stop and `enabled` never flips, so the button is dead until Wayfire restarts. Start new instances when `enabled`; set `enabled = on` unconditionally. [wayfire-plugins/night-light/src/night-light.cpp: `set_all`]
+2. **Super+Q opens the first monitor's tray but sinks the active one (verified).** `ToggleTray` drives the host tray; `depth_start`/`depth_stop` carry no output, so `ipc_plugin_t` uses the active output and a mismatched stop can leave a desktop sunk. Send the connector in the payload and route by it, as `lumen-peek/grid` does. [lumen-panel/src/panel_service.vala; lumen-panel/src/widgets/tray.vala:103-126; wayfire-plugins/common/ipc_wrapper.hpp]
+3. **A disabled monitor can't be selected in Settings > Display (verified).** The arranger is the only selector and skips outputs that are off; enabling one without a `current_mode` makes `apply_all` disable it again. List disabled outputs and pick a mode on enable. [lumen-settings/src/widgets/display_arranger.vala: `hit_test`, `snapshot`; pages/display_page.vala: `rebuild_controls`; stores/output_manager.vala: `apply_all`]
+4. **Caffeine doesn't survive a panel rebuild.** Extends re-audit #7: the idle inhibitor is tied to a panel surface that `rebuild_windows()` destroys, so auto-lock likely returns while the host tray's button still shows "on". Re-create the inhibitor after a rebuild. [control_center.vala: `set_caffeine`; wlhooks/protocols/idle_inhibit.c]
+5. **Startup zoom replays on hotplug (verified).** `init()` runs per output, not per login. Use a static "boot done" flag. [wayfire-plugins/startup-zoom/src/startup-zoom.cpp: `init`]
+6. **"External only" ignores the saved arrangement (verified).** The profile is only read for EXTEND; externals are placed left to right in enumeration order. [lumen-common/display_ctl.vala: `build_and_apply`]
+7. **Brightness has no visible effect with the lid closed.** Keys and slider only drive the internal panel. [lumen-common/backlight.vala; lumen-osdctl/src/backends.vala]
+8. **Notifications can vanish with their monitor.** One unpinned window, no monitor watch; banners may stay invisible until the stack empties. [lumen-notifications/src/layer_window.vala]
+9. **Win+P picker stays on the primary OSD monitor**, not the focused one. [lumen-osd/src/window_group.vala: `reconcile`]
+10. **Search margin uses the first monitor's height (verified).** Too low when that monitor is portrait. [lumen-search/src/window.vala: `place`]
+11. **Effects freeze the output size at open.** Resolution, scale or rotation changes leave the backdrop wrong until closed. [fly/zoom/slide/curtain-peek]
+
+## Input and session defaults
+
+12. **No keyboard layout on a fresh install (verified).** Without an old `~/.config/wayfire.ini`, no `[input]` is seeded and xkb falls back to US, so the lock screen can reject a non-US password. Seed from `/etc/default/keyboard` or `localectl`. [lumen-lockscreen/data/bin/start-lumenshell.in:25-35]
+13. **Fixes to the shipped `wayfire.ini` never reach existing users (verified).** It is copied once. Example: configs older than `exit = none` still end the session on Ctrl+Alt+Backspace.
+14. **PrtSc needs `gtk-wl-capture` (verified)**, which is not a package dependency. [data/wayfire/wayfire.ini: `command_screenshot`]
+15. **Caps Lock OSD reads the first `::capslock` LED (verified).** On the reference machine that is a mouse. Whether LEDs are synced is unknown. Treat caps as on if any LED is lit. The icon `keyboard-symbolic` is missing from Yaru and Adwaita; use `input-keyboard-symbolic`. [lumen-osd/src/state_watcher.vala: `discover`; presenter.vala:68; lumen-osdctl/src/backends.vala: `caps_lock_on`]
+16. **Lock screen assumes PAM asks for one password.** Info messages only surface afterwards, so fingerprint login would look like a hang. [lumen-lockscreen/src/pam_auth.c: `lumen_conv`]
+
+## Screen size
+
+17. **The drawer doesn't adapt to small screens.** Fixed margins (200/130), 6x4 grid and 96 px icons need about 975 px of height (estimate); 1366x768 or 1080p at 125% loses the bottom row. Shrink margins, then icons, per window (`DrawerConfig` is static and shared). [lumen-drawer/src/drawer_config.vala]
+18. **No overflow handling:** many taskbar entries push the tray off screen; Control Center is at least 560x560; long notification stacks run off the bottom. [panel.vala; control_center.vala:3-6; lumen-notifications/src/stack.vala]
+19. **Pixel font sizes ignore text scaling.** [lumen-panel/src/style.css; lumen-common/draw.vala]
+
+## Hardware, services, packaging
+
+20. **No backlight hides unrelated buttons (verified).** Caffeine, night light and Do Not Disturb are built inside the brightness tile. Hide only the slider. [control_center.vala: `build_brightness_tile`]
+21. **Runtime tools missing from the packages (verified for Debian).** `upower`, `xdg-utils`, `pciutils`, `rfkill`; `network-manager` and `bluez` are only Recommends. [packaging/debian/control; packaging/rpm/lumenshell.spec]
+22. **Wi-Fi: nmcli locale and profile name ≠ SSID** are still open, see quality rating #2 and re-audit #4. Saved networks have the same problem: `saved_ssids`, `connect` and `forget` use profile names. [lumen-common/nmcli.vala]
+23. **Bluetooth off relies on `rfkill` alone (verified)**; a failure is ignored. [btctl.vala: `set_powered`]
+24. **Only the first adapter is used** for Ethernet, Wi-Fi and Bluetooth. [lumen-common/nmcli.vala; btctl.vala]
+25. **TLP charge limits are hardcoded to `BAT0` (verified).** [lumen-settings/src/stores/power_sys.vala:125-130; pages/power_page.vala]
+26. **Desktops without a battery still show the battery icon and tile.** [lumen-panel/src/components/battery/]
+27. **Night light and curtain-peek need the GLES renderer**; under Vulkan or pixman they draw nothing. [night-light.cpp:124; curtain-peek.cpp:250]
+28. **Wayfire metadata path is hardcoded** to `/usr/share/wayfire/metadata`. [lumen-settings/src/wayfire/wayfire_pages.vala:38]
+
+## Checked and rejected (don't re-raise)
+
+- **Taskbar entry lost when a window straddles two monitors.** Wayfire 0.10.1 assigns each toplevel to one output and sends leave before enter, so `window_list_set_output` is correct.
+- **`Child name 'grid' not found in GtkStack`.** Harmless: `build_ui()` selects "grid" before `reload()` adds it. Delete that line to silence it. [lumen-drawer/src/window.vala:254]
