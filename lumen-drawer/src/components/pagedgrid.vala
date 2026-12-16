@@ -4,12 +4,14 @@ public class PagedGrid : Gtk.Box {
 
     public signal void page_changed(int page);
 
+    private Gdk.Monitor? monitor;
     private Adw.Carousel carousel;
     private int active_page = 0;
     private int last_x = -1; private int last_y = -1; private int last_w = -1; private int last_h = -1;
 
-    public PagedGrid(AppEntry[] apps) {
+    public PagedGrid(AppEntry[] apps, Gdk.Monitor? monitor) {
         Object(orientation: Gtk.Orientation.VERTICAL, spacing: 0);
+        this.monitor = monitor;
         hexpand = true;
         vexpand = true;
         // Off-screen pages must never bleed past the viewport mid-slide.
@@ -38,14 +40,14 @@ public class PagedGrid : Gtk.Box {
         base.snapshot(s);
         var root = get_root() as Gtk.Widget;
         Graphene.Rect b = Graphene.Rect();
-        if (root == null || !compute_bounds(root, out b)) return;
+        if (root == null || monitor == null || !compute_bounds(root, out b)) return;
         int mx = LumenDrawer.DrawerConfig.margin_x, my = LumenDrawer.DrawerConfig.margin_y;
         int x = (int) b.origin.x + mx, y = (int) b.origin.y + my, w = (int) b.size.width - 2 * mx, h = (int) b.size.height - 2 * my;
         if (x == last_x && y == last_y && w == last_w && h == last_h) return;
         last_x = x; last_y = y; last_w = w; last_h = h;
         // cols/rows are fixed after DrawerConfig.load(), so the rect alone decides.
-        var data = "{\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"cols\":%d,\"rows\":%d}".printf(
-            x, y, w, h, LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows);
+        var data = "{\"output\":\"%s\",\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"cols\":%d,\"rows\":%d}".printf(
+            monitor.get_connector(), x, y, w, h, LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows);
         Idle.add(() => { LumenCommon.WayfireIpc.send_method("lumen-peek/grid", data); return Source.REMOVE; });
     }
 

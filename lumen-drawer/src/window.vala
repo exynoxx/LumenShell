@@ -115,6 +115,7 @@ private const string DRAWER_CSS = """
 
 public class DrawerWindow : Gtk.ApplicationWindow {
 
+    private Gdk.Monitor? monitor;
     private AppEntry[] apps;
     private ulong      focus_id = 0;
     private SearchDb search_db;
@@ -127,6 +128,7 @@ public class DrawerWindow : Gtk.ApplicationWindow {
 
     public DrawerWindow(Gtk.Application app, GenericArray<AppInfo> infos, Gdk.Monitor? monitor = null) {
         Object(application: app);
+        this.monitor = monitor;
 
         GtkLayerShell.init_for_window(this);
         GtkLayerShell.set_namespace(this, "lumen-drawer");
@@ -207,7 +209,7 @@ public class DrawerWindow : Gtk.ApplicationWindow {
         search_db = new SearchDb(apps);
 
         if (grid != null) body_stack.remove(grid);
-        grid = new PagedGrid(apps);
+        grid = new PagedGrid(apps, monitor);
         body_stack.add_named(grid, "grid");
         grid.page_changed.connect((p) => dots.set_active(p));
 

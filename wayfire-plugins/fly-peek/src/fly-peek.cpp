@@ -6,8 +6,8 @@
 // buffer cut into grid cells via texture source boxes (zero-copy; a render into
 // `drawer_buf` only when the surface has subsurfaces or a crop/transform). Frame
 // callbacks are sent by hand so the drawer keeps drawing. Where the grid is comes
-// from lumen-drawer itself: `lumen-peek/grid {x,y,w,h,cols,rows}`, surface-local,
-// sent whenever its grid is allocated.
+// from lumen-drawer itself: `lumen-peek/grid {output,x,y,w,h,cols,rows}`,
+// surface-local, sent whenever a monitor's grid is allocated.
 //
 // Coordinates are output-local logical px everywhere except texture source boxes,
 // which are buffer px (logical x scale).
@@ -29,20 +29,23 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 #define fly_log(...) lumen::file_log("/tmp/wayfire-fly-peek.log", __VA_ARGS__)
 
 namespace
 {
-// Last grid the drawer reported, surface-local; empty until it reports.
-// Plugin-wide: there is one drawer.
+// Last grid each output's drawer reported, surface-local; empty until it reports.
+// Keyed by output name: one drawer per monitor, and their sizes differ.
 struct grid_report_t
 {
     wf::geometry_t rect{};
     int cols = 1, rows = 1;
-} g_grid;
+};
+std::map<std::string, grid_report_t> g_grids;
 }
 
 // Front of BOTTOM, where the (disabled) drawer would be: the drawer's frame, sliced.
@@ -299,9 +302,10 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             return false;
         }
 
-        if (g_grid.rect.width <= 0)
+        if (g_grids[output->handle->name].rect.width <= 0)
         {
-            fly_log("start_open: no grid reported by the drawer yet; icons will only fade");
+            fly_log("start_open: no grid reported by the drawer on %s yet; icons will only fade",
+                output->handle->name);
         }
 
         const auto rel = output->get_relative_geometry();
@@ -390,11 +394,12 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         }
 
         // The drawer avoids the panel's exclusive zone: shift by its origin.
-        tiles_node->grid  = g_grid.rect;
+        const auto& report = g_grids[output->handle->name];
+        tiles_node->grid  = report.rect;
         tiles_node->grid.x += o.x;
         tiles_node->grid.y += o.y;
-        tiles_node->cols  = g_grid.cols;
-        tiles_node->rows  = g_grid.rows;
+        tiles_node->cols  = report.cols;
+        tiles_node->rows  = report.rows;
     }
 
     // The one switch for the real drawer. set_node_enabled is a counter, so this
@@ -450,11 +455,18 @@ struct wayfire_fly_peek_plugin_t : lumen::ipc_plugin_t<wayfire_fly_peek_t>
             }
         }
 
-        g_grid.rect  = {data["x"].as_int(), data["y"].as_int(), data["w"].as_int(), data["h"].as_int()};
-        g_grid.cols  = std::max(1, data["cols"].as_int());
-        g_grid.rows  = std::max(1, data["rows"].as_int());
-        fly_log("grid %d,%d %dx%d cols=%d rows=%d", g_grid.rect.x, g_grid.rect.y,
-            g_grid.rect.width, g_grid.rect.height, g_grid.cols, g_grid.rows);
+        if (!data.has_member("output") || !data["output"].is_string())
+        {
+            return res;
+        }
+
+        const std::string name = data["output"].as_string();
+        auto& report = g_grids[name];
+        report.rect  = {data["x"].as_int(), data["y"].as_int(), data["w"].as_int(), data["h"].as_int()};
+        report.cols  = std::max(1, data["cols"].as_int());
+        report.rows  = std::max(1, data["rows"].as_int());
+        fly_log("grid %s %d,%d %dx%d cols=%d rows=%d", name.c_str(), report.rect.x, report.rect.y,
+            report.rect.width, report.rect.height, report.cols, report.rows);
         res["result"] = "ok";
         return res;
     };
