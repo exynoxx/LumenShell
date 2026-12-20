@@ -1,6 +1,6 @@
 # lumen-drawer
 
-Always-visible **BOTTOM-layer** app drawer (search + paginated tile grid, 6×4 default). Normal windows render on top; closing them re-exposes the tiles. Revealed only by a Wayfire peek plugin or the panel's `LauncherButton` — never by itself. Grid/search code descends from junkyard Kickoff but has diverged; this tree is canonical, Kickoff is not a reference.
+Always-visible **BOTTOM-layer** app drawer (search + paginated tile grid, 6×4 default). Normal windows render on top; closing them re-exposes the tiles. Revealed only by a Wayfire peek plugin or the panel's `LauncherButton` — never by itself.
 
 - **`DrawerConfig.load()` runs before any window is built** (grid geometry must be known). Reads `Paths.drawer_ini()` `[drawer]` dotted keys `grid.cols`/`grid.rows`/`grid.margin` via `LumenCommon.Ini` — same keys the lumen-settings Drawer page writes.
 - `main.vala`: app list loaded **once** and shared by one `DrawerWindow` per monitor (peeks are per-output; rebuilt on hotplug). `AppInfoMonitor.changed` is 1.5 s coalesced → one reload → `reload(infos)` on every window. Sends `lumen-peek/stop` on startup so a restart mid-peek doesn't leave the grid shown.
