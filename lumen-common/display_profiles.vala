@@ -81,6 +81,33 @@ public class DisplayProfileStore {
         return (Math.round(ppi / 120.0 * 4) / 4).clamp(1.0, 3.0);
     }
 
+    // The scale lumen gives a monitor: the user's per-screen override (Settings →
+    // Display → Scale) if set, else default_scale(). Every head, every set.
+    public static double scale_for(string identity, int w_px, int h_px, int w_mm, int h_mm) {
+        double? v = load_scales().get(identity);
+        return v != null && v > 0 ? v : default_scale(w_px, h_px, w_mm, h_mm);
+    }
+
+    // Per-screen overrides, top-level "scales": {identity: factor}. Absent = automatic.
+    public static HashTable<string, double?> load_scales() {
+        var map = new HashTable<string, double?>(str_hash, str_equal);
+        var root = read_root();
+        if (root == null || !root.has_member("scales")) return map;
+        var so = root.get_object_member("scales");
+        if (so != null) so.foreach_member((o, key, n) => {
+            if (n.get_value_type() == typeof(double) || n.get_value_type() == typeof(int64))
+                map.set(key, n.get_double());
+        });
+        return map;
+    }
+
+    // v <= 0 clears the override (back to automatic).
+    public static void set_scale_override(string identity, double v) {
+        var scales = load_scales();
+        if (v > 0) scales.set(identity, v); else scales.remove(identity);
+        write(load(), scales);
+    }
+
     // Heads to light when a layout would enable none.
     public static bool[] pick_fallback(string[] connectors, bool lid_closed) {
         bool has_external = false;
@@ -103,20 +130,8 @@ public class DisplayProfileStore {
 
     public static GenericArray<DisplayProfile> load() {
         var list = new GenericArray<DisplayProfile>();
-        var p = path();
-        if (!FileUtils.test(p, FileTest.EXISTS)) return list;
-
-        var parser = new Json.Parser();
-        try {
-            parser.load_from_file(p);
-        } catch (Error e) {
-            warning("display-profiles: parse %s: %s", p, e.message);
-            return list;
-        }
-        var root = parser.get_root();
-        if (root == null || root.get_node_type() != Json.NodeType.OBJECT) return list;
-        var obj = root.get_object();
-        if (!obj.has_member("profiles")) return list;
+        var obj = read_root();
+        if (obj == null || !obj.has_member("profiles")) return list;
         var arr = obj.get_array_member("profiles");
         if (arr == null) return list;
 
@@ -152,9 +167,32 @@ public class DisplayProfileStore {
         return list;
     }
 
+    static Json.Object? read_root() {
+        var p = path();
+        if (!FileUtils.test(p, FileTest.EXISTS)) return null;
+        var parser = new Json.Parser();
+        try {
+            parser.load_from_file(p);
+        } catch (Error e) {
+            warning("display-profiles: parse %s: %s", p, e.message);
+            return null;
+        }
+        var root = parser.get_root();
+        return root != null && root.get_node_type() == Json.NodeType.OBJECT ? root.get_object() : null;
+    }
+
+    // Keeps the per-screen scale overrides already in the file.
     public static void save(GenericArray<DisplayProfile> profiles) {
+        write(profiles, load_scales());
+    }
+
+    static void write(GenericArray<DisplayProfile> profiles, HashTable<string, double?> scales) {
         var builder = new Json.Builder();
         builder.begin_object();
+        builder.set_member_name("scales");
+        builder.begin_object();
+        scales.foreach((id, v) => { builder.set_member_name(id); builder.add_double_value(v); });
+        builder.end_object();
         builder.set_member_name("profiles");
         builder.begin_array();
         for (int i = 0; i < profiles.length; i++) {

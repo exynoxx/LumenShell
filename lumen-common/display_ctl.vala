@@ -84,13 +84,10 @@ public class DisplayCtl {
             return DisplayProfileStore.logical(portrait ? m.height : m.width, scale);
         }
 
-        // Scale for a head no profile covers: Wayfire's 1.0 (or 0, disabled since
-        // connect) means "never configured",
-        // so the EDID default applies; anything else was chosen on purpose.
-        public double unconfigured_scale() {
+        // The scale lumen assigns: the user's per-screen override, else the EDID default.
+        public double lumen_scale() {
             var m = preferred_mode();
-            if (m == null || (scale > 0 && Math.fabs(scale - 1.0) > 0.001)) return scale;
-            return DisplayProfileStore.default_scale(m.width, m.height, w_mm, h_mm);
+            return m == null ? scale : DisplayProfileStore.scale_for(identity, m.width, m.height, w_mm, h_mm);
         }
 
         public DisplayOutputState to_state() {

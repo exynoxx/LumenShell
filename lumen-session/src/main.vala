@@ -101,18 +101,18 @@ namespace LumenSession {
         var st = h.to_state();
         var m = h.preferred_mode();
         st.enabled = true;
-        st.scale = h.unconfigured_scale();
+        st.scale = h.lumen_scale();
         if (m != null) { st.width = m.width; st.height = m.height; st.refresh_mhz = m.refresh_mhz; }
         st.x = x; st.y = 0;
         return st;
     }
 
-    // A default scale changes logical widths, so the old x positions would leave gaps
-    // or overlaps: lay the enabled heads out again left to right, in their x order.
-    static void repack_rescaled(GenericArray<DisplayCtl.Head> heads, GenericArray<DisplayOutputState> want) {
+    // A new scale changes logical widths, so x positions laid out for the old one
+    // would leave gaps or overlaps: lay the enabled heads out again left to right.
+    static void repack_rescaled(GenericArray<DisplayOutputState> want, double[] laid_out_at) {
         bool rescaled = false;
-        for (int i = 0; i < heads.length; i++)
-            rescaled |= want.get(i).enabled && Math.fabs(want.get(i).scale - heads.get(i).scale) > 0.001;
+        for (int i = 0; i < want.length; i++)
+            rescaled |= want.get(i).enabled && Math.fabs(want.get(i).scale - laid_out_at[i]) > 0.001;
         if (!rescaled) return;
 
         var order = new GenericArray<DisplayOutputState>();
@@ -145,19 +145,23 @@ namespace LumenSession {
             message("lumen-session: no saved profile for set [%s]",
                     DisplayProfileStore.set_key_for(keys));
 
+        // Every head gets lumen's scale (override, else EDID default); the positions
+        // were laid out at the profile's (or live) scale, so repack if that differs.
         var want = new GenericArray<DisplayOutputState>();
+        double[] laid_out_at = {};
         foreach (var h in heads.data) {
             var st = prof != null ? prof.states.get(h.identity) : null;
             if (st == null) {
                 st = h.to_state();
-                st.scale = h.unconfigured_scale();
             } else {
                 st.enabled = st.enabled && st.width > 0 && st.height > 0;
                 if (st.scale <= 0) st.scale = h.scale;
             }
+            laid_out_at += st.scale;
+            st.scale = h.lumen_scale();
             want.add(st);
         }
-        if (prof == null) repack_rescaled(heads, want);
+        repack_rescaled(want, laid_out_at);
 
         bool lid = lid_closed();
         bool has_external = false;
