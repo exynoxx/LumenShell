@@ -61,6 +61,7 @@ namespace LumenSettings {
         // The SSID whose password dialog is open, so the single connect_result
         // handler can re-prompt on BAD_PASSWORD keyed on the right network.
         string pending_pw_ssid = "";
+        bool pending_hidden = false;   // retry a hidden network as hidden
 
         public Gtk.Widget build() {
             // One box, so lists rebuilt in place keep their order between groups.
@@ -223,6 +224,7 @@ namespace LumenSettings {
             } else if (net.is_saved || !net.is_secured()) {
                 wifi.connect_to(net.ssid, "");
             } else {
+                pending_hidden = false;
                 prompt_password(net.ssid, false);
             }
         }
@@ -260,7 +262,8 @@ namespace LumenSettings {
             dlg.response.connect((resp) => {
                 if (resp == "connect") {
                     pending_pw_ssid = ssid;
-                    wifi.connect_to(ssid, pw.text);
+                    if (pending_hidden) wifi.connect_to_hidden(ssid, pw.text);
+                    else wifi.connect_to(ssid, pw.text);
                 } else {
                     pending_pw_ssid = "";
                 }
@@ -304,6 +307,7 @@ namespace LumenSettings {
                 if (name == "") return;
                 var pass = chosen_sec == "open" ? "" : pw.text;
                 pending_pw_ssid = name;
+                pending_hidden = true;
                 wifi.connect_to_hidden(name, pass);
             });
             dlg.present(root_widget());
