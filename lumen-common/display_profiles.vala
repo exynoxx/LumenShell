@@ -95,8 +95,11 @@ public class DisplayProfileStore {
         if (root == null || !root.has_member("scales")) return map;
         var so = root.get_object_member("scales");
         if (so != null) so.foreach_member((o, key, n) => {
-            if (n.get_value_type() == typeof(double) || n.get_value_type() == typeof(int64))
-                map.set(key, n.get_double());
+            // Range-checked: an early build wrote pointer bits (~1e-310) here.
+            if (n.get_value_type() == typeof(double) || n.get_value_type() == typeof(int64)) {
+                double v = n.get_double();
+                if (v >= 0.5 && v <= 4.0) map.set(key, v);
+            }
         });
         return map;
     }
