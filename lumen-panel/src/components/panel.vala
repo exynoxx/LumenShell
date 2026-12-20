@@ -6,6 +6,7 @@ public class AppBar : Gtk.Box {
 
     HashMap<string, AppEntry> entries_by_app_id = new HashMap<string, AppEntry>();
     HashMap<uint,   AppEntry> entries_by_window = new HashMap<uint,   AppEntry>();
+    AppEntry? active_entry = null;
     string pins_file;
 
     // Slots are uniform width, so reordering is pure index arithmetic.
@@ -60,6 +61,7 @@ public class AppBar : Gtk.Box {
         var entry = get_or_create(t.app_id);
         entry.add_window(t.id);
         entries_by_window[t.id] = entry;
+        if (t.activated) on_focused(t.id);   // replay, or moved here from another output
     }
 
     // A window moved between monitors (or its output was just resolved): add or
@@ -84,15 +86,12 @@ public class AppBar : Gtk.Box {
         queue_draw();
     }
 
+    // Only the previous and the new active entry change (and repaint).
     void on_focused (uint id) {
-        if (entries_by_window.has_key(id))
-            entries_by_window[id].mark_focused(id);
-        // The previously-active entry must repaint to clear its indicator.
-        Gtk.Widget? w = get_first_child();
-        while (w != null) {
-            w.queue_draw();
-            w = w.get_next_sibling();
-        }
+        var entry = entries_by_window[id];   // null: not on this panel
+        if (active_entry != null && active_entry != entry) active_entry.set_active(false);
+        active_entry = entry;
+        if (entry != null) entry.mark_focused(id);
     }
 
     AppEntry get_or_create (string app_id) {

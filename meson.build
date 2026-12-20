@@ -199,6 +199,7 @@ panel_sources = files(
   'lumen-panel/src/components/clock/clock.vala',
   'lumen-panel/src/components/exit/exit.vala',
   'lumen-panel/src/components/app.vala',
+  'lumen-panel/src/components/indicators.vala',
   'lumen-panel/src/components/apppopup.vala',
   'lumen-panel/src/components/panel.vala',
   'lumen-panel/src/components/sni/sni_watcher.vala',

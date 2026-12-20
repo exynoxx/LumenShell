@@ -105,7 +105,6 @@ public class PanelConfig {
             case "sunshine":  return ActiveIndicator.SUNSHINE;
             case "glass":     return ActiveIndicator.GLASS;
             case "circle":    return ActiveIndicator.CIRCLE;
-            case "underline": return ActiveIndicator.UNDERLINE;
             default:          return ActiveIndicator.UNDERLINE;
         }
     }
