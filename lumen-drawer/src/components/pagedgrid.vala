@@ -44,8 +44,11 @@ public class PagedGrid : Gtk.Box {
         if (x == last_x && y == last_y && w == last_w && h == last_h) return;
         last_x = x; last_y = y; last_w = w; last_h = h;
         // cols/rows are fixed after DrawerConfig.load(), so the rect alone decides.
-        var data = "{\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"cols\":%d,\"rows\":%d}".printf(
-            x, y, w, h, LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows);
+        // One drawer per monitor: fly-peek keys grids by output name.
+        var mon = get_display().get_monitor_at_surface(get_native().get_surface());
+        var conn = mon != null ? (mon.get_connector() ?? "") : "";
+        var data = "{\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"cols\":%d,\"rows\":%d,\"output\":\"%s\"}".printf(
+            x, y, w, h, LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows, conn);
         Idle.add(() => { LumenCommon.WayfireIpc.send_method("lumen-peek/grid", data); return Source.REMOVE; });
     }
 
