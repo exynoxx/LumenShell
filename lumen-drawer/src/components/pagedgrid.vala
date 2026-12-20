@@ -55,11 +55,10 @@ public class PagedGrid : Gtk.Box {
         Idle.add(() => { LumenCommon.WayfireIpc.send_method("lumen-peek/grid", data); return Source.REMOVE; });
     }
 
-    public void set_layout(int icon, int margin_y) {
+    public void set_page_margin_y(int m) {
         for (uint i = 0; i < carousel.n_pages; i++) {
             var pg = carousel.get_nth_page(i);
-            pg.margin_top = pg.margin_bottom = margin_y;
-            for (var t = pg.get_first_child().get_first_child(); t != null; t = t.get_next_sibling()) ((AppTile) t).icon_size = icon;
+            pg.margin_top = pg.margin_bottom = m;
         }
     }
 

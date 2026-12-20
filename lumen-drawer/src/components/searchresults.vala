@@ -60,11 +60,6 @@ public class SearchResults : Gtk.Box {
         active_count = new_count;
     }
 
-    public void set_layout(int icon, int margin_y) {
-        margin_top = margin_bottom = margin_y;
-        foreach (var t in tiles) t.icon_size = icon;
-    }
-
     public bool launch_at(int index) {
         if (index < 0 || index >= active_count) return false;
         tiles[index].entry.launch();

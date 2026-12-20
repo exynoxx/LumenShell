@@ -220,18 +220,15 @@ public class DrawerWindow : Gtk.ApplicationWindow {
 
     private void fit(int h) {
         fitted_h = h;
-        int icon = ICON_SIZE, min_h, nat_h, mb, nb;
-        for (;; icon -= 8) {
-            apply_layout(icon, 0);
-            root_box.measure(Gtk.Orientation.VERTICAL, -1, out min_h, out nat_h, out mb, out nb);
-            if (min_h + 48 <= h || icon <= 64) break;
-        }
-        apply_layout(icon, ((h - min_h) / 2).clamp(0, LumenDrawer.DrawerConfig.margin_y));
+        int min_h, nat_h, mb, nb;
+        apply_margin_y(0);
+        root_box.measure(Gtk.Orientation.VERTICAL, -1, out min_h, out nat_h, out mb, out nb);
+        apply_margin_y(((h - min_h) / 2).clamp(0, LumenDrawer.DrawerConfig.margin_y));
     }
 
-    private void apply_layout(int icon, int margin_y) {
-        grid.set_layout(icon, margin_y);
-        results.set_layout(icon, margin_y);
+    private void apply_margin_y(int m) {
+        grid.set_page_margin_y(m);
+        results.margin_top = results.margin_bottom = m;
     }
 
     private void build_ui() {
