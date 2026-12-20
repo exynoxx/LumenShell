@@ -87,8 +87,7 @@ Options (`meson_options.txt`; booleans default `true`):
 ## Repo-wide invariants
 
 - **Link order:** `gtk4_layer_shell_dep` MUST precede `gtk4_dep` / `gtk4_wayland_dep` / `wayland_dep` (lumen-panel, lumen-drawer), or `gtk_layer_init_for_window()` silently no-ops at runtime. Both also pass `-Wl,--no-as-needed`. See https://github.com/wmww/gtk4-layer-shell/blob/main/linking.md. Same rule for `gtk4_session_lock_dep` (see `lumen-lockscreen/CLAUDE.md`).
-- **`junkyard/` is dead code** (old Kickoff, libdrawkit, pre-GTK4 panel, POCs, `lumen-greeter` plan). Not built. Don't edit or cite it.
-- **`.claude/worktrees/*` are full stale checkouts.** Exclude `junkyard/` and `.claude/` from repo-wide `find`/`grep`; inside a worktree, edit the worktree path, not the main tree.
+- **`.claude/worktrees/*` are full stale checkouts.** Exclude `.claude/` from repo-wide `find`/`grep`; inside a worktree, edit the worktree path, not the main tree.
 - **No `lumen-greeter`.** LumenShell relies on an external login manager (greetd/GDM/SDDM) listing `wayland-sessions/lumenshell.desktop`; lumen-session writes the last session to AccountsService.
 - **Config filenames live in `LumenCommon.Paths`, nowhere else.** A new `~/.config/lumen-shell/` file gets a getter there; theme files go through `Paths.theme_file(...)`. Details in `lumen-common/CLAUDE.md`.
 - **wlhooks:** never change existing function signatures — add new entry points (`wlhooks/CLAUDE.md`).
