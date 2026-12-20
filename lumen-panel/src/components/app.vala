@@ -162,7 +162,7 @@ public class AppEntry : Gtk.Button {
             return;
         }
         try {
-            info.launch(null, null);
+            info.launch(null, LumenCommon.app_scope_context());
         } catch (Error e) {
             stderr.printf("Launch failed for %s: %s\n", app_id, e.message);
         }

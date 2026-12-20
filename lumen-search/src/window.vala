@@ -271,7 +271,7 @@ namespace LumenSearch {
 
         void open(ResultRow row, bool reveal) {
             var it = row.hit.item;
-            var ctx = get_display().get_app_launch_context();
+            var ctx = LumenCommon.app_scope_context(get_display().get_app_launch_context());
             try {
                 if (it.app != null) it.app.launch(null, ctx);
                 else if (reveal) show_in_folder(it.uri);
