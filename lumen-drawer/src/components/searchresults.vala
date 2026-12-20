@@ -24,6 +24,7 @@ public class SearchResults : Gtk.Box {
             vexpand            = true,
             column_homogeneous = true,
             row_homogeneous    = true,
+            row_spacing        = 16,
         };
         grid.add_css_class("page");
 

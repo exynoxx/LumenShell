@@ -32,7 +32,7 @@ lumen-panel ──Wayfire IPC──▶ lumen-peek/toggle                 (launch
 
  lumen-drawer (BOTTOM-layer always-on app drawer; revealed by a peek plugin, never by itself)
      │ Wayfire IPC ──▶ lumen-peek/stop   (startup, launch, ESC)
-     │             ──▶ lumen-peek/grid {x,y,w,h,cols,rows}  (only fly-peek registers it; harmless unknown-method elsewhere; `send_method`'s optional `data` arg)
+     │             ──▶ lumen-peek/grid {x,y,w,h,cols,rows,output}  (only fly-peek registers it; harmless unknown-method elsewhere; `send_method`'s optional `data` arg)
  wayfire-desktop-peek: no Vala caller — its own <super>D binding only
 
  host keys / sysfs ──▶ lumen-osdctl ──DBus──▶ lumen-osd  (org.lumenshell.OSD1)

@@ -84,12 +84,12 @@ public class SniMenu : GLib.Object {
         var row = new Gtk.Button() { sensitive = enabled };
         row.add_css_class("systray-menu-item");
 
-        var content = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 8);
+        var content = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 6);
 
         string toggle = lookup_string(props, "toggle-type") ?? "";
         if (toggle != "") {
             int state = lookup_int(props, "toggle-state", 0);
-            var mark = new Gtk.Image() { pixel_size = 16 };
+            var mark = new Gtk.Image() { pixel_size = 13 };
             if (state == 1)
                 mark.set_from_icon_name(toggle == "radio"
                     ? "radio-checked-symbolic" : "object-select-symbolic");
@@ -97,7 +97,7 @@ public class SniMenu : GLib.Object {
         } else {
             string? icon = lookup_string(props, "icon-name");
             if (icon != null && icon != "") {
-                var img = new Gtk.Image() { pixel_size = 16 };
+                var img = new Gtk.Image() { pixel_size = 13 };
                 img.set_from_icon_name(icon);
                 content.append(img);
             } else {
@@ -107,7 +107,7 @@ public class SniMenu : GLib.Object {
                 if (data != null) {
                     try {
                         var tex = Gdk.Texture.from_bytes(data.get_data_as_bytes());
-                        var img = new Gtk.Image.from_paintable(tex) { pixel_size = 16 };
+                        var img = new Gtk.Image.from_paintable(tex) { pixel_size = 13 };
                         content.append(img);
                     } catch (Error e) { /* undecodable image; render label only */ }
                 }
@@ -122,7 +122,7 @@ public class SniMenu : GLib.Object {
         content.append(lbl);
 
         if (is_submenu) {
-            var arrow = new Gtk.Image() { pixel_size = 16 };
+            var arrow = new Gtk.Image() { pixel_size = 13 };
             arrow.set_from_icon_name("pan-end-symbolic");
             content.append(arrow);
         }

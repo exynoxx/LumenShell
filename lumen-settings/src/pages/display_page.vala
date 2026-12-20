@@ -228,10 +228,49 @@ namespace LumenSettings {
                     mark_dirty();
                 });
                 bl.add(or_row);
+
+                bl.add(build_scale_row(o));
             }
 
             controls_holder.append(bl);
             building = false;
+        }
+
+        // Percent ints, not decimals: no locale comma anywhere. "0" = automatic, i.e.
+        // whatever lumen-session assigns from the EDID size (shown in the label).
+        Gtk.Widget build_scale_row(OutputInfo o) {
+            int[] steps = { 100, 125, 150, 175, 200, 250, 300 };
+            int cur = (int) Math.round(o.scale_override * 100);
+            string[] labels = { "Automatic (%d%%)".printf((int) Math.round(o.auto_scale * 100)) };
+            string[] values = { "0" };
+            bool listed = cur == 0;
+            foreach (var p in steps) {
+                labels += "%d%%".printf(p);
+                values += p.to_string();
+                listed |= p == cur;
+            }
+            if (!listed) { labels += "%d%%".printf(cur); values += cur.to_string(); }
+
+            var row = new ComboRow("Scale", labels, values, cur.to_string());
+            row.value_changed.connect((v) => {
+                if (building) return;
+                o.scale_override = int.parse(v) / 100.0;
+                o.scale = o.scale_override > 0 ? o.scale_override : o.auto_scale;
+                repack_working();
+                arranger.queue_draw();
+                mark_dirty();
+            });
+            return row;
+        }
+
+        // A scale change resizes the screen's logical box: lay the enabled screens
+        // out left to right again (x order) so none overlap or leave a gap.
+        void repack_working() {
+            var order = new Gee.ArrayList<OutputInfo>();
+            foreach (var w in working) if (w.enabled) order.add(w);
+            order.sort((a, b) => a.pos_x - b.pos_x);
+            int x = 0;
+            foreach (var w in order) { w.pos_x = x; w.pos_y = 0; x += w.eff_width(); }
         }
 
         int enabled_count() {
@@ -274,6 +313,7 @@ namespace LumenSettings {
             DiagLog.log("page: KEEP — persisting to disk");
             stop_countdown();
             persist();
+            foreach (var o in working) DisplayProfileStore.set_scale_override(o.identity, o.scale_override);
             save_profile();
             baseline = clone_list(working);
             apply_btn.sensitive = false;
@@ -326,25 +366,9 @@ namespace LumenSettings {
         // Remember this layout, keyed by the connected monitor set (EDID), so
         // the lumen-session daemon can re-apply it when the same set reconnects.
         void save_profile() {
-            // connector name -> stable EDID identity, from the live heads.
-            var ident = new Gee.HashMap<string, string>();
-            WLHooks.output_mgmt_for_each_head_identity((idx, name, make, model, serial, desc) => {
-                ident.set(name, DisplayProfileStore.identity_for(make, model, serial, desc, name));
-            });
-
-            var ids = new GenericArray<string>();
-            var names = new GenericArray<string>();
-            foreach (var o in working) {
-                ids.add(ident.has_key(o.name) ? ident.get(o.name)
-                        : DisplayProfileStore.identity_for("", "", "", o.description, o.name));
-                names.add(o.name);
-            }
-            DisplayProfileStore.disambiguate(ids, names);
-
             var prof = new DisplayProfile();
-            int n = 0;
             foreach (var o in working) {
-                var id = ids.get(n++);
+                var id = o.identity;   // EDID-based, disambiguated in enumerate()
                 prof.outputs.add(id);
                 var s = new DisplayOutputState();
                 s.enabled = o.enabled && o.current_mode != null;

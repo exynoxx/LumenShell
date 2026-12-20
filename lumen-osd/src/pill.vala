@@ -34,6 +34,9 @@ public class Pill : Gtk.Box {
         label.set_halign(Gtk.Align.CENTER);
         label.set_valign(Gtk.Align.CENTER);
         label.set_visible(false);
+        // Long custom text would otherwise widen the window past the monitor.
+        label.set_ellipsize(Pango.EllipsizeMode.END);
+        label.set_max_width_chars(40);
         inner.append(label);
 
         append(inner);

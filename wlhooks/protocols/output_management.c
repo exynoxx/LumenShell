@@ -27,6 +27,7 @@ typedef struct {
     int32_t x, y;
     int32_t transform;
     double  scale;
+    int32_t w_mm, h_mm;    // physical size; 0 = unknown (projectors, some TVs)
     om_mode_t modes[OM_MAX_MODES];
     int     mode_count;
     struct zwlr_output_mode_v1 *current_mode_proxy;  // resolved to index lazily
@@ -107,7 +108,8 @@ static void head_description(void *data, struct zwlr_output_head_v1 *h, const ch
     snprintf(hd->desc, sizeof(hd->desc), "%s", d ? d : "");
 }
 static void head_physical_size(void *data, struct zwlr_output_head_v1 *h, int32_t w, int32_t hh) {
-    (void) data; (void) h; (void) w; (void) hh;
+    (void) h; om_head_t *hd = data;
+    hd->w_mm = w; hd->h_mm = hh;
 }
 static void head_mode(void *data, struct zwlr_output_head_v1 *h, struct zwlr_output_mode_v1 *m) {
     (void) h; om_head_t *hd = data;
@@ -307,6 +309,14 @@ void wlhooks_output_mgmt_for_each_head_identity(output_mgmt_head_id_cb cb, void 
         if (h->finished) continue;
         cb(i, h->name, h->make, h->model, h->serial, h->desc, user_data);
     }
+}
+
+int wlhooks_output_mgmt_head_physical_size(int head_idx, int *w_mm, int *h_mm) {
+    *w_mm = *h_mm = 0;
+    if (head_idx < 0 || head_idx >= s_head_count || s_heads[head_idx].finished) return -1;
+    *w_mm = s_heads[head_idx].w_mm;
+    *h_mm = s_heads[head_idx].h_mm;
+    return 0;
 }
 
 void wlhooks_output_mgmt_for_each_mode(int head_idx, output_mgmt_mode_cb cb, void *user_data) {

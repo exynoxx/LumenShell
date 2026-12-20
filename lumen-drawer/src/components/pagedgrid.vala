@@ -39,14 +39,27 @@ public class PagedGrid : Gtk.Box {
         var root = get_root() as Gtk.Widget;
         Graphene.Rect b = Graphene.Rect();
         if (root == null || !compute_bounds(root, out b)) return;
-        int mx = LumenDrawer.DrawerConfig.margin_x, my = LumenDrawer.DrawerConfig.margin_y;
+        var pg = carousel.get_nth_page(0);
+        int mx = pg.margin_start, my = pg.margin_top;
         int x = (int) b.origin.x + mx, y = (int) b.origin.y + my, w = (int) b.size.width - 2 * mx, h = (int) b.size.height - 2 * my;
         if (x == last_x && y == last_y && w == last_w && h == last_h) return;
         last_x = x; last_y = y; last_w = w; last_h = h;
         // cols/rows are fixed after DrawerConfig.load(), so the rect alone decides.
-        var data = "{\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"cols\":%d,\"rows\":%d}".printf(
-            x, y, w, h, LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows);
+        // One drawer per monitor: fly-peek keys grids by output name. Ask layer-shell
+        // for the pinned monitor: get_monitor_at_surface() answers the first monitor
+        // until the surface has entered one, so every drawer claimed the same output.
+        var mon = GtkLayerShell.get_monitor((Gtk.Window) root) ?? get_display().get_monitor_at_surface(get_native().get_surface());
+        var conn = mon != null ? (mon.get_connector() ?? "") : "";
+        var data = "{\"x\":%d,\"y\":%d,\"w\":%d,\"h\":%d,\"cols\":%d,\"rows\":%d,\"output\":\"%s\"}".printf(
+            x, y, w, h, LumenDrawer.DrawerConfig.cols, LumenDrawer.DrawerConfig.rows, conn);
         Idle.add(() => { LumenCommon.WayfireIpc.send_method("lumen-peek/grid", data); return Source.REMOVE; });
+    }
+
+    public void set_page_margin_y(int m) {
+        for (uint i = 0; i < carousel.n_pages; i++) {
+            var pg = carousel.get_nth_page(i);
+            pg.margin_top = pg.margin_bottom = m;
+        }
     }
 
     private void on_carousel_page_changed(uint index) {
@@ -87,6 +100,7 @@ public class PagedGrid : Gtk.Box {
             vexpand            = true,
             column_homogeneous = true,
             row_homogeneous    = true,
+            row_spacing        = 16,
         };
         grid.add_css_class("page");
 

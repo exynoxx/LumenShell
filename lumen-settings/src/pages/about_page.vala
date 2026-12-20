@@ -65,7 +65,8 @@ namespace LumenSettings {
 
         Adw.ActionRow make_row(string key) {
             var row = new Adw.ActionRow() {
-                title = key, subtitle = "…", use_markup = false, subtitle_selectable = true,
+                use_markup = false,
+                title = key, subtitle = "…", subtitle_selectable = true,
             };
             row.add_css_class("property");
             rows[key] = row;

@@ -1,10 +1,6 @@
 public class LauncherButton : Gtk.Button {
 
-    public static int ICON_SIZE;
-
-    public static void init_sizes () {
-        ICON_SIZE = PanelConfig.px(40);
-    }
+    public const int ICON_SIZE = 32;
 
     public LauncherButton () {
         add_css_class("launcher-button");

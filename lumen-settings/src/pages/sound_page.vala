@@ -307,7 +307,7 @@ namespace LumenSettings {
 
         AppRowWidgets make_app_row(StreamInfo s) {
             var aw = new AppRowWidgets();
-            aw.row      = new Adw.ActionRow() { title = s.app_name, use_markup = false };
+            aw.row      = new Adw.ActionRow() { use_markup = false, title = s.app_name };
             aw.scale    = make_scale(0, 100);
             aw.mute_btn = flat_icon_button("audio-volume-high-symbolic");
             aw.label    = pct_label();

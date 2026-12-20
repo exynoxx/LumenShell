@@ -2,7 +2,7 @@
 public class PanelConfig {
     public static bool at_top = false;
 
-    public enum OpenIndicator { SHADE, DOT, TICKS, PIP, EMBER, SEGMENTS, DIM_CLOSED, GLASS, ROUND, NONE }
+    public enum OpenIndicator { SHADE, DOT, TICKS, EMBER, SEGMENTS, DIM_CLOSED, GLASS, ROUND, NONE }
     public static OpenIndicator open_indicator = OpenIndicator.SHADE;
 
     public enum ActiveIndicator { UNDERLINE, PILL, TINT, CARET, COLUMN, SPLIT, SUNSHINE, GLASS, CIRCLE }
@@ -32,20 +32,9 @@ public class PanelConfig {
     public static string[] tray_order = {};
     public static string[] tray_disabled = {};
 
-    // Panel height in px, 40–60 (same range as lumen-settings' Size row). Strip sizes
-    // are designed at 60 and scaled by k; popups keep their design size.
-    public static int size;
-    public static double k;
-
-    public static int px (int n) {
-        return (int) Math.round(n * k);
-    }
-
     public static void load () {
         var cfg = new LumenCommon.ThemeJson(LumenCommon.Paths.panel_json());
 
-        size              = cfg.get_int("panel.size", 60).clamp(40, 60);
-        k                 = size / 60.0;
         at_top            = cfg.get_str("position", "") == "top";
         open_indicator    = parse_indicator(cfg.get_str("app.open-indicator", ""));
         active_indicator  = parse_active_indicator(cfg.get_str("app.active-indicator", ""));
@@ -96,7 +85,6 @@ public class PanelConfig {
         switch (s) {
             case "dot":     return OpenIndicator.DOT;
             case "ticks":   return OpenIndicator.TICKS;
-            case "pip":     return OpenIndicator.PIP;
             case "ember":   return OpenIndicator.EMBER;
             case "segments":   return OpenIndicator.SEGMENTS;
             case "dim-closed": return OpenIndicator.DIM_CLOSED;
@@ -117,7 +105,6 @@ public class PanelConfig {
             case "sunshine":  return ActiveIndicator.SUNSHINE;
             case "glass":     return ActiveIndicator.GLASS;
             case "circle":    return ActiveIndicator.CIRCLE;
-            case "underline": return ActiveIndicator.UNDERLINE;
             default:          return ActiveIndicator.UNDERLINE;
         }
     }

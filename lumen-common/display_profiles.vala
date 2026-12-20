@@ -70,6 +70,47 @@ public class DisplayProfileStore {
         return scale > 0 ? (int) (px / scale) : px;
     }
 
+    // Output scale for a monitor nobody has configured: 120 PPI per 1.0, in 0.25 steps,
+    // 1.0–3.0 (Dell 24" 1080p 92 PPI → 1.0; 14" 1920×1200 161 PPI → 1.25). Under 100 mm
+    // wide counts as unknown: projectors/TVs report 0 or an aspect ratio in cm.
+    // ponytail: one PPI curve for laptops and desktops; add a viewing-distance factor
+    // (laptops sit closer) if laptop defaults come out too small.
+    public static double default_scale(int w_px, int h_px, int w_mm, int h_mm) {
+        if (w_mm < 100 || h_mm <= 0) return 1.0;
+        double ppi = Math.hypot(w_px, h_px) / (Math.hypot(w_mm, h_mm) / 25.4);
+        return (Math.round(ppi / 120.0 * 4) / 4).clamp(1.0, 3.0);
+    }
+
+    // The scale lumen gives a monitor: the user's per-screen override (Settings →
+    // Display → Scale) if set, else default_scale(). Every head, every set.
+    public static double scale_for(string identity, int w_px, int h_px, int w_mm, int h_mm) {
+        double? v = load_scales().get(identity);
+        return v != null && v > 0 ? v : default_scale(w_px, h_px, w_mm, h_mm);
+    }
+
+    // Per-screen overrides, top-level "scales": {identity: factor}. Absent = automatic.
+    public static HashTable<string, double?> load_scales() {
+        var map = new HashTable<string, double?>(str_hash, str_equal);
+        var root = read_root();
+        if (root == null || !root.has_member("scales")) return map;
+        var so = root.get_object_member("scales");
+        if (so != null) so.foreach_member((o, key, n) => {
+            // Range-checked: an early build wrote pointer bits (~1e-310) here.
+            if (n.get_value_type() == typeof(double) || n.get_value_type() == typeof(int64)) {
+                double v = n.get_double();
+                if (v >= 0.5 && v <= 4.0) map.set(key, v);
+            }
+        });
+        return map;
+    }
+
+    // v <= 0 clears the override (back to automatic).
+    public static void set_scale_override(string identity, double v) {
+        var scales = load_scales();
+        if (v > 0) scales.set(identity, v); else scales.remove(identity);
+        write(load(), scales);
+    }
+
     // Heads to light when a layout would enable none.
     public static bool[] pick_fallback(string[] connectors, bool lid_closed) {
         bool has_external = false;
@@ -92,20 +133,8 @@ public class DisplayProfileStore {
 
     public static GenericArray<DisplayProfile> load() {
         var list = new GenericArray<DisplayProfile>();
-        var p = path();
-        if (!FileUtils.test(p, FileTest.EXISTS)) return list;
-
-        var parser = new Json.Parser();
-        try {
-            parser.load_from_file(p);
-        } catch (Error e) {
-            warning("display-profiles: parse %s: %s", p, e.message);
-            return list;
-        }
-        var root = parser.get_root();
-        if (root == null || root.get_node_type() != Json.NodeType.OBJECT) return list;
-        var obj = root.get_object();
-        if (!obj.has_member("profiles")) return list;
+        var obj = read_root();
+        if (obj == null || !obj.has_member("profiles")) return list;
         var arr = obj.get_array_member("profiles");
         if (arr == null) return list;
 
@@ -141,9 +170,32 @@ public class DisplayProfileStore {
         return list;
     }
 
+    static Json.Object? read_root() {
+        var p = path();
+        if (!FileUtils.test(p, FileTest.EXISTS)) return null;
+        var parser = new Json.Parser();
+        try {
+            parser.load_from_file(p);
+        } catch (Error e) {
+            warning("display-profiles: parse %s: %s", p, e.message);
+            return null;
+        }
+        var root = parser.get_root();
+        return root != null && root.get_node_type() == Json.NodeType.OBJECT ? root.get_object() : null;
+    }
+
+    // Keeps the per-screen scale overrides already in the file.
     public static void save(GenericArray<DisplayProfile> profiles) {
+        write(profiles, load_scales());
+    }
+
+    static void write(GenericArray<DisplayProfile> profiles, HashTable<string, double?> scales) {
         var builder = new Json.Builder();
         builder.begin_object();
+        builder.set_member_name("scales");
+        builder.begin_object();
+        scales.foreach((id, v) => { builder.set_member_name(id); builder.add_double_value(v); });
+        builder.end_object();
         builder.set_member_name("profiles");
         builder.begin_array();
         for (int i = 0; i < profiles.length; i++) {

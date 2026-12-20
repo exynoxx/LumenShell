@@ -101,9 +101,25 @@ namespace LumenSession {
         var st = h.to_state();
         var m = h.preferred_mode();
         st.enabled = true;
+        st.scale = h.lumen_scale();
         if (m != null) { st.width = m.width; st.height = m.height; st.refresh_mhz = m.refresh_mhz; }
         st.x = x; st.y = 0;
         return st;
+    }
+
+    // A new scale changes logical widths, so x positions laid out for the old one
+    // would leave gaps or overlaps: lay the enabled heads out again left to right.
+    static void repack_rescaled(GenericArray<DisplayOutputState> want, double[] laid_out_at) {
+        bool rescaled = false;
+        for (int i = 0; i < want.length; i++)
+            rescaled |= want.get(i).enabled && Math.fabs(want.get(i).scale - laid_out_at[i]) > 0.001;
+        if (!rescaled) return;
+
+        var order = new GenericArray<DisplayOutputState>();
+        foreach (var st in want.data) if (st.enabled) order.add(st);
+        order.sort((a, b) => a.x - b.x);
+        int x = 0;
+        foreach (var st in order.data) { st.x = x; st.y = 0; x += logical_width(st); }
     }
 
     static bool same(DisplayOutputState a, DisplayOutputState b) {
@@ -129,7 +145,10 @@ namespace LumenSession {
             message("lumen-session: no saved profile for set [%s]",
                     DisplayProfileStore.set_key_for(keys));
 
+        // Every head gets lumen's scale (override, else EDID default); the positions
+        // were laid out at the profile's (or live) scale, so repack if that differs.
         var want = new GenericArray<DisplayOutputState>();
+        double[] laid_out_at = {};
         foreach (var h in heads.data) {
             var st = prof != null ? prof.states.get(h.identity) : null;
             if (st == null) {
@@ -138,8 +157,11 @@ namespace LumenSession {
                 st.enabled = st.enabled && st.width > 0 && st.height > 0;
                 if (st.scale <= 0) st.scale = h.scale;
             }
+            laid_out_at += st.scale;
+            st.scale = h.lumen_scale();
             want.add(st);
         }
+        repack_rescaled(want, laid_out_at);
 
         bool lid = lid_closed();
         bool has_external = false;

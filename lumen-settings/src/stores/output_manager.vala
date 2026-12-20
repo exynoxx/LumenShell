@@ -74,7 +74,10 @@ namespace LumenSettings {
         public int    pos_y;
         public OutputTransform transform = OutputTransform.NORMAL;
         public bool   enabled = true;
-        public double scale = 1.0;   // read-only; not exposed in UI yet
+        public double scale = 1.0;   // live / applied
+        public string identity = "";        // DisplayProfileStore key (EDID-based)
+        public double auto_scale = 1.0;     // what lumen picks from the EDID size
+        public double scale_override = 0;   // user's per-screen choice; 0 = automatic
 
         // Logical on-screen size (mode + transform + scale): the space positions live in.
         public int eff_width() {
@@ -93,6 +96,7 @@ namespace LumenSettings {
             o.name = name; o.description = description;
             o.pos_x = pos_x; o.pos_y = pos_y;
             o.transform = transform; o.enabled = enabled; o.scale = scale;
+            o.identity = identity; o.auto_scale = auto_scale; o.scale_override = scale_override;
             foreach (var m in modes) {
                 var nm = new OutputMode();
                 nm.width = m.width; nm.height = m.height; nm.refresh = m.refresh;
@@ -162,13 +166,33 @@ namespace LumenSettings {
                 idxs.add(idx);
             });
 
+            var ident = new Gee.HashMap<string, string>();
+            WLHooks.output_mgmt_for_each_head_identity((idx, name, make, model, serial, desc) => {
+                ident.set(name, DisplayProfileStore.identity_for(make, model, serial, desc, name));
+            });
+            var ids = new GenericArray<string>();
+            var names = new GenericArray<string>();
+            foreach (var o in outs) {
+                ids.add(ident.has_key(o.name) ? ident.get(o.name)
+                        : DisplayProfileStore.identity_for("", "", "", o.description, o.name));
+                names.add(o.name);
+            }
+            DisplayProfileStore.disambiguate(ids, names);
+            var overrides = DisplayProfileStore.load_scales();
+
             for (int i = 0; i < outs.size; i++) {
                 var o = outs.get(i);
+                o.identity = ids.get(i);
+                double? ov = overrides.get(o.identity);
+                o.scale_override = ov != null ? ov : 0;
+                int w_mm, h_mm;
+                WLHooks.output_mgmt_head_physical_size(idxs.get(i), out w_mm, out h_mm);
                 WLHooks.output_mgmt_for_each_mode(idxs.get(i), (hidx, w, h, mhz, preferred, current) => {
                     var m = new OutputMode();
                     m.width = w; m.height = h; m.refresh = mhz / 1000.0;
                     o.modes.add(m);
                     if (current) o.current_mode = m;
+                    if (preferred) o.auto_scale = DisplayProfileStore.default_scale(w, h, w_mm, h_mm);
                 });
             }
 

@@ -83,6 +83,8 @@ public class ControlCenter : Gtk.Box {
 
         var battery = mods.lookup ("battery");
         if (battery != null) home.append (wrap_card (battery.home_tile ()));
+
+        home.append (build_toggles_row ());
     }
 
     // Inline, not a module: brightness has no tray icon.
@@ -111,21 +113,6 @@ public class ControlCenter : Gtk.Box {
         });
         row.append (slider);
 
-        // Caffeine: a zwp_idle_inhibitor silences ext-idle-notify (auto-lock, DPMS) and a
-        // logind idle inhibitor blocks IdleAction suspend. Runtime-only.
-        var cup_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
-        cup_btn.add_css_class ("cc-toggle");
-        var cup_img = new Gtk.Image () { pixel_size = 20 };
-        cup_img.set_from_paintable (CcStyle.icon ("coffee"));
-        cup_btn.set_child (cup_img);
-        cup_btn.clicked.connect (() => {
-            caffeine_on = !caffeine_on;
-            if (caffeine_on) cup_btn.add_css_class ("on");
-            else             cup_btn.remove_css_class ("on");
-            set_caffeine (caffeine_on);
-        });
-        row.append (cup_btn);
-
         // Optimistic local state: wayfire-night-light has no state-query verb.
         var moon_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         moon_btn.add_css_class ("cc-toggle");
@@ -141,19 +128,47 @@ public class ControlCenter : Gtk.Box {
 #endif
         });
         row.append (moon_btn);
+        return row;
+    }
 
+    // Bottom row: separate full-width pill toggles (icon + name), GNOME quick-settings style.
+    Gtk.Widget build_toggles_row () {
+        var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12) { homogeneous = true };
+        row.append (build_caffeine_button ());
         row.append (build_dnd_button ());
         return row;
     }
 
+    Gtk.Button pill (string icon, string text) {
+        var btn = new Gtk.Button ();
+        btn.add_css_class ("cc-toggle");
+        btn.add_css_class ("cc-pill");
+        var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+        var img = new Gtk.Image () { pixel_size = 20 };
+        img.set_from_paintable (CcStyle.icon (icon));
+        box.append (img);
+        box.append (new Gtk.Label (text) { xalign = 0, ellipsize = Pango.EllipsizeMode.END });
+        btn.set_child (box);
+        return btn;
+    }
+
+    Gtk.Widget build_caffeine_button () {
+        // Caffeine: a zwp_idle_inhibitor silences ext-idle-notify (auto-lock, DPMS) and a
+        // logind idle inhibitor blocks IdleAction suspend. Runtime-only.
+        var cup_btn = pill ("coffee", "Caffeine");
+        cup_btn.clicked.connect (() => {
+            caffeine_on = !caffeine_on;
+            if (caffeine_on) cup_btn.add_css_class ("on");
+            else             cup_btn.remove_css_class ("on");
+            set_caffeine (caffeine_on);
+        });
+        return cup_btn;
+    }
+
     // A foreign notification daemon lacks the property, which leaves the button insensitive.
     Gtk.Widget build_dnd_button () {
-        var btn = new Gtk.Button () { valign = Gtk.Align.CENTER, sensitive = false,
-                                      tooltip_text = "Do Not Disturb" };
-        btn.add_css_class ("cc-toggle");
-        var img = new Gtk.Image () { pixel_size = 20 };
-        img.set_from_paintable (CcStyle.icon ("bell-off"));
-        btn.set_child (img);
+        var btn = pill ("bell-off", "Do Not Disturb");
+        btn.sensitive = false;
 
         DBusProxy.create_for_bus.begin (
             BusType.SESSION, DBusProxyFlags.DO_NOT_AUTO_START, null,

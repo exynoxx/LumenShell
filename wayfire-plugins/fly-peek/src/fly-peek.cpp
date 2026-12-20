@@ -6,8 +6,8 @@
 // buffer cut into grid cells via texture source boxes (zero-copy; a render into
 // `drawer_buf` only when the surface has subsurfaces or a crop/transform). Frame
 // callbacks are sent by hand so the drawer keeps drawing. Where the grid is comes
-// from lumen-drawer itself: `lumen-peek/grid {x,y,w,h,cols,rows}`, surface-local,
-// sent whenever its grid is allocated.
+// from lumen-drawer itself: `lumen-peek/grid {x,y,w,h,cols,rows,output}`, surface-local,
+// sent whenever its grid is allocated; one drawer per output, so keyed by output name.
 //
 // Coordinates are output-local logical px everywhere except texture source boxes,
 // which are buffer px (logical x scale).
@@ -29,7 +29,9 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 #define fly_log(...) lumen::file_log("/tmp/wayfire-fly-peek.log", __VA_ARGS__)
@@ -37,12 +39,24 @@
 namespace
 {
 // Last grid the drawer reported, surface-local; empty until it reports.
-// Plugin-wide: there is one drawer.
+// Plugin-wide, keyed by output name ("" = sender named none).
 struct grid_report_t
 {
     wf::geometry_t rect{};
     int cols = 1, rows = 1;
-} g_grid;
+};
+std::map<std::string, grid_report_t> g_grids;
+
+grid_report_t grid_for(wf::output_t *o)
+{
+    auto it = g_grids.find(o->handle->name);
+    if (it == g_grids.end())
+    {
+        it = g_grids.find("");
+    }
+
+    return it == g_grids.end() ? grid_report_t{} : it->second;
+}
 }
 
 // Front of BOTTOM, where the (disabled) drawer would be: the drawer's frame, sliced.
@@ -100,7 +114,9 @@ class fly_tiles_render_instance_t :
             data.pass->add_texture(tex, data.target, self->tex_rect, damage ^ self->grid, chrome); // ^ = subtract
         }
 
-        if ((self->grid.width <= 0) || (self->grid.height <= 0))
+        // A grid outside the texture would sample past its edge (wlroots asserts).
+        if ((self->grid.width <= 0) || (self->grid.height <= 0) ||
+            (wf::geometry_intersection(self->grid, self->tex_rect) != self->grid))
         {
             return;
         }
@@ -156,10 +172,10 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
     // IDLE     drawer node disabled; no backdrop or tiles; no frame hook.
     // OPENING  backdrop + tiles in the scene, drawer node still disabled (the tiles
     //          draw its frame), frame hook on, progress 0 -> 1.
-    // OPEN     drawer node enabled and focused: the real, interactive drawer. Tiles
+    // OPEN     drawer node enabled (focused since OPENING): the real, interactive drawer. Tiles
     //          draw nothing, frame hook off, so an idle open drawer costs nothing.
     // CLOSING  as OPENING with progress -> 0; ends in hard_reset() -> IDLE.
-    // Toggle: IDLE -> OPENING, OPENING/OPEN -> CLOSING; ignored while CLOSING.
+    // Toggle: IDLE -> OPENING, OPENING/OPEN -> CLOSING, CLOSING -> OPENING.
     enum class state_t { IDLE, OPENING, OPEN, CLOSING };
     state_t state = state_t::IDLE;
 
@@ -225,7 +241,6 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             tiles_node->tex = {};
             drawer_buf.free();
             show_drawer(true);
-            lumen::focus_view(drawer_view);
             state = state_t::OPEN;
             output->render->rem_effect(&on_frame);
         } else if (state == state_t::CLOSING)
@@ -263,6 +278,16 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         {
             return start_open();
         }
+
+        if (state == state_t::CLOSING)
+        {
+            // Reverse mid-close, as OPENING reverses to CLOSING: a launcher click
+            // during the close isn't lost. The drawer still holds focus.
+            state = state_t::OPENING;
+            anim.animate((double) anim, 1.0);
+            return true;
+        }
+
         return ipc_stop();
     }
 
@@ -299,7 +324,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             return false;
         }
 
-        if (g_grid.rect.width <= 0)
+        if (grid_for(output).rect.width <= 0)
         {
             fly_log("start_open: no grid reported by the drawer yet; icons will only fade");
         }
@@ -332,6 +357,13 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         output->render->add_effect(&on_frame, wf::OUTPUT_EFFECT_PRE);
         state = state_t::OPENING;
         anim.animate(0.0, 1.0);
+        // Focus now, not on landing, so typing can start mid-flight. set_active_node
+        // only re-runs keyboard_refocus(), which skips disabled nodes: enable for the
+        // pick, then disable again. Keys still route to a disabled focused node, and
+        // capture_drawer() shows the typed text in the flying frame.
+        show_drawer(true);
+        lumen::focus_view(drawer_view);
+        show_drawer(false);
         return true;
     }
 
@@ -390,11 +422,12 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         }
 
         // The drawer avoids the panel's exclusive zone: shift by its origin.
-        tiles_node->grid  = g_grid.rect;
+        const auto g = grid_for(output);
+        tiles_node->grid  = g.rect;
         tiles_node->grid.x += o.x;
         tiles_node->grid.y += o.y;
-        tiles_node->cols  = g_grid.cols;
-        tiles_node->rows  = g_grid.rows;
+        tiles_node->cols  = g.cols;
+        tiles_node->rows  = g.rows;
     }
 
     // The one switch for the real drawer. set_node_enabled is a counter, so this
@@ -450,11 +483,14 @@ struct wayfire_fly_peek_plugin_t : lumen::ipc_plugin_t<wayfire_fly_peek_t>
             }
         }
 
-        g_grid.rect  = {data["x"].as_int(), data["y"].as_int(), data["w"].as_int(), data["h"].as_int()};
-        g_grid.cols  = std::max(1, data["cols"].as_int());
-        g_grid.rows  = std::max(1, data["rows"].as_int());
-        fly_log("grid %d,%d %dx%d cols=%d rows=%d", g_grid.rect.x, g_grid.rect.y,
-            g_grid.rect.width, g_grid.rect.height, g_grid.cols, g_grid.rows);
+        const std::string out = (data.has_member("output") && data["output"].is_string()) ?
+            data["output"].as_string() : "";
+        auto& g = g_grids[out];
+        g.rect  = {data["x"].as_int(), data["y"].as_int(), data["w"].as_int(), data["h"].as_int()};
+        g.cols  = std::max(1, data["cols"].as_int());
+        g.rows  = std::max(1, data["rows"].as_int());
+        fly_log("grid [%s] %d,%d %dx%d cols=%d rows=%d", out.c_str(), g.rect.x, g.rect.y,
+            g.rect.width, g.rect.height, g.cols, g.rows);
         res["result"] = "ok";
         return res;
     };

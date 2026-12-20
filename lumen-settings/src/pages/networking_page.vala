@@ -150,7 +150,7 @@ namespace LumenSettings {
                 foreach (var net in sorted_nets())
                     bl.add(make_wifi_row(net));
 
-                var hidden = new Adw.ActionRow() { title = "Connect to Hidden Network…", use_markup = false };
+                var hidden = new Adw.ActionRow() { use_markup = false, title = "Connect to Hidden Network…" };
                 hidden.add_prefix(new Gtk.Image.from_icon_name("list-add-symbolic"));
                 hidden.activatable = true;
                 hidden.activated.connect(() => prompt_hidden());
@@ -183,7 +183,7 @@ namespace LumenSettings {
             else if (net.is_secured())                sub = net.security;
             else                                      sub = "Open";
 
-            var row = new Adw.ActionRow() { title = net.ssid, subtitle = sub, use_markup = false };
+            var row = new Adw.ActionRow() { use_markup = false, title = net.ssid, subtitle = sub };
             row.add_prefix(new Gtk.Image.from_icon_name(signal_icon(net)));
             if (net.is_secured())
                 row.add_prefix(new Gtk.Image.from_icon_name("network-wireless-encrypted-symbolic"));
@@ -311,14 +311,14 @@ namespace LumenSettings {
 
         void build_wifi_details() {
             wifi_details_group = new Adw.PreferencesGroup() { title = "Wi-Fi details" };
-            wifi_ip_row   = new Adw.ActionRow() { title = "IPv4 address", use_markup = false };
-            wifi_gw_row   = new Adw.ActionRow() { title = "Gateway", use_markup = false };
-            wifi_dns_row  = new Adw.ActionRow() { title = "DNS", use_markup = false };
-            wifi_mac_row  = new Adw.ActionRow() { title = "Hardware address", use_markup = false };
-            wifi_sec_row  = new Adw.ActionRow() { title = "Security", use_markup = false };
-            wifi_band_row = new Adw.ActionRow() { title = "Band", use_markup = false };
+            wifi_ip_row   = new Adw.ActionRow() { use_markup = false, title = "IPv4 address" };
+            wifi_gw_row   = new Adw.ActionRow() { use_markup = false, title = "Gateway" };
+            wifi_dns_row  = new Adw.ActionRow() { use_markup = false, title = "DNS" };
+            wifi_mac_row  = new Adw.ActionRow() { use_markup = false, title = "Hardware address" };
+            wifi_sec_row  = new Adw.ActionRow() { use_markup = false, title = "Security" };
+            wifi_band_row = new Adw.ActionRow() { use_markup = false, title = "Band" };
 
-            wifi_pw_row = new Adw.ActionRow() { title = "Password", use_markup = false };
+            wifi_pw_row = new Adw.ActionRow() { use_markup = false, title = "Password" };
             wifi_pw_reveal = new Gtk.ToggleButton() {
                 icon_name = "view-reveal-symbolic",
                 tooltip_text = "Show password",
@@ -362,7 +362,7 @@ namespace LumenSettings {
         void build_ethernet() {
             var group = new Adw.PreferencesGroup() { title = "Ethernet" };
 
-            eth_status_row = new Adw.ActionRow() { title = "Wired connection", use_markup = false };
+            eth_status_row = new Adw.ActionRow() { use_markup = false, title = "Wired connection" };
             eth_status_row.add_prefix(new Gtk.Image.from_icon_name("network-wired-symbolic"));
             group.add(eth_status_row);
 
@@ -375,10 +375,10 @@ namespace LumenSettings {
             root_box.append(group);
 
             eth_details_group = new Adw.PreferencesGroup() { title = "Ethernet details" };
-            eth_ip_row  = new Adw.ActionRow() { title = "IPv4 address", use_markup = false };
-            eth_gw_row  = new Adw.ActionRow() { title = "Gateway", use_markup = false };
-            eth_dns_row = new Adw.ActionRow() { title = "DNS", use_markup = false };
-            eth_mac_row = new Adw.ActionRow() { title = "Hardware address", use_markup = false };
+            eth_ip_row  = new Adw.ActionRow() { use_markup = false, title = "IPv4 address" };
+            eth_gw_row  = new Adw.ActionRow() { use_markup = false, title = "Gateway" };
+            eth_dns_row = new Adw.ActionRow() { use_markup = false, title = "DNS" };
+            eth_mac_row = new Adw.ActionRow() { use_markup = false, title = "Hardware address" };
             eth_details_group.add(eth_ip_row);
             eth_details_group.add(eth_gw_row);
             eth_details_group.add(eth_dns_row);
@@ -461,11 +461,11 @@ namespace LumenSettings {
             root_box.append(bt_list_holder);
 
             bt_details_group = new Adw.PreferencesGroup() { title = "Device details" };
-            bt_name_row    = new Adw.ActionRow() { title = "Name", use_markup = false };
-            bt_type_row    = new Adw.ActionRow() { title = "Type", use_markup = false };
-            bt_battery_row = new Adw.ActionRow() { title = "Battery", use_markup = false };
-            bt_addr_row    = new Adw.ActionRow() { title = "Address", use_markup = false };
-            bt_paired_row  = new Adw.ActionRow() { title = "Paired", use_markup = false };
+            bt_name_row    = new Adw.ActionRow() { use_markup = false, title = "Name" };
+            bt_type_row    = new Adw.ActionRow() { use_markup = false, title = "Type" };
+            bt_battery_row = new Adw.ActionRow() { use_markup = false, title = "Battery" };
+            bt_addr_row    = new Adw.ActionRow() { use_markup = false, title = "Address" };
+            bt_paired_row  = new Adw.ActionRow() { use_markup = false, title = "Paired" };
             bt_details_group.add(bt_name_row);
             bt_details_group.add(bt_type_row);
             bt_details_group.add(bt_battery_row);
@@ -526,7 +526,7 @@ namespace LumenSettings {
             else if (d.paired)    sub = "Paired";
             else                  sub = "Available";
 
-            var row = new Adw.ActionRow() { title = d.name, subtitle = sub, use_markup = false };
+            var row = new Adw.ActionRow() { use_markup = false, title = d.name, subtitle = sub };
             row.add_prefix(new Gtk.Image.from_icon_name(bt_type_icon(d.dev_icon)));
             row.activatable = true;
             if (d.connected)

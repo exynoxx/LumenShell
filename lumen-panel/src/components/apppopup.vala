@@ -13,7 +13,7 @@ public class AppPopupMenu : Gtk.Popover {
         set_has_arrow(false);
         set_position(PanelConfig.at_top ? Gtk.PositionType.BOTTOM : Gtk.PositionType.TOP);
 
-        var box = new Gtk.Box(Gtk.Orientation.VERTICAL, 4);
+        var box = new Gtk.Box(Gtk.Orientation.VERTICAL, 3);
 
         title_label = new Gtk.Label(entry.display_name) {
             xalign = 0.5f,

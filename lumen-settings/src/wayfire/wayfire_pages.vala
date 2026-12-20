@@ -158,7 +158,8 @@ namespace LumenSettings.Wayfire {
 
         Gtk.ListBoxRow make_plugin_row(PluginDef p) {
             var ar = new Adw.ActionRow() {
-                title = p.short_label, subtitle = p.name, use_markup = false,
+                use_markup = false,
+                title = p.short_label, subtitle = p.name,
             };
             ar.activatable = true;
             ar.activated.connect(() => on_row_activated(ar));
@@ -190,7 +191,8 @@ namespace LumenSettings.Wayfire {
 
         Gtk.ListBoxRow make_section_row(string name) {
             var ar = new Adw.ActionRow() {
-                title = name, subtitle = "no metadata — raw editor", use_markup = false,
+                use_markup = false,
+                title = name, subtitle = "no metadata — raw editor",
             };
             ar.activatable = true;
             ar.activated.connect(() => on_row_activated(ar));

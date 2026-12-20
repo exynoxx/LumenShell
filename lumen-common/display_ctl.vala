@@ -59,6 +59,8 @@ public class DisplayCtl {
         public int    pos_y;
         public int    transform;
         public double scale;
+        public int    w_mm;         // physical size, 0 = unknown
+        public int    h_mm;
         public GenericArray<HeadMode> modes = new GenericArray<HeadMode>();
         public HeadMode? current_mode;
 
@@ -80,6 +82,12 @@ public class DisplayCtl {
         public int width_on_screen(HeadMode m) {
             bool portrait = (transform % 2) != 0;
             return DisplayProfileStore.logical(portrait ? m.height : m.width, scale);
+        }
+
+        // The scale lumen assigns: the user's per-screen override, else the EDID default.
+        public double lumen_scale() {
+            var m = preferred_mode();
+            return m == null ? scale : DisplayProfileStore.scale_for(identity, m.width, m.height, w_mm, h_mm);
         }
 
         public DisplayOutputState to_state() {
@@ -134,6 +142,7 @@ public class DisplayCtl {
             h.pos_x = x; h.pos_y = y;
             h.transform = transform;
             h.scale = scale;
+            WLHooks.output_mgmt_head_physical_size(idx, out h.w_mm, out h.h_mm);
             heads.add(h);
             by_name.set(name, h);
         });

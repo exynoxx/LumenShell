@@ -8,5 +8,6 @@ Headless (no GTK) session daemon. Job: **display-profile restore** — own `wl_d
 - wl fd watched via `IOChannel` → `output_mgmt_dispatch()`; `output_mgmt_register_outputs_changed`.
 - **Apply→done→apply loop guard lives in wlhooks** (callback fires only on connector-SET change), not here.
 - **Each restore is deferred to `Idle.add`** so `config_apply`'s synchronous roundtrip never reenters inside the fd-dispatch callback.
+- **Scale:** every head gets `Head.lumen_scale()` (per-screen override from Settings, else the EDID default), profile or not; the profile's own `scale` only says what its positions were laid out at. If any enabled head's scale differs from that, `repack_rescaled()` lays enabled heads left to right (x order, y=0). The panel is a fixed 48 logical px, so this is what makes it (and apps) a normal physical size. A head with no EDID size gets 1.0 unless overridden (Wayfire `[output] scale` is overruled).
 - Never applies a config enabling zero outputs.
 - No Wayland ⇒ exit 1 (`Restart=on-failure` retries). No wlr-output-management ⇒ exit **0** (permanent; no restart loop).

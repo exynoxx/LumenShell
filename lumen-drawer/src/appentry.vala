@@ -17,7 +17,7 @@ public class AppEntry {
 
     public void launch() {
         try {
-            info.launch(null, null);
+            info.launch(null, LumenCommon.app_scope_context());
         } catch (Error e) {
             stderr.printf("Failed to launch %s: %s\n", display_name, e.message);
         }

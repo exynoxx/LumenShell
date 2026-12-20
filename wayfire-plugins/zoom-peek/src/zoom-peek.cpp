@@ -238,12 +238,16 @@ class wayfire_zoom_peek_t : public wf::per_output_plugin_instance_t
 
         if (drawer_tr) // only exists with drawer_view; both cleared on unmap
         {
-            const float s = (float) (1.0 + ((double) initial_scale_opt - 1.0) * rest);
+            // Geometric, not linear: constant perceived zoom speed, so it keeps
+            // accelerating "past the camera" instead of stalling near the end.
+            const float s = (float) std::pow((double) initial_scale_opt, rest);
             auto n = drawer_view->get_transformed_node();
             n->begin_transform_update();
             drawer_tr->scale_x = s;
             drawer_tr->scale_y = s;
             drawer_tr->translation_y = (float) (-0.5 * H * rest);
+            // Fade as it flies out, so hiding at p=0 is invisible (no pop).
+            drawer_tr->alpha = (float) lumen::smoothstep(0.0, 0.6, p);
             n->end_transform_update();
         }
 

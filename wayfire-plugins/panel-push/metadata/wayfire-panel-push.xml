@@ -11,7 +11,7 @@
     <option name="push_px" type="int">
       <_short>Push distance (px)</_short>
       <_long>How far the scene slides away from the edge — should match the panel height.</_long>
-      <default>60</default>
+      <default>48</default>
       <min>0</min>
       <max>400</max>
     </option>

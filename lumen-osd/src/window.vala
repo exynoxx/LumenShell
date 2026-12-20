@@ -37,12 +37,21 @@ public class OsdWindow : Gtk.Window {
             centred = false;
         }
         if (get_child() != pill) set_child(pill);
+        fit();
     }
 
     // Win+P selector: drawn dead-center, regardless of the themed pill anchor.
     public void show_selector_view() {
         center_position();
         if (get_child() != selector) set_child(selector);
+        fit();
+    }
+
+    // Size to the current content. Without this the surface keeps an older, smaller
+    // size once a pill has shrunk (wide custom chip -> volume), clipping the picker.
+    // 1x1 = "smallest that fits", per gtk4-layer-shell's docs.
+    private void fit() {
+        set_default_size(1, 1);
     }
 
     // Exclusive grab so the picker sees the Super release that commits; dropped

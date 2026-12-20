@@ -59,6 +59,9 @@ stop_session() {
 }
 
 stop_session
+# The last session's cleanup can be cut short (SIGHUP): its units then crash-loop
+# on the dead display into StartLimitBurst, and this login's target starts none.
+systemctl --user reset-failed 'lumen@*' 2>/dev/null || true
 
 # Not exec'd, and SIGTERM (how GDM ends the session) is trapped, so the cleanup
 # below always runs.
@@ -70,5 +73,8 @@ wait "$wf_pid" || status=$?
 # A trapped signal interrupts the first wait; wait again for Wayfire to exit.
 wait "$wf_pid" 2>/dev/null || true
 
+# Teardown signals the whole session scope, our cleanup's systemctl calls too:
+# ignored dispositions are inherited across exec, so they run to the end.
+trap '' TERM HUP INT
 stop_session
 exit $status

@@ -1,5 +1,5 @@
-/* The panel strip. Every px here is scaled by panel.size / 60 (Theme.install);
-   the Control Center, menus and popovers live in style.css and never scale. */
+/* The panel strip (48 px high, in logical px: the monitor's output scale does the
+   rest). The Control Center, menus and popovers live in style.css. */
 
 window.lumen-panel,
 window.lumen-panel decoration {
@@ -22,21 +22,21 @@ window.lumen-panel.auto-hide .panel-strip {
    a CSS background would fill the full-size widget and snap. */
 .tray-bar {
     background: transparent;
-    border-radius: 18px;
-    margin-right: 20px;
-    margin-bottom: 6px;
+    border-radius: 14px;
+    margin-right: 16px;
+    margin-bottom: 5px;
     color: @tray_text;
 }
 
 /* Top panel: float off the top edge instead of the bottom. */
 .tray-bar.at-top {
-    margin-top: 6px;
+    margin-top: 5px;
     margin-bottom: 0;
 }
 
 .tray-icons {
     background: transparent;
-    padding: 0 10px;
+    padding: 0 8px;
 }
 
 .tray-pages {
@@ -46,23 +46,23 @@ window.lumen-panel.auto-hide .panel-strip {
 
 /* Passive status icons: the whole tray row is the click target. */
 .tray-icon {
-    min-width: 48px;
-    min-height: 48px;
+    min-width: 38px;
+    min-height: 38px;
     padding: 0;
     margin: 0 2px;
-    border-radius: 24px;
-    -gtk-icon-size: 22px;
+    border-radius: 19px;
+    -gtk-icon-size: 18px;
     color: @tray_text;
 }
 /* Subtle whole-row affordance that the compact bar is clickable. A class, not
    :hover — TrayBar drops it over SNI icons so their own hover disc shows. */
 .tray-icons.row-hover {
     background: @tray_icon_hover;
-    border-radius: 14px;
+    border-radius: 11px;
 }
 
 /* SNI app-tray. Items reuse .tray-icon chrome but in a tighter slot than the
-   48px system trays so several app icons don't crowd the bar. */
+   38px system trays so several app icons don't crowd the bar. */
 .systray {
     padding: 0;
 }
@@ -71,11 +71,11 @@ button.systray-item {
     background: transparent;
     border: none;
     box-shadow: none;
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 32px;
+    min-height: 32px;
     padding: 0;
     margin: 0;
-    border-radius: 20px;
+    border-radius: 16px;
     transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 button.systray-item:hover {
@@ -92,13 +92,13 @@ button.systray-item:hover {
 .tray-app-sep {
     background: alpha(@cc_separator, 1.8);
     min-width: 1px;
-    margin: 12px 8px;
+    margin: 10px 6px;
 }
 
 .clock {
-    padding: 0 14px;
-    margin: 0 4px;
-    border-radius: 10px;
+    padding: 0 11px;
+    margin: 0 3px;
+    border-radius: 8px;
     transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 .clock:hover {
@@ -106,15 +106,15 @@ button.systray-item:hover {
 }
 
 .app-row {
-    padding: 0 6px;
+    padding: 0 5px;
 }
 
 button.app-entry {
     background: transparent;
     border: none;
     box-shadow: none;
-    min-width: 70px;
-    min-height: 60px;
+    min-width: 56px;
+    min-height: 48px;
     padding: 0;
     margin: 0;
     border-radius: 0;
@@ -129,7 +129,7 @@ button.app-entry.hover-custom:hover:not(.dragging) {
 }
 button.app-entry.dragging {
     background: @app_hover;
-    border-radius: 8px;
+    border-radius: 6px;
 }
 
 /* Persistent app-drawer launcher button at the left edge of the panel. */
@@ -137,8 +137,8 @@ button.launcher-button {
     background: transparent;
     border: none;
     box-shadow: none;
-    min-width: 70px;
-    min-height: 60px;
+    min-width: 56px;
+    min-height: 48px;
     padding: 0;
     margin: 0;
     border-radius: 0;

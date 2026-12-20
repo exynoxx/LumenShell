@@ -1,16 +1,16 @@
 /* DBusMenu popover (right-click app-tray menus). */
 .systray-menu {
-    padding: 4px;
+    padding: 3px;
 }
 .systray-menu-box {
-    min-width: 160px;
+    min-width: 128px;
 }
 button.systray-menu-item {
     background: transparent;
     border: none;
     box-shadow: none;
-    padding: 6px 10px;
-    border-radius: 6px;
+    padding: 5px 8px;
+    border-radius: 5px;
     color: @tray_text;
 }
 button.systray-menu-item:hover {
@@ -27,7 +27,7 @@ button.systray-menu-item label {
 .clock-label {
     color: @tray_text;
     font-weight: 500;
-    font-size: 14px;
+    font-size: 15px;
     font-feature-settings: "tnum" 1;
 }
 
@@ -102,16 +102,16 @@ button.lumen-button.danger:active {
 popover.app-popup contents {
     background: @tray_background;
     color: @tray_text;
-    border-radius: 10px;
-    padding: 6px;
+    border-radius: 8px;
+    padding: 5px;
 }
 popover.app-popup button {
     color: @tray_text;
     background: transparent;
     border: none;
     box-shadow: none;
-    padding: 8px 12px;
-    border-radius: 6px;
+    padding: 6px 10px;
+    border-radius: 5px;
 }
 popover.app-popup button:hover {
     background: alpha(@tray_text, 0.2);
@@ -165,6 +165,12 @@ button.cc-toggle {
 button.cc-toggle:hover { background: alpha(@cc_button, 2); }
 button.cc-toggle.on { background: @cc_accent; color: @cc_on_accent; }
 button.cc-toggle.on:hover { background: #2B95FF; }
+button.cc-toggle.cc-pill {
+    min-height: 52px;
+    border-radius: 14px;
+    padding: 0 18px;
+}
+button.cc-pill label { font-size: 15px; font-weight: 600; }
 
 button.cc-nav {
     background: transparent;

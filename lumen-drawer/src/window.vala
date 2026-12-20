@@ -124,6 +124,8 @@ public class DrawerWindow : Gtk.ApplicationWindow {
     private PagedGrid grid;
     private SearchResults results;
     private PageDots dots;
+    private Gtk.Widget root_box;
+    private int fitted_h = -1;
 
     public DrawerWindow(Gtk.Application app, GenericArray<AppInfo> infos, Gdk.Monitor? monitor = null) {
         Object(application: app);
@@ -146,9 +148,9 @@ public class DrawerWindow : Gtk.ApplicationWindow {
         decorated = false;
         add_css_class("lumen-drawer-root");
 
+        install_css();
         build_ui();
         reload(infos);
-        install_css();
         install_key_controller();
 
         map.connect(() => {
@@ -213,6 +215,20 @@ public class DrawerWindow : Gtk.ApplicationWindow {
 
         dots.set_count(grid.page_count);
         reset_view();
+        if (fitted_h > 0) fit(fitted_h);
+    }
+
+    private void fit(int h) {
+        fitted_h = h;
+        int min_h, nat_h, mb, nb;
+        apply_margin_y(0);
+        root_box.measure(Gtk.Orientation.VERTICAL, -1, out min_h, out nat_h, out mb, out nb);
+        apply_margin_y(((h - min_h) / 2).clamp(0, LumenDrawer.DrawerConfig.margin_y));
+    }
+
+    private void apply_margin_y(int m) {
+        grid.set_page_margin_y(m);
+        results.margin_top = results.margin_bottom = m;
     }
 
     private void build_ui() {
@@ -248,27 +264,23 @@ public class DrawerWindow : Gtk.ApplicationWindow {
 
         results = new SearchResults();
         body_stack.add_named(results, "results");
-
-        body_stack.set_visible_child_name("grid");
         root.append(body_stack);
 
         dots = new PageDots(1);   // reload() sets the real count
         dots.page_clicked.connect((p) => grid.goto_page(p));
-        root.append(dots);
-
-        // Overlay keeps the hint out of the grid's layout so tiles never shift.
-        var overlay = new Gtk.Overlay();
-        overlay.set_child(root);
-
-        var hint = new Gtk.Label("Ctrl + click an app to run it as administrator") {
-            halign = Gtk.Align.CENTER,
-            valign = Gtk.Align.END,
-            margin_bottom = 90,
-        };
+        var hint = new Gtk.Label("Ctrl + click an app to run it as administrator") { halign = Gtk.Align.CENTER, margin_bottom = 12 };
         hint.add_css_class("drawer-hint");
-        overlay.add_overlay(hint);
+        root.append(hint);
+        root.append(dots);
+        root_box = root;
 
-        set_child(overlay);
+        var scroller = new Gtk.ScrolledWindow() { hscrollbar_policy = Gtk.PolicyType.NEVER, vscrollbar_policy = Gtk.PolicyType.EXTERNAL, child = root };
+        scroller.vadjustment.changed.connect(() => {
+            int h = (int) scroller.vadjustment.page_size;
+            if (h > 0 && h != fitted_h) Idle.add(() => { fit(h); return Source.REMOVE; });
+        });
+        scroller.vadjustment.value_changed.connect(() => scroller.vadjustment.value = 0);
+        set_child(scroller);
     }
 
     private static bool css_installed = false;

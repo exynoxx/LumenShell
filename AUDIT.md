@@ -149,7 +149,7 @@ Tags:
     [widgets/tray_registry.vala, main.vala:56-63,88]
 50. `delete` `PeekIpc` is four static one-liners, each with one caller. Call `WayfireIpc.send_method` inline. ~20
     [peek_ipc.vala]
-51. `shrink` `AppEntry` has a hand-rolled lazy static colour cache. Two instance fields set in the constructor would do. ~15
+51. **[DONE]** `shrink` `AppEntry` has a hand-rolled lazy static colour cache. Two instance fields set in the constructor would do. ~15
     [components/app.vala:198-213,225-230]
 52. `delete` `CcToggleRow`'s `compact` parameter: both callers pass `true`, so the `!compact` branch never runs. ~10
 53. `yagni` PanelConfig fills in a default tray order that `tray_enabled_order()` already fills, and the Gee copy plus the `catalog_has` scan are unnecessary. ~10
@@ -242,7 +242,7 @@ Scope: branch `fly-peek` @ `2d9d49c`, read-only. Four Sonnet sweeps (panel; comm
 
 ## Bugs (fix first)
 
-1. **Top-panel indicators on the wrong edge.** `draw_open_{dot,ticks,segments,pip,ember,shade}`, `draw_active_underline`, `draw_active_tint_bar` use `get_height() - …` and ignore `PanelConfig.at_top` (pill/caret/column/split honour it). Default config (shade + underline) is affected. One `edge_y(h, gap)` helper; flip the shade gradient too.
+1. **[DONE]** **Top-panel indicators on the wrong edge.** `draw_open_{dot,ticks,segments,pip,ember,shade}`, `draw_active_underline`, `draw_active_tint_bar` use `get_height() - …` and ignore `PanelConfig.at_top` (pill/caret/column/split honour it). Default config (shade + underline) is affected. One `edge_y(h, gap)` helper; flip the shade gradient too.
    [lumen-panel/src/components/app.vala:533,642,720-762]
 2. **Polkit identity switch burns an attempt and orphans a session.** `cancel()` emits `completed(false)` synchronously → `on_completed` counts a failure, shows "Sorry, try again", calls `start_session()`; then `restart_session` starts another. Three switches = "Authentication failed". Fix: `var old = session; session = null; old.completed.disconnect(on_completed); old.cancel();`
    [lumen-polkit-agent/src/auth_flow.vala:92-96]
@@ -375,19 +375,19 @@ Also: panel mixes Gee and GLib collections (−1 dependency if all GLib, see 202
 
 ## Stale docs (additions)
 
-CLAUDE.md on master also documents `depth-push` (plugin, option, panel `wayfire-depth-push/*` calls — branch `tray-depth-reveal` only), describes `TrayReveal` as a circular reveal (code is scale-from-corner), and omits `lumen-common/{css,draw,monitors,lock_proxy}.vala`, `Palette`, `Ini`, the `common_base`/`common_gtk` groups and the standalone `lumen-corner/` tree; lockscreen theme lists `accent`/`entry-border` keys that don't exist.
+CLAUDE.md on master also documents `depth-push` (plugin, option, panel `wayfire-depth-push/*` calls — branch `tray-depth-reveal` only), describes `TrayReveal` as a circular reveal (code is scale-from-corner), and omits `lumen-common/{css,draw,monitors,lock_proxy}.vala`, `Palette`, `Ini`, the `common_base`/`common_gtk` groups; lockscreen theme lists `accent`/`entry-border` keys that don't exist.
 
 ---
 
 # Quality rating — 2026-12-13
 
-Scope: `master` @ `1f45c23`, read-only. Three parallel reviewers (panel/drawer/osd/notifications/corner; common/settings/session/search/meson; plugins/wlhooks/lockscreen/polkit/tests). Question asked: *general code quality, simplicity first*. Items marked **(verified)** were re-checked by hand; the rest are reviewer findings. Already-listed items are cross-referenced, not repeated.
+Scope: `master` @ `1f45c23`, read-only. Three parallel reviewers (panel/drawer/osd/notifications; common/settings/session/search/meson; plugins/wlhooks/lockscreen/polkit/tests). Question asked: *general code quality, simplicity first*. Items marked **(verified)** were re-checked by hand; the rest are reviewer findings. Already-listed items are cross-referenced, not repeated.
 
 **Score: 6.5/10** (plugins+wlhooks+lockscreen 7, panel slice 6.5, common+settings 6). Full rebuild: zero Vala/C++ warnings (generated C uses `-w`). Strengths: comments record *why* and real hazards; careful state machines (`lock_gen`, search generation counters, sound in-flight/re-run flags); plugin duplication is reasonable given `common/` already holds the shared parts.
 
 ## Bugs / security (fix first)
 
-1. **Password-free unlock over the session bus (verified).** `Lock1.Unlock()` → `manager.unlock_now()`; any same-user process can drop the lock. `lumen-lockctl unlock` is the only caller; logind Unlock has its own path [logind.vala:76]. Delete both. [lumen-lockscreen/src/dbus.vala:24-26; lumen-lockctl/src/main.vala:8,28]
+1. **[DONE: `Lock1.Unlock`, `LockProxy.Unlock` and `lumen-lockctl unlock` removed]** **Password-free unlock over the session bus (verified).** `Lock1.Unlock()` → `manager.unlock_now()`; any same-user process can drop the lock. `lumen-lockctl unlock` is the only caller; logind Unlock has its own path [logind.vala:76]. Delete both. [lumen-lockscreen/src/dbus.vala:24-26; lumen-lockctl/src/main.vala:8,28]
 2. **nmcli locale still open (verified)** — 2026-11-07 "nmcli locale" item. No `run_capture` in nmcli.vala passes an env; `run_connect` uses bare `spawn_sync`. `Proc.run_capture(argv, {"LC_ALL=C"})` like pactl. [lumen-common/nmcli.vala:105,157,190,215,224,267]
 3. **Lockscreen password field hand-rolled.** Plain `Gtk.Text` + own Caps Lock detection; `Gtk.PasswordEntry` (non-pageable buffer, built-in caps warning) is already used by polkit-agent [lumen-polkit-agent/src/dialog.vala:106]. Password copied as immutable strings, never scrubbed. [lumen-lockscreen/src/widgets/password.vala:133,172-180; auth.vala:17; pam_auth.c:31]
 4. **Hung PAM locks the user out.** `authenticating` cleared only in the callback; no timeout/cancel. [lumen-lockscreen/src/manager.vala:210]
@@ -395,8 +395,7 @@ Scope: `master` @ `1f45c23`, read-only. Three parallel reviewers (panel/drawer/o
 6. **Hotplug leak confirmed by code** — re-audit #12 "Probable leak": AppBar connects to `ToplevelStore` and never disconnects; tray applets connect to shared services the same way. `control_center.vala:96` documents the fix but applies it to brightness only. [lumen-panel/src/components/panel.vala:303-306; wifi.vala:14; sound.vala:14; battery.vala:11; systray.vala:26]
 7. **Hidden Wi-Fi retry likely drops `hidden yes`.** Bad-password re-prompt goes `prompt_password` → `connect_to(..., false)`. [lumen-settings/src/pages/networking_page.vala:240-242,273]
 8. **`lumen-osdctl` exits 0 on DBus failure** — `send_show` returns void. [lumen-osdctl/src/main.vala]
-9. **lumen-corner adds a display-wide CssProvider per config reload** (never removed). [lumen-corner/main.vala:62-64]
-10. **Small.**
+9. **Small.**
     - `window_list.c` unchecked `calloc` [:241]; comment "Replay already-announced windows" vs code emitting the *un*announced ones [:323-327].
     - `idle.vala:422` hands an unowned delegate to C, which stores it globally — works only because the lambdas capture just `this`.
     - Search `hl.parse` result unchecked while `rgba()` beside it falls back [lumen-search/src/window.vala:301]; `toggle()` 500 ms timing hack [:108].
@@ -404,7 +403,7 @@ Scope: `master` @ `1f45c23`, read-only. Three parallel reviewers (panel/drawer/o
 
 ## Simplify
 
-- **`app.vala` (781 lines) god class**: window tracking, launch, drag, hover animation, tint sampling, colour matrix, all indicator drawing. Indicator *styles* stay (rejected above, product call); move drawing into an `indicators.vala` and fix re-audit #1 there with one `edge_y()`. [lumen-panel/src/components/app.vala]
+- **[DONE]** (drawing → `indicators.vala` with `edge_y()`; active state pushed from `AppBar.on_focused`, one colour-cache style) **`app.vala` (781 lines) god class**: window tracking, launch, drag, hover animation, tint sampling, colour matrix, all indicator drawing. Indicator *styles* stay (rejected above, product call); move drawing into an `indicators.vala` and fix re-audit #1 there with one `edge_y()`. [lumen-panel/src/components/app.vala]
 - **Output modes**: settings `OutputMode` stores refresh as `double` and rounds back to mHz ×3 — breaks the "millihertz ints end to end" rule and is a 4th mode type beside `HeadMode`. Fold into A3. [lumen-settings/src/stores/output_manager.vala:12,21,23]
 - **Config path outside `Paths`**: `~/.config/lumen-panel/pinned-apps.txt` built inline (wrong dir too, not `lumen-shell/`) — add to A9 with a migration read. [lumen-panel/src/components/panel.vala:297]
 - `networking_page.vala` 633 lines for Wi-Fi + Ethernet + BT; `clear_box` re-inlined in `display_page.vala:144-149`; hand-rolled array joins [networking_page.vala:169-180,517-531]; Ethernet switch subtitle says "connected" not "enabled" [:407].
@@ -412,13 +411,104 @@ Scope: `master` @ `1f45c23`, read-only. Three parallel reviewers (panel/drawer/o
 - `meson.build`: per-target `--pkg=` vala_args that Meson derives from `dependencies:`; `get_option(x).allowed() and dep.found()` — `found()` alone suffices with `required: feature`.
 - `lumen-session run_best_effort` builds a string then `Shell.parse_argv` — pass argv. [lumen-session/src/main.vala:57-70]
 - Naming: `sync_keyboard_mode()` only grabs focus [lumen-drawer/src/window.vala:177]; `private new bool has_default` shadows `Gtk.Widget.has_default` [lumen-notifications banner.vala:11].
-- Empty catches that silently default: [lumen-osd/src/state_watcher.vala:56,68; lumen-corner/config.vala:36]. Logging mix — see A25.
+- Empty catches that silently default: [lumen-osd/src/state_watcher.vala:56,68]. Logging mix — see A25.
 - Style: `foo ()` vs `foo()` mixed within components (control_center/tray applets vs rest). Pick one.
 
 ## Tests
 
 The three assert files fit the light-tests rule, but nothing covers the highest-risk code: PAM conversation (`pam_auth.c`), lock state machine, nmcli/pactl parsers. Cheapest high-value add: one parser test with da_DK-style fixtures. `fly_paths` NDEBUG — re-audit #12; also `build_by_default: false` [wayfire-plugins/fly-peek/meson.build:29].
 
-## Stale docs (additions)
+# Conventions audit — 2026-12-20
 
-`lumen-corner/` is not in the root `meson.build` and has its own ignored `build/` — either wire it in or document it as a separate project.
+Question: "is this the conventional way to do it?" Over-engineering secondary. Six parallel read-only reviewers; findings from code reading, not runtime.
+
+**Already conventional (don't re-raise):** plugins use per_output_plugin_t, simple_animation_t, option_wrapper_t, scene nodes, view_2d_transformer_t, method_repository_t. Lockscreen: surfaces after `locked`, PAM on worker thread, delay inhibitor released on `locked`, ext-idle-notify. Polkit agent `UnixSession(XDG_SESSION_ID)`. Brightness via logind `SetBrightness`. Bluetooth via BlueZ DBus. App scopes via StartTransientUnit. Session target BindsTo/Before graphical-session.target. Settings: Adw widgets throughout, `systemctl --user restart`, wayfire.ini via KeyFile. Drawer/search: `AppInfo.get_all()` + `should_show()` + AppInfoMonitor. Search: GApplication + async SPARQL. Screenpicker matches xdpw `chooser_type=simple`. DisplayCtl integer mHz; `Json.Generator.to_file` atomic. Layer-shell setup. Panel drag via GestureDrag (not DnD). Clock minute-aligned + resume resync.
+
+## Wrong convention, ranked
+
+1. **No activation token on launch.** `app_scope_context(null)` → plain `AppLaunchContext`. Default to `Gdk.Display.get_default().get_app_launch_context()`; fixes drawer + panel at once (search already right). Running single-instance apps not raised. [lumen-common/desktop_exec.vala:28; callers lumen-drawer/src/appentry.vala:20, lumen-panel/src/components/app.vala:165]
+2. **Wi-Fi via nmcli text** → NM DBus (libnm.vapi installed, or GDBus like btctl). PSK in `/proc/<pid>/cmdline` [nmcli.vala:245,257]; BAD_PASSWORD matches English stderr but no `LC_ALL=C` — nmcli errors are translated (da .mo installed) [:278-285]; connection NAME treated as SSID ("Foo 1" breaks) [query_connected/saved_ssids/connect]; TTL cache+mutex, poll, monitor-restart exist only for spawn cost [:82-126]. [lumen-common/nmcli.vala, wifi_service.vala]
+3. **Sound via pactl/wpctl/parec text** → libpulse + glib mainloop (vapis installed; pipewire-pulse serves it), `PA_STREAM_PEAK_DETECT` for meter. Refresh spawns clients whose events must be filtered [sound_service.vala:90-102]; `-f json` drops non-ASCII; spawn per slider write; dies without pulseaudio-utils. BT auto-switch [sound_service.vala:129-140] duplicates WirePlumber policy, run by panel *and* settings. Osdctl volume: 3–4 pactl per keypress + hand clamp [lumen-osdctl/src/backends.vala:228-267] — `wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+` on PipeWire.
+4. **Osdctl anti-repeat lock covers all actions** (bug). `lockf(F_TLOCK)` also gates `--display-mode/--display-current/--display-picker/--caps-lock`; Win+P silently skipped while a volume/brightness key repeats. Lock only volume/brightness. [lumen-osdctl/src/main.vala:162-165]
+5. **OSD watches a different backlight than the writer.** `discover()` = first `/sys/class/backlight/*`; writers use `Backlight.find()` ranking → wrong/spurious pills on acpi_video0+intel_backlight or ddcci. Use `find()`. 2 Hz poll forever; gsd-power uses udev `backlight` change events (poll acceptable). [lumen-osd/src/state_watcher.vala:28,71-92]
+6. **Session lookup by caller.** `backlight.vala` uses `session/auto` (panel runs outside session; `auto` display-session fallback needs systemd ≥252; also sync call per slider tick). `logind.vala` falls back to `GetSessionByPID`. Both break the "XDG_SESSION_ID, never PID" rule → `GetSession($XDG_SESSION_ID)` async. [lumen-common/backlight.vala:65; logind.vala:45-58]
+7. **Night light is a scene node, not gamma LUT.** Screenshots/screencast/portal share amber; blocks direct scanout. LUT = `wlr_output_state_set_gamma_lut`/wlr-gamma-control (wlsunset). Fade is a fair reason to keep node — accept knowingly. Hotplugged output while on gets OFF instance (`enabled` plugin-level) [:730]. [wayfire-plugins/night-light/src/night-light.cpp:494-585,678-684]
+8. **Peek snapshots bake root-level nodes.** `capture_output*` renders `scene()` root → night-light tint (and move drag node) frozen in, then tinted again live → double amber in all four drawer peeks. Curtain [:524]/slide [:244] capture OVERLAY while it stays live → doubled OSD/notification; zoom/fly drop OVERLAY. Capture `node_for_layer(...)` subtrees or disable root nodes during capture. [wayfire-plugins/common/peek_helpers.hpp:115-118,131-134]
+9. **wlhooks toplevel model incomplete.** Announces once, only when title *and* app_id set; later app_id change dropped; `parent` ignored → untitled windows never shown, LibreOffice/Electron stuck on stale icon, dialogs inflate counts + cycle targets. Announce on first `done`, add "changed" callback (new entry point, keep signatures), skip/group parented. No minimize request → click-focused-to-minimize impossible. [wlhooks/protocols/window_list.c:16-22,50-54; wlr_toplevel.c:42]
+10. **app_id → .desktop fallback is unordered prefix match.** `AppInfo.get_all()` case-insensitive prefix → wrong app when ids share prefix; Flatpak/Electron (`discord` → `com.discordapp.Discord`) get generic icon. Convention (GNOME WindowTracker): exact → lowercase → `StartupWMClass` → last reverse-DNS segment → `DesktopAppInfo.search()`. [lumen-panel/src/utils.vala:20-38]
+11. **Settings write wayfire.ini per keystroke/spin step.** `IniStore.put()` = load+set+save; Wayfire reloads each write; xkb gets half-typed `ctrl:nocaps`. Power page: two cycles per step. One debounce in `SettingsRows`/`IniRows.put`/`JsonRows.write_*` (pattern exists: generic_section_page.vala:46) + `EntryRow show_apply_button` (users_page.vala:51 does). [lumen-settings/src/pages/input_common.vala:21,30,108; keyboard_page.vala:49,120; wayfire/plugin_page.vala:154,238; panel_page.vala:105; power_page.vala:41-47]
+12. **wlhooks roundtrip on GDK's default queue.** Dispatches GDK events re-entrantly inside init. Use private `wl_event_queue` + wrapper proxy, then `wl_proxy_set_queue(p, NULL)` (output_management.c already does). Latent: global handler table never reset — `init_toplevel_with_display` + `idle_notify_init` in one process binds second manager → every window announced twice (no binary does this today). [wlhooks/registry.c:72-80; protocols/idle_inhibit.c:32-41]
+13. **Panel search button spawns `lumen-search --toggle`.** → `org.freedesktop.Application.ActivateAction("toggle")` on `org.lumenshell.Search` (or DBus service file `SystemdService=lumen@search.service`). If unit not up, spawned instance becomes primary in panel's cgroup and dies with panel restart. Search's 500 ms unfocus guard [lumen-search/src/window.vala:108] is a workaround for this. Wayfire binding stays a command. [lumen-panel/src/components/search/search.vala:11]
+14. **`KillMode=process` obsolete + garbled comment.** Since 3ddd9cc apps move into `app-lumen-*.scope`; default `control-group` is conventional. `process` leaves `pactl subscribe`/`nmcli monitor`/osdctl helpers alive until PDEATHSIG, "left-over process" warnings. Only protects spawn→scope race. [data/systemd/lumen@.service.in:15-18]
+15. **Env cleanup incomplete.** Autostart imports whole env; `stop_session` unsets 7 → `XDG_CURRENT_DESKTOP=LumenShell`, `XDG_SESSION_DESKTOP`, `XDG_SESSION_TYPE`, `GSK_RENDERER=gl` leak into next desktop's services (linger / quick re-login). Add to `unset-environment` or import a named list (uwsm/sway-systemd). [lumen-lockscreen/data/bin/start-lumenshell.in:57-58; data/wayfire/wayfire.ini:18]
+16. **`WayfireIpc.send_method` blocks GTK main thread**, no timeout, from click/key handlers → Wayfire stall freezes panel/drawer. Async streams or socket timeout. Root CLAUDE.md says "no-op if env unset" but code guesses socket path [:13-18]. [lumen-common/wayfire_ipc.vala:22-68]
+17. **Notifications spec gaps.** No `ActivationToken` signal before `ActionInvoked`, `desktop-entry` ignored → click doesn't raise app [main.vala:264]. `image-data`/`image_data`/`icon_data` ignored → no Chromium/Electron/Firefox avatars; precedence image-data > image-path > app_icon via `Gdk.MemoryTexture` [dbus_service.vala:18-27]. `file://` via `substring(7)`, no percent-decode → use `File.new_for_uri` [banner.vala:252]. `resident` ignored [main.vala:266]. [lumen-notifications/src/]
+18. **Overflow notifications leak.** Banners pushed past `MAX_VISIBLE` leave screen but stay in store; expire 0/critical never closed, never shown, no `NotificationClosed`. Close (reason 2) or add history. [lumen-notifications/src/stack.vala:384-387]
+19. **SNI deviations.** `ItemIsMenu` ignored → left click `Activate` instead of menu (nm-applet/Ayatana do nothing) [sni_item.vala:76,102]; `Status=Passive` never hides [:154]; `StatusNotifierItemRegistered` sends bare path, KDE sends `bus/path` [sni_watcher.vala:44-45,64]. Menus: hand-built Popover+Button rows → `GMenuModel` + `GActionGroup` in `Gtk.PopoverMenu` (keyboard nav, a11y, real submenus; `radio-checked-symbolic` non-standard) [sni_menu.vala:38-171]. [lumen-panel/src/components/sni/]
+20. **Caps-lock double path races.** Binding reads LED at key press (before compositor updates) + 500 ms poll → double pill, sometimes OFF then ON. Drop binding, keep poll. [data/wayfire/wayfire.ini:56-57; lumen-osd/src/state_watcher.vala]
+21. **ScreenSaver interface incomplete.** No `ActiveChanged(b)`, `Lock`, `SimulateUserActivity`, `GetActiveTime` → Chromium/players miss lock state; xdg-screensaver gets UnknownMethod. ~6 lines. [lumen-lockscreen/src/dbus.vala:36-85]
+22. **App idle inhibits rely on Wayfire quirk.** Inhibitor on never-mapped surface; spec says visible only. Wayfire fix silently breaks video/meeting DPMS block. Robust: small plugin IPC to inhibit idle. Check on every Wayfire upgrade. [lumen-lockscreen/src/idle.vala:492-502]
+23. **Caffeine inhibitor dies on monitor change.** Created on panel window's `wl_surface`; `rebuild_windows()` on every monitor change destroys it; button still "on". Re-apply on `notify["root"]`/`map`. [lumen-panel/src/components/control_center/control_center.vala:212-221]
+24. **Toggle-during-close lost in 5 of 7 plugins.** fly-peek (343f0a3) + depth-push reverse; curtain [:471-483], slide [:192-204], zoom [:139-151], desktop-peek, panel-push return noop. Fix: `anim.animate((double)anim, 1.0)`, state OPENING, re-add hook.
+25. **startup-zoom re-arms per output instance.** Hotplug/reload zooms next view within `grace_ms`. Plugin-level "ran" flag. Also raw `wl_event_loop_add_timer` → `wf::wl_timer<false>`; core `view_mapped` per output → `output->connect`. [wayfire-plugins/startup-zoom/src/startup-zoom.cpp:57-60,72-78]
+26. **Notifications name can be lost.** `DO_NOT_QUEUE`, not DBus-activatable; if mako/dunst ship `org.freedesktop.Notifications.service`, an early `Notify` activates them → lumen-notifications crash-loops to start limit. Order unit early or document conflict. [lumen-notifications/src/main.vala:121]
+
+## Smaller bugs
+
+- Panel logs every window title (email subjects, private tabs) via `stdout.printf` → `debug()`. [lumen-panel/src/wl/toplevels.vala:63,69]
+- Drawer `short_name` byte `substring(0,20)` splits UTF-8; redundant with `apptile` ellipsize+`max_width_chars(20)` → delete. [lumen-drawer/src/appentry.vala:12-14]
+- Drawer sort `strcmp(ascii_down())` → `collate()`; drawer `get_display_name()` vs search `get_name()`. [lumen-drawer/src/main.vala:52]
+- Settings >100% volume: one `spawn_detached` pactl per tick, bypasses `Coalescer` → last value can lose. Route via coalescer max=150. [lumen-settings/src/pages/sound_page.vala:109 → lumen-common/sound_pactl.vala:312]
+- Settings sound `GestureClick` on `Gtk.Scale` may be cancelled by scale's own gesture → `dragging` stuck. `Gtk.Range::change-value` fires on user input only, removes `syncing` guards. [sound_page.vala:407]
+- Settings Wayfire plugin detail likely double HeaderBar (outer pane + pushed NavigationPage). Unverified. [window.vala:37-39; wayfire/wayfire_pages.vala open()]
+- Settings display `persist()` doesn't write `scale`; ini live-reload on Keep may reset scale before lumen-session reapplies. Unverified. [display_page.vala:339-364]
+- Blocking on UI thread: settings `localectl list-locales` sync [users_page.vala:76]; `wifi_service.forget()` sync nmcli [:118]; notifications page `Bus.get_sync`+`call_sync` timeout −1 (25 s freeze) [notifications_page.vala:49,60]; panel UPower/ppd `for_bus_sync` at startup [battery_service.vala:85; power_profile.vala:111]; `accounts.vala` sync `FindUserByName` per call (cache path).
+- Search `place()` uses monitor 0 height while compositor places on focused output. [lumen-search/src/window.vala:121-125]
+- Screenpicker hover moves focus+selection → mouse across tiles changes "Share" target. [lumen-screenpicker/src/picker.vala:227-229]
+- `transformed_views.hpp` unmap handler `drop(view)` destroys its own running `std::function` (UB). Defer erase, or one output-level `view_unmapped_signal`. [wayfire-plugins/common/transformed_views.hpp:62-71]
+- `output_management.c`: `finished` modes keep slot, `for_each_mode` doesn't skip (`if (!mode->proxy) continue;`); `head_mode` append-only cap 128 [:90-94,322-331]. `output.c`: `wl_output_destroy` → `release` for v≥3 [:73]; `MAX_OUTPUTS 8` silent drop [:8]. `wlr_toplevel.c:62` `on_finished` doesn't destroy manager.
+- `ipc_wrapper.hpp` fini unregisters shared `lumen-peek/*` even if another plugin owns them; add `LOGW` on duplicate. [wayfire-plugins/common/ipc_wrapper.hpp:76-82]
+- fly-peek `g_grids` file-scope global; `std::rand()` unseeded → same scatter every session. [fly-peek.cpp:48,353]
+- PAM answers echo-on prompts with password → OTP/2FA always fails (swaylock does same; document). [lumen-lockscreen/src/pam_auth.c:401-403]. Polkit `echo` ignored → visible prompts masked [lumen-polkit-agent/src/auth_flow.vala:177].
+- Clock misses wall-clock jumps/TZ change (GLib caches TZ) → `TFD_TIMER_CANCEL_ON_SET` + watch `/etc/localtime`. Low. [lumen-panel/src/components/clock/clock.vala:39-50]
+- App icons resolved once (pre-realize `scale_factor`), no `notify["scale-factor"]`/icon-theme `changed` → stale/blurry. `set_from_gicon` or add handlers. [lumen-panel/src/components/app.vala:185-199]
+- `users_page.vala:202` comment "no gio-unix" is false (linked) → `new DesktopAppInfo(aid)`, drop loop.
+- `power_page.vala:27-28` `set_value`+`save()` on stale snapshot, bypasses `put()`.
+- `paths.vala:66` hard-coded `/usr/share/` fallback → `get_system_data_dirs()`; config dir `0755` → `0700` [:47].
+- `lumenshell-session.target` lacks `Wants=/After=graphical-session-pre.target`.
+- `damage_whole()` per frame → `damage_node(node, bbox)` (nit). [curtain:580, slide:307, zoom:257, fly:375, depth-push:220, night-light:610]
+
+## Over-engineering
+
+- **[PARTLY DONE `a5d37e2`: drawing moved to indicators.vala, one colour cache; styles kept (product call), CSS-class conversion not done]** **Indicator styles**: 9 active × 9 open × 3 hover, ~500 lines hand-drawn [app.vala:226-779]; `compute_tint` GPU render + download for one style [:666-697]; two colour caches (`lazy_color`/`*_loaded` [:201-224,280-285] vs plain statics [:254-287,723]) — CLAUDE.md says plain statics safe in widget subclasses, comment at :201 contradicts. `ACTIVE_GLASS_TOP/BOT` hard-coded [:721-722]. Keep 2–3, as CSS classes.
+- **[DONE `a5d37e2`: active state pushed from AppBar.on_focused, only changed entries redrawn; lift/press still drawn]** **State computed in `snapshot()`**: `is_active()` store lookup per frame, animation started in draw; every focus change `queue_draw()`s all entries. → toggle `.active/.running/.multi` classes on affected entries. Lift/press tick animation → CSS `transform`+`transition`. [app.vala:305-311,413-449; panel.vala:87-96]
+- **Custom-drawn stock widgets**: `cc_slider` → `Gtk.Scale` (gains scroll/keyboard/a11y); `segmented_control` → `.linked` ToggleButtons; `progress_bar` → `Gtk.ProgressBar`/`LevelBar`; text_field focus glow → `:focus-within` [:294-307]; tray resting box `measure()` in `snapshot()` → CSS bg [tray.vala:137-157]; no-op `queue_draw()` in `size_allocate`. Notification `Banner.snapshot` hand-draws bg/border [banner.vala:323-350] → CSS. [lumen-panel/src/widgets/]
+- **Duplicate watcher machinery**: WifiService + SoundService each watch+debounce+poll+5 s restart. Vanishes with #2/#3; else fold into `LineWatcher`.
+- **btctl**: sync GDBus on `Proc.off_main` threads though GDBus is async; `GetManagedObjects` per op to map MAC→path [:177]. Store path in `BtDevice`, `call.begin`. rfkill CLI fine.
+- **Private logs**: `diaglog.vala` (~77 lines, tmpfs, never in journal) → `debug()`/`message()`, `journalctl --user -u lumen@lockscreen`. Plugins `common/log.hpp` `/tmp/wayfire-<name>.log` reopen per line, unbounded, predictable path → `LOGI/LOGD`.
+- **Drawer foreign-toplevel binding** (toplevels.vala 61 lines + wlhooks dep) only to re-grab entry focus → `notify["is-active"]` + `focusable=false` tiles (verify BOTTOM ON_DEMAND activates). [lumen-drawer/src/wl/toplevels.vala; window.vala:163-183]
+- **Drawer search** reimplements matching worse: ASCII prefix + `PatternSpec` on name only → "browser"/"terminal" find nothing. `DesktopAppInfo.search()` or reuse lumen-search `fuzzy.vala` + `AppIndex.load` keywords. [lumen-drawer/src/searchdb.vala]
+- Drawer per-window `AppEntry` arrays (stale reason, comment window.vala:185); `SearchDb` fixed array + unowned alias forces rebuild (window.vala:204).
+- Search full file index in memory, full reload if >60 s on toggle → `Tsparql.Notifier` incremental. Client-side fuzzy itself justified (DESIGN.md). [lumen-search/src/index.vala:135-155; window.vala:112]
+- **AccountsService last-session write**: sync system-bus `SetXSession`/`SetSession`; only LightDM reads it, GDM records itself. Delete unless LightDM is a goal. [lumen-session/src/main.vala:56-61; accounts.vala:108]
+- `/etc/lumenshell/pre-start.d` hook, no users. [start-lumenshell.in:16-21]
+- Settings: `InputSection` subclass only wraps `new IniRows(...)` [input_common.vala:157]; `PluginPage`/`GenericSectionPage` implement `SettingsPage` for `build()`+`title` only; `WayfirePluginsPage` 5 parallel maps; `FileRow` single user. Groups-in-Box-in-group rebuilt + signature diffing → keep groups, toggle `visible` [networking_page.vala:66,85-86,135-143,495-499; display_page.vala:43-46]. Hand-built Keep/Revert bar → `Adw.AlertDialog` countdown [display_page.vala:67-95]. `multi_row` sensitive by hand → `bind_property` [panel_page.vala:180-197]. `restart_target()` returns binary then `replace("lumen-","")` → return unit instance; `spawn_command_line_async` hides failure. `Gtk.Spinner` → `Adw.Spinner`.
+- Drawer Ctrl+click pkexec: root GUI apps discouraged on Wayland, bypasses DBusActivatable, ignores `Terminal=true`, hands Wayland socket to root; always-visible hint advertises it. Product call. [lumen-drawer/src/appentry.vala:29-60; window.vala:263]
+- Notification sanitizer ~135 lines hand HTML→Pango [utils.vala:12-145]: acceptable (mako/dunst similar).
+- Keep (justified): settings `ComboRow` wrapper, `SettingsRows` base, `JsonStore` changed-key merge, IniStore unparseable-line fallback; plugin `ipc_wrapper`/`transformed_views`/`peek_helpers`/`blur_backdrop`; curtain shader; fly-peek slicing; `LineWatcher`+PDEATHSIG, `Coalescer`, `DbusCli`.
+
+## Product calls (unconventional, documented trade-offs)
+
+- Settings apply by unit restart, not live reload (FileMonitor or `ExecReload=kill -HUP` + `Unix.signal_add`). Notifications restart drops on-screen banners; panel flickers. [window.vala:29-35; wallpaper_page.vala:167]
+- Display layout in two places (wayfire.ini `[output:*]` + display-profiles.json); GNOME/kanshi use one. Needed for boot before lumen-session.
+- `config_apply` blocking roundtrip (~1 s) on GTK thread in settings/osd/osdctl; private queue dispatched only on `refresh()`. [wlhooks/protocols/output_management.c:373-385]
+- Brightness 1 Hz sysfs poll only while slider shown (udev = event-driven alternative).
+- Settings display page 1 s blocking roundtrip, only while page shown [display_page.vala:109].
+
+## Stale docs
+
+- `lumen-settings/CLAUDE.md` "Restart" still documents `pkill; setsid -f` + 15-char comm trick (code uses systemctl). `page.vala:9` "kills and respawns". "Pages are built eagerly" comments (sound_page:63, networking_page:88, wallpaper_page:84, about_page:9) — lazy since window.vala:70.
+- `lumen-panel/CLAUDE.md`: `TrayReveal` + depth-push "only on tray-depth-reveal branch" — on master.
+- Root CLAUDE.md Wayfire IPC "silent no-op if env unset" — code guesses path [wayfire_ipc.vala:13-18].
+- `lumen@.service.in:15-17` comment garbled (two half-sentences).
+- `lumen-background/` = PLAN.md only (plan, keep). `junkyard/` = 2 zips.

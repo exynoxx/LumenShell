@@ -18,6 +18,7 @@ Source-level shared code, compiled into consumers via the root `meson.build` gro
 - `dbus_cli.vala` — `name_has_owner()` + `connect<T>()` for CLIs (lockctl, osdctl): prints why on failure, **never auto-starts the daemon**.
 - `diaglog.vala` — logs to **`$XDG_RUNTIME_DIR/<name>.log`, not /tmp** (0700, not world-readable); WARNING+ filed, still chains to `Log.writer_default`. Never pass secrets. lockscreen + settings.
 - `desktop_exec.vala` — `strip_field_codes()` is a `%`-flag char scan (`%%` → `%`); don't regress to space-splitting.
+  Pass `app_scope_context()` to every `AppInfo.launch*`, or the app stays in the launcher's `lumen@*.service` cgroup.
 - `proc.vala` — `run_capture(argv, env?)`: env via `SubprocessLauncher.setenv` (no `env LC_ALL=C` wrapper process); nonzero exit not an error, null only on `GLib.Error`. `Coalescer`: 40 ms latest-wins for slider writes.
 - `backlight.vala` — `Backlight.find(subsystem, suffix)`: picks by sysfs `type` firmware > platform > raw (GNOME's order; `ddcci*` = external monitor, ranked last; leds have no `type`), never readdir order. sysfs reads, writes via logind `Session.SetBrightness` on `session/auto` (no brightnessctl/udev rule; needs the caller inside the active session). `step()` moves ≥1 raw level so 3-level keyboard LEDs respond to a 5% step. Sync DBus call (fine for a 40 ms-coalesced slider and a one-shot CLI).
 - `accounts.vala` setters clear the `load_current_user()` cache.
@@ -30,6 +31,8 @@ Source-level shared code, compiled into consumers via the root `meson.build` gro
 - **lumen-session** `match()`es on hotplug and re-applies.
 
 Per-output state carries `scale` (wl_fixed as double); **`0` = unknown (pre-scale file, or a head disabled since connect) ⇒ keep the head's current scale** (`config_enable_scaled` skips `set_scale` for ≤ 0). Never default it to 1.0 — that would unscale a 2× panel.
+
+**Scale is lumen's, per screen:** `scale_for(identity, …)` = the user's override from the file's top-level `"scales": {identity: factor}` (absent = automatic), else `default_scale(w_px, h_px, w_mm, h_mm)` (EDID size, 120 PPI per 1.0, 0.25 steps; unit-tested). `DisplayCtl.Head.lumen_scale()` wraps it; `Head.w_mm/h_mm` come from wlhooks `head_physical_size`. `save()` keeps `"scales"`; only `set_scale_override()` (lumen-settings Keep) changes it.
 
 Positions are **logical** (mode px ÷ scale, transform-swapped): `DisplayProfileStore.logical()` truncates like wlroots' `wlr_output_effective_resolution`; DisplayCtl EXTEND and the lumen-settings arranger both use it. Also here: `is_internal(connector)` (eDP/LVDS/DSI, the one definition) and `pick_fallback()` (lumen-session's never-all-black pick; unit-tested in `tests/display_identity.vala`).
 

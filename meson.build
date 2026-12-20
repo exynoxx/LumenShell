@@ -200,6 +200,7 @@ panel_sources = files(
   'lumen-panel/src/components/clock/clock.vala',
   'lumen-panel/src/components/exit/exit.vala',
   'lumen-panel/src/components/app.vala',
+  'lumen-panel/src/components/indicators.vala',
   'lumen-panel/src/components/apppopup.vala',
   'lumen-panel/src/components/panel.vala',
   'lumen-panel/src/components/sni/sni_watcher.vala',
@@ -339,6 +340,7 @@ osdctl_vala_args = [
   '--pkg=gio-2.0',
   '--pkg=glib-2.0',
   '--pkg=json-glib-1.0',
+  '--pkg=posix',
   '--pkg=wayland-client',
   '--pkg=libwlhooks',
 ]
@@ -391,7 +393,7 @@ executable('lumen-session',
 test('display-identity', executable('test-display-identity',
   files('tests/display_identity.vala') + common_base,
   c_args: lumen_datadir_c_args,
-  dependencies: [glib_dep, gio_dep, json_dep],
+  dependencies: [glib_dep, gio_dep, json_dep, m_dep],
 ))
 
 search_core_source = files(

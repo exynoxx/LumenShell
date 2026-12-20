@@ -5,7 +5,6 @@ private const string USAGE =
 
 Commands:
   lock      Lock the session now
-  unlock    Drop the lock without a password (trusted callers only)
   status    Print "locked" or "unlocked"
 """;
 
@@ -18,15 +17,14 @@ public static int main(string[] args) {
 
     var cmd = args[1];
     if (cmd == "--help" || cmd == "-h") { print(USAGE); return 0; }
-    if (cmd != "lock" && cmd != "unlock" && cmd != "status") { stderr.printf(USAGE); return 1; }
+    if (cmd != "lock" && cmd != "status") { stderr.printf(USAGE); return 1; }
 
     var p = connect_proxy();
     if (p == null) return 1;
     try {
         switch (cmd) {
-            case "lock":   ((!) p).Lock(); break;
-            case "unlock": ((!) p).Unlock(); break;
-            default:       stdout.printf("%s\n", ((!) p).IsLocked() ? "locked" : "unlocked"); break;
+            case "lock": ((!) p).Lock(); break;
+            default:     stdout.printf("%s\n", ((!) p).IsLocked() ? "locked" : "unlocked"); break;
         }
     } catch (Error e) {
         stderr.printf("lumen-lockctl: %s\n", e.message);

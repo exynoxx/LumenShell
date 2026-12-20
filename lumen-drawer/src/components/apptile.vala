@@ -5,6 +5,7 @@ public class AppTile : Gtk.Button {
     public AppEntry? entry { get; private set; }
 
     private Gtk.Image image;
+
     private new Gtk.Label label;
 
     public AppTile() {

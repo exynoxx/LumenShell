@@ -54,7 +54,8 @@ namespace LumenCommon {
         public int step(int delta_pct) {
             int d = delta_pct * max / 100;
             if (d == 0) d = delta_pct > 0 ? 1 : -1;
-            int r = (raw() + d).clamp(0, max);
+            // A panel at raw 0 is black on many eDPs: keys stop at 1. LEDs may go off.
+            int r = (raw() + d).clamp(subsystem == "backlight" ? 1 : 0, max);
             set_raw(r);
             return (r * 100 + max / 2) / max;
         }
