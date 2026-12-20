@@ -118,6 +118,9 @@ public class SoundService : GLib.Object {
         if (ctx.get_state() != PulseAudio.Context.State.READY) return;
         ctx.get_server_info((c, i) => {
             if (i == null) return;
+            // A CVolume carries its device's channel map: drop it when the device changes.
+            if (default_sink != (i.default_sink_name ?? "")) sink_cv.channels = 0;
+            if (default_source != (i.default_source_name ?? "")) source_cv.channels = 0;
             default_sink   = i.default_sink_name ?? "";
             default_source = i.default_source_name ?? "";
         });
@@ -219,6 +222,7 @@ public class SoundService : GLib.Object {
         if (sink_id == "") return;
         ctx.set_default_sink(sink_id);
         default_sink = sink_id;
+        sink_cv.channels = 0;   // the old sink's channel map; re-read before the next volume write
         state_changed();
     }
 
@@ -247,6 +251,7 @@ public class SoundService : GLib.Object {
         if (source_id == "") return;
         ctx.set_default_source(source_id);
         default_source = source_id;
+        source_cv.channels = 0;   // the old source's channel map; re-read before the next volume write
         state_changed();
     }
 

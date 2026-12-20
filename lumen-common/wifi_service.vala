@@ -67,6 +67,10 @@ public class WifiService : GLib.Object {
     private NM.Client? client     = null;   // null until connected to NetworkManager
     private uint       sync_timer = 0;
     private string     shown      = "";     // last published state
+    // Radio writes in flight: sync() publishes the requested state, not the
+    // client's not-yet-updated one, so the switch doesn't bounce.
+    private uint       radio_writes = 0;
+    private bool       radio_want   = true;
 
     // Radio state persists without us: NetworkManager keeps WirelessEnabled
     // in its own state file.
@@ -114,7 +118,7 @@ public class WifiService : GLib.Object {
         var wifi = find_device(NM.DeviceType.WIFI) as NM.DeviceWifi;
         var eth  = find_device(NM.DeviceType.ETHERNET);
 
-        enabled            = client.wireless_enabled;
+        enabled            = radio_writes > 0 ? radio_want : client.wireless_enabled;
         connected_ssid     = is_up(wifi) ? active_ssid(wifi) : "";
         nets               = enabled && wifi != null ? read_nets(wifi) : new WifiNet[0];
         ethernet_connected = is_up(eth);
@@ -249,6 +253,8 @@ public class WifiService : GLib.Object {
 
     private async void write_radio(bool on) {
         if (client == null) return;
+        radio_want = on;
+        radio_writes++;
         try {
             // A soft-blocked radio can't be enabled through NetworkManager.
             if (on) yield new GLib.Subprocess(GLib.SubprocessFlags.STDERR_SILENCE, "rfkill", "unblock", "wifi").wait_async();
@@ -260,6 +266,7 @@ public class WifiService : GLib.Object {
         } catch (GLib.Error e) {
             warning("Wi-Fi radio: %s", e.message);
         }
+        radio_writes--;
         queue_sync();
     }
 
@@ -352,8 +359,13 @@ public class WifiService : GLib.Object {
                 active = yield client.add_and_activate_connection_async(partial, wifi, ap != null ? ap.get_path() : null, null);
             } else {
                 if (sec != null) {
-                    saved.add_setting(sec);
-                    yield saved.commit_changes_async(true, null);
+                    // Only the secret changes, keeping key-mgmt (sae stays sae), proto, ciphers and flags.
+                    // In memory until it works, so a wrong password never reaches disk.
+                    unowned NM.SettingWirelessSecurity? cur = saved.get_setting_wireless_security();
+                    if (cur == null)                 saved.add_setting(sec);
+                    else if (cur.key_mgmt == "none") cur.set_wep_key(cur.wep_tx_keyidx, password);
+                    else                             cur.psk = password;
+                    yield saved.commit_changes_async(false, null);
                 }
                 active = yield client.activate_connection_async(saved, wifi, null, null);
             }
@@ -365,7 +377,16 @@ public class WifiService : GLib.Object {
         NM.RemoteConnection? profile = active.get_connection();
         bool ok = yield wait_active(active);
         ((GLib.Object) wifi).disconnect(watch);
-        if (ok) return WifiConnectResult.SUCCESS;
+        if (ok) {
+            if (!created && sec != null) {
+                try {
+                    yield saved.commit_changes_async(true, null);
+                } catch (GLib.Error e) {
+                    warning("Wi-Fi save: %s", e.message);
+                }
+            }
+            return WifiConnectResult.SUCCESS;
+        }
 
         if (created && profile != null) yield profile.delete_async(null);
         return no_secrets || active.get_state_reason() == NM.ActiveConnectionStateReason.NO_SECRETS
