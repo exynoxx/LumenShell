@@ -175,7 +175,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
     // OPEN     drawer node enabled (focused since OPENING): the real, interactive drawer. Tiles
     //          draw nothing, frame hook off, so an idle open drawer costs nothing.
     // CLOSING  as OPENING with progress -> 0; ends in hard_reset() -> IDLE.
-    // Toggle: IDLE -> OPENING, OPENING/OPEN -> CLOSING; ignored while CLOSING.
+    // Toggle: IDLE -> OPENING, OPENING/OPEN -> CLOSING, CLOSING -> OPENING.
     enum class state_t { IDLE, OPENING, OPEN, CLOSING };
     state_t state = state_t::IDLE;
 
@@ -278,6 +278,16 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         {
             return start_open();
         }
+
+        if (state == state_t::CLOSING)
+        {
+            // Reverse mid-close, as OPENING reverses to CLOSING: a launcher click
+            // during the close isn't lost. The drawer still holds focus.
+            state = state_t::OPENING;
+            anim.animate((double) anim, 1.0);
+            return true;
+        }
+
         return ipc_stop();
     }
 
