@@ -25,6 +25,8 @@ public class OsdService : Object {
         int     timeout       = lookup_int   (opts, "timeout-ms", Theme.timeout_ms);
         string? icon_override = lookup_string(opts, "icon");
 
+        // NaN/huge values would print as "-2147483648%". Volume may exceed 100%.
+        value = value.is_finite() ? value.clamp(0.0, 1.5) : 0.0;
         presenter.present(kind, value, text, icon_override, muted);
 
         group.show_pill_view();

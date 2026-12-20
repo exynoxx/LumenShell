@@ -147,11 +147,22 @@ private static int handle_display_current() {
     return 0;
 }
 
+[CCode (cheader_filename = "unistd.h")] extern int lockf(int fd, int cmd, Posix.off_t len);
+[CCode (cheader_filename = "unistd.h")] extern const int F_TLOCK;
+
 public static int main(string[] args) {
     if (args.length < 2) { stderr.printf(USAGE); return 1; }
 
     // Children inherit this: pactl output is machine-parsed.
     Environment.set_variable("LC_ALL", "C", true);
+
+    // Held keys repeat faster than one read-set-show round (~90 ms): overlapping
+    // runs read the same value, lose steps and leave a stale pill. Skip a repeat
+    // while one is in flight; the next repeat catches up. Lock dies with the process.
+    if (args[1] != "--custom") {
+        int fd = Posix.open(Path.build_filename(Environment.get_user_runtime_dir(), "lumen-osdctl.lock"), Posix.O_CREAT | Posix.O_RDWR, 0600);
+        if (fd >= 0 && lockf(fd, F_TLOCK, 0) != 0) return 0;
+    }
 
     switch (args[1]) {
         case "--output-volume":
