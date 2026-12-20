@@ -101,9 +101,25 @@ namespace LumenSession {
         var st = h.to_state();
         var m = h.preferred_mode();
         st.enabled = true;
+        st.scale = h.unconfigured_scale();
         if (m != null) { st.width = m.width; st.height = m.height; st.refresh_mhz = m.refresh_mhz; }
         st.x = x; st.y = 0;
         return st;
+    }
+
+    // A default scale changes logical widths, so the old x positions would leave gaps
+    // or overlaps: lay the enabled heads out again left to right, in their x order.
+    static void repack_rescaled(GenericArray<DisplayCtl.Head> heads, GenericArray<DisplayOutputState> want) {
+        bool rescaled = false;
+        for (int i = 0; i < heads.length; i++)
+            rescaled |= want.get(i).enabled && Math.fabs(want.get(i).scale - heads.get(i).scale) > 0.001;
+        if (!rescaled) return;
+
+        var order = new GenericArray<DisplayOutputState>();
+        foreach (var st in want.data) if (st.enabled) order.add(st);
+        order.sort((a, b) => a.x - b.x);
+        int x = 0;
+        foreach (var st in order.data) { st.x = x; st.y = 0; x += logical_width(st); }
     }
 
     static bool same(DisplayOutputState a, DisplayOutputState b) {
@@ -134,12 +150,14 @@ namespace LumenSession {
             var st = prof != null ? prof.states.get(h.identity) : null;
             if (st == null) {
                 st = h.to_state();
+                st.scale = h.unconfigured_scale();
             } else {
                 st.enabled = st.enabled && st.width > 0 && st.height > 0;
                 if (st.scale <= 0) st.scale = h.scale;
             }
             want.add(st);
         }
+        if (prof == null) repack_rescaled(heads, want);
 
         bool lid = lid_closed();
         bool has_external = false;

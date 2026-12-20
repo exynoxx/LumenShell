@@ -19,7 +19,7 @@ public class ExitTray : GLib.Object, ITrayApplet, IControlModule {
     }
 
     Gtk.Box build_row () {
-        var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4) { halign = Gtk.Align.END };
+        var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 3) { halign = Gtk.Align.END };
         box.append (make_action ("lock",     "Lock",      () => lock_session ()));
         box.append (make_action ("suspend",  "Sleep",     () => bridge.suspend.begin ()));
         box.append (make_action ("logout",   "Log Out",   () => bridge.terminate_session.begin ()));
@@ -46,7 +46,7 @@ public class ExitTray : GLib.Object, ITrayApplet, IControlModule {
     Gtk.Widget make_action (string icon_name, string label_text, owned ActionFunc on_click) {
         var btn = new Gtk.Button () { tooltip_text = label_text };
         btn.add_css_class ("cc-power-btn");
-        var img = new Gtk.Image () { pixel_size = 18 };
+        var img = new Gtk.Image () { pixel_size = 14 };
         img.set_from_paintable (CcStyle.icon (icon_name));
         btn.set_child (img);
         btn.clicked.connect (() => on_click ());

@@ -40,6 +40,6 @@ public class Theme : GLib.Object {
         });
         var colors = palette.define_colors();
         LumenCommon.Css.install_resource("/dev/lumen/panel/style.css", colors);
-        LumenCommon.Css.install_resource("/dev/lumen/panel/strip.css", colors, PanelConfig.k);
+        LumenCommon.Css.install_resource("/dev/lumen/panel/strip.css", colors);
     }
 }

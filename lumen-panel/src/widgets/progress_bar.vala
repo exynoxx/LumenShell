@@ -8,7 +8,7 @@ public class LumenProgressBar : Gtk.Widget {
     public Gdk.RGBA text_color  = Theme.rgba("tray.text", 0.65f);
 
     public LumenProgressBar () {
-        set_size_request(-1, 22);
+        set_size_request(-1, 18);
         hexpand = true;
     }
 
@@ -24,16 +24,16 @@ public class LumenProgressBar : Gtk.Widget {
         int h = get_height();
         if (w <= 0 || h <= 0) return;
 
-        float radius = (float) int.min(h / 2, 12);
+        float radius = (float) int.min(h / 2, 10);
 
         LumenCommon.Draw.fill_rounded(s, 0, 0, w, h, radius, track_color);
 
         int fill_w = (int) (w * _value / 100.0f);
         if (fill_w > 0) LumenCommon.Draw.fill_rounded(s, 0, 0, fill_w, h, radius, fill_color);
 
-        var layout = LumenCommon.Draw.text_layout(this, "%d%%".printf(_value), 11);
+        var layout = LumenCommon.Draw.text_layout(this, "%d%%".printf(_value), 9);
         int tw, th;
         layout.get_pixel_size(out tw, out th);
-        LumenCommon.Draw.draw_layout(s, layout, w - tw - 8, (h - th) / 2, text_color);
+        LumenCommon.Draw.draw_layout(s, layout, w - tw - 6, (h - th) / 2, text_color);
     }
 }

@@ -76,6 +76,9 @@ namespace WLHooks {
     [CCode (cname = "wlhooks_output_mgmt_for_each_mode")]
     public void output_mgmt_for_each_mode (int head_idx, OutputMgmtMode cb);
 
+    [CCode (cname = "wlhooks_output_mgmt_head_physical_size")]
+    public int output_mgmt_head_physical_size (int head_idx, out int w_mm, out int h_mm);
+
     [CCode (cname = "wlhooks_output_mgmt_config_begin")]
     public int output_mgmt_config_begin ();
 

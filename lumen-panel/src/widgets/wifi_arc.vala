@@ -7,7 +7,7 @@ public class WifiArc {
         int active = signal_pct >= 67 ? 3 : signal_pct >= 34 ? 2 : signal_pct >= 1 ? 1 : 0;
 
         const float K = 0.70710677f;   // cos/sin 45°
-        float[] radii = { 4.0f, 8.0f, 12.0f };
+        float[] radii = { 3.2f, 6.4f, 9.6f };
 
         var stroke = new Gsk.Stroke (2.0f);
         stroke.set_line_cap (Gsk.LineCap.ROUND);

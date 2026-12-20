@@ -390,7 +390,7 @@ executable('lumen-session',
 test('display-identity', executable('test-display-identity',
   files('tests/display_identity.vala') + common_base,
   c_args: lumen_datadir_c_args,
-  dependencies: [glib_dep, gio_dep, json_dep],
+  dependencies: [glib_dep, gio_dep, json_dep, m_dep],
 ))
 
 search_core_source = files(

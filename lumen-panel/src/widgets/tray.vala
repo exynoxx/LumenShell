@@ -35,7 +35,7 @@ public class TrayBar : Gtk.Box {
 
         // Pinned to the panel edge, not centred: the overlay stays full-height while
         // the CC contracts, so a centred row would float mid-box during collapse.
-        icon_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, PanelConfig.px(6)) {
+        icon_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 5) {
             halign = Gtk.Align.END,
             valign = PanelConfig.at_top ? Gtk.Align.START : Gtk.Align.END,
         };
@@ -130,11 +130,7 @@ public class TrayBar : Gtk.Box {
 
     // The resting box behind the icon row; the expanded box is painted by TrayReveal
     // inside its reveal circle.
-    static float BOX_RADIUS;
-
-    public static void init_sizes () {
-        BOX_RADIUS = PanelConfig.px(18);
-    }
+    const float BOX_RADIUS = 14;
 
     // icon_row's allocation isn't final on the first paint; redraw on every layout
     // change so the resting box matches its width.

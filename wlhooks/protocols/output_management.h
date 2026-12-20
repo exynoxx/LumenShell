@@ -46,6 +46,8 @@ void wlhooks_output_mgmt_refresh(void);
 void wlhooks_output_mgmt_for_each_head(output_mgmt_head_cb cb, void *user_data);
 void wlhooks_output_mgmt_for_each_head_identity(output_mgmt_head_id_cb cb, void *user_data);
 void wlhooks_output_mgmt_for_each_mode(int head_idx, output_mgmt_mode_cb cb, void *user_data);
+// Physical size in mm (0 if the monitor reports none). Returns -1 for a bad/gone idx.
+int  wlhooks_output_mgmt_head_physical_size(int head_idx, int *w_mm, int *h_mm);
 
 // Build + apply a configuration (synchronous).
 //   config_begin  -> 0 ok, -1 if no manager / no serial yet

@@ -9,7 +9,7 @@ public class TrayButton : Gtk.Box {
         GLib.Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 0);
         add_css_class ("tray-icon");
         image = new Gtk.Image () {
-            pixel_size = PanelConfig.px(22),
+            pixel_size = 18,
             halign = Gtk.Align.CENTER, valign = Gtk.Align.CENTER,
             hexpand = true, vexpand = true,
         };

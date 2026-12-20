@@ -55,15 +55,6 @@ namespace LumenSettings {
             });
 #endif
             layout.add(position_row);
-
-            // Range and default match lumen-panel's PanelConfig.
-            var size_row = store_rows.int_row("panel.size", "Size", 40, 60, 1, 60, "panel height in pixels");
-#if WITH_WAYFIRE_CONFIG
-            size_row.notify["value"].connect(() => {
-                if (current_mode() == "push") wf_store.put(PUSH_SECTION, "push_px", panel_size().to_string());
-            });
-#endif
-            layout.add(size_row);
             page.add(layout);
 
             var colors = new Adw.PreferencesGroup() { title = "Colors" };
@@ -275,16 +266,12 @@ namespace LumenSettings {
         }
 
 #if WITH_WAYFIRE_CONFIG
-        int panel_size() {
-            return ((int) store.get_int("panel.size", 60)).clamp(40, 60);
-        }
-
-        // Mirror the push plugin's edge + distance to the panel position/height;
-        // the push reveal must free exactly the panel's height.
+        // Mirror the push plugin's edge to the panel position. The distance is the
+        // plugin's push_px default (the panel's fixed 48 px); drop a stale override.
         void sync_push_options() {
             wf_store.edit(() => {
                 wf_store.set_value(PUSH_SECTION, "direction", store.get_string("position") ?? "bottom");
-                wf_store.set_value(PUSH_SECTION, "push_px", "%d".printf(panel_size()));
+                wf_store.remove_key(PUSH_SECTION, "push_px");
             });
         }
 

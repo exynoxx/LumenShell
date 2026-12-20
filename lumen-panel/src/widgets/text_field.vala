@@ -28,10 +28,10 @@ public class LumenTextField : Gtk.Widget {
         entry = new Gtk.Text() {
             hexpand = true,
             valign = Gtk.Align.CENTER,
-            margin_start = 10,
-            margin_end = 10,
-            margin_top = 6,
-            margin_bottom = 6,
+            margin_start = 8,
+            margin_end = 8,
+            margin_top = 5,
+            margin_bottom = 5,
         };
         entry.add_css_class("lumen-text-field-entry");
         entry.set_parent(this);
@@ -89,7 +89,7 @@ public class LumenTextField : Gtk.Widget {
             var rect = Graphene.Rect();
             rect.init(-1, -1, w + 2, h + 2);
             var rr = Gsk.RoundedRect();
-            rr.init_from_rect(rect, 14f);
+            rr.init_from_rect(rect, 11);
             float[] widths = { 2, 2, 2, 2 };
             Gdk.RGBA[] colors = { glow, glow, glow, glow };
             s.append_border(rr, widths, colors);

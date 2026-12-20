@@ -32,20 +32,9 @@ public class PanelConfig {
     public static string[] tray_order = {};
     public static string[] tray_disabled = {};
 
-    // Panel height in px, 40–60 (same range as lumen-settings' Size row). Strip sizes
-    // are designed at 60 and scaled by k; popups keep their design size.
-    public static int size;
-    public static double k;
-
-    public static int px (int n) {
-        return (int) Math.round(n * k);
-    }
-
     public static void load () {
         var cfg = new LumenCommon.ThemeJson(LumenCommon.Paths.panel_json());
 
-        size              = cfg.get_int("panel.size", 60).clamp(40, 60);
-        k                 = size / 60.0;
         at_top            = cfg.get_str("position", "") == "top";
         open_indicator    = parse_indicator(cfg.get_str("app.open-indicator", ""));
         active_indicator  = parse_active_indicator(cfg.get_str("app.active-indicator", ""));

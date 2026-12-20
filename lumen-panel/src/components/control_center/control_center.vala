@@ -1,9 +1,9 @@
 public class ControlCenter : Gtk.Box {
 
-    const int WIDTH  = 560;
+    const int WIDTH = 448;
     // Minimum height; with the stack's vhomogeneous sizing the panel keeps one
     // constant height, so sliding to a detail never resizes the surface.
-    const int HEIGHT = 560;
+    const int HEIGHT = 448;
 
     Gtk.Stack stack;
     Gtk.Box   home;
@@ -38,8 +38,8 @@ public class ControlCenter : Gtk.Box {
 
         // Not in a ScrolledWindow: its natural height doesn't propagate up and the
         // panel collapses to a few px.
-        home = new Gtk.Box (Gtk.Orientation.VERTICAL, 12) {
-            margin_start = 18, margin_end = 18, margin_top = 16, margin_bottom = 18,
+        home = new Gtk.Box (Gtk.Orientation.VERTICAL, 10) {
+            margin_start = 14, margin_end = 14, margin_top = 13, margin_bottom = 14,
         };
         stack.add_named (home, "home");
 
@@ -66,7 +66,7 @@ public class ControlCenter : Gtk.Box {
         var wifi = mods.lookup ("wifi");
         var bt   = mods.lookup ("bluetooth");
         if (wifi != null && bt != null) {
-            var pair = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12) { homogeneous = true };
+            var pair = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 10) { homogeneous = true };
             pair.append (wrap_card (wifi.home_tile ()));
             pair.append (wrap_card (bt.home_tile ()));
             home.append (pair);
@@ -87,10 +87,10 @@ public class ControlCenter : Gtk.Box {
 
     // Inline, not a module: brightness has no tray icon.
     Gtk.Widget build_brightness_tile () {
-        var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 10) {
-            margin_start = 12, margin_end = 14, margin_top = 8, margin_bottom = 8,
+        var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) {
+            margin_start = 10, margin_end = 11, margin_top = 6, margin_bottom = 6,
         };
-        var icon = new Gtk.Image () { pixel_size = 20, valign = Gtk.Align.CENTER };
+        var icon = new Gtk.Image () { pixel_size = 16, valign = Gtk.Align.CENTER };
         icon.set_from_paintable (CcStyle.icon ("brightness"));
         row.append (icon);
 
@@ -115,7 +115,7 @@ public class ControlCenter : Gtk.Box {
         // logind idle inhibitor blocks IdleAction suspend. Runtime-only.
         var cup_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         cup_btn.add_css_class ("cc-toggle");
-        var cup_img = new Gtk.Image () { pixel_size = 20 };
+        var cup_img = new Gtk.Image () { pixel_size = 16 };
         cup_img.set_from_paintable (CcStyle.icon ("coffee"));
         cup_btn.set_child (cup_img);
         cup_btn.clicked.connect (() => {
@@ -129,7 +129,7 @@ public class ControlCenter : Gtk.Box {
         // Optimistic local state: wayfire-night-light has no state-query verb.
         var moon_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         moon_btn.add_css_class ("cc-toggle");
-        var moon_img = new Gtk.Image () { pixel_size = 20 };
+        var moon_img = new Gtk.Image () { pixel_size = 16 };
         moon_img.set_from_paintable (CcStyle.icon ("moon"));
         moon_btn.set_child (moon_img);
         moon_btn.clicked.connect (() => {
@@ -151,7 +151,7 @@ public class ControlCenter : Gtk.Box {
         var btn = new Gtk.Button () { valign = Gtk.Align.CENTER, sensitive = false,
                                       tooltip_text = "Do Not Disturb" };
         btn.add_css_class ("cc-toggle");
-        var img = new Gtk.Image () { pixel_size = 20 };
+        var img = new Gtk.Image () { pixel_size = 16 };
         img.set_from_paintable (CcStyle.icon ("bell-off"));
         btn.set_child (img);
 

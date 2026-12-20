@@ -24,7 +24,7 @@ public class SniItem : Gtk.Button {
         add_css_class("tray-icon");
         add_css_class("systray-item");
         valign = Gtk.Align.CENTER;   // keep the 40×40 hover disc round
-        image = new Gtk.Image() { pixel_size = PanelConfig.px(22) };
+        image = new Gtk.Image() { pixel_size = 18 };
         set_child(image);
 
         init.begin();

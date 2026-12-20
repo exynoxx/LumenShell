@@ -31,6 +31,8 @@ Source-level shared code, compiled into consumers via the root `meson.build` gro
 
 Per-output state carries `scale` (wl_fixed as double); **`0` = unknown (pre-scale file, or a head disabled since connect) ⇒ keep the head's current scale** (`config_enable_scaled` skips `set_scale` for ≤ 0). Never default it to 1.0 — that would unscale a 2× panel.
 
+`default_scale(w_px, h_px, w_mm, h_mm)` (unit-tested) is the EDID-based scale for an unconfigured head; `DisplayCtl.Head.unconfigured_scale()` applies it only when the live scale is 1.0/0. `Head.w_mm/h_mm` come from wlhooks `head_physical_size`.
+
 Positions are **logical** (mode px ÷ scale, transform-swapped): `DisplayProfileStore.logical()` truncates like wlroots' `wlr_output_effective_resolution`; DisplayCtl EXTEND and the lumen-settings arranger both use it. Also here: `is_internal(connector)` (eDP/LVDS/DSI, the one definition) and `pick_fallback()` (lumen-session's never-all-black pick; unit-tested in `tests/display_identity.vala`).
 
 Identity: `edid:make:model:serial` → `desc:` → `conn:` (port-independent unless it falls back). Identical serial-less monitors: `disambiguate()` suffixes `@<connector>` on the colliding ones only, so a lone monitor keeps its saved ID.

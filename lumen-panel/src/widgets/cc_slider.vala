@@ -1,8 +1,8 @@
 public class CcSlider : Gtk.Widget {
 
-    const int H  = 26;   // widget height
-    const int TH = 8;    // track height
-    const int KR = 10;   // knob radius
+    const int H = 21;    // widget height
+    const int TH = 6;   // track height
+    const int KR = 8;   // knob radius
 
     int _value = 0;
     double drag_start_x = 0;

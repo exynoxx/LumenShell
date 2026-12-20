@@ -1,11 +1,11 @@
 // RSSI is unreliable for paired devices, so there's no signal glyph.
 public class BluetoothRow : Gtk.Widget, CcRow {
 
-    public const int ROW_H = 44;
-    const int PAD    = 16;
-    const int NAME_X = PAD + 28;
-    const int BATT_W = 20;   // battery glyph body, nub excluded
-    const int BATT_H = 10;
+    public const int ROW_H = 35;
+    const int PAD = 13;
+    const int NAME_X = PAD + 22;
+    const int BATT_W = 16;   // battery glyph body, nub excluded
+    const int BATT_H = 8;
 
     public string mac       { get; private set; }
     public string dev_name  { get; private set; }
@@ -81,11 +81,11 @@ public class BluetoothRow : Gtk.Widget, CcRow {
     // Outline + nub + a fill proportional to the level.
     void draw_battery (Gtk.Snapshot s, float x, float y) {
         var rr = Gsk.RoundedRect ();
-        rr.init_from_rect ({ { x, y }, { BATT_W, BATT_H } }, 2.5f);
+        rr.init_from_rect ({ { x, y }, { BATT_W, BATT_H } }, 2f);
         float[] widths = { 1, 1, 1, 1 };
         Gdk.RGBA[] colors = { dim_fg, dim_fg, dim_fg, dim_fg };
         s.append_border (rr, widths, colors);
-        LumenCommon.Draw.fill_rounded (s, x + BATT_W + 0.5f, y + 3, 1.5f, BATT_H - 6, 0.75f, dim_fg);
+        LumenCommon.Draw.fill_rounded (s, x + BATT_W + 0.5f, y + 2.5f, 1.5f, BATT_H - 5, 0.75f, dim_fg);
 
         float inner = (BATT_W - 4) * int.min (battery, 100) / 100f;
         if (inner > 0)
@@ -102,7 +102,7 @@ public class BluetoothRow : Gtk.Widget, CcRow {
                                   out int min, out int nat,
                                   out int min_baseline, out int nat_baseline) {
         min_baseline = -1; nat_baseline = -1;
-        if (orientation == Gtk.Orientation.HORIZONTAL) { min = 220; nat = 480; }
+        if (orientation == Gtk.Orientation.HORIZONTAL) { min = 176; nat = 384; }
         else                                           { min = nat = ROW_H; }
     }
 
@@ -113,7 +113,7 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         if (_selected || hovered)
             LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected () : CcStyle.row_hover ());
 
-        var glyph_layout = LumenCommon.Draw.text_layout (this, glyph, 15);
+        var glyph_layout = LumenCommon.Draw.text_layout (this, glyph, 12);
         int gw, gh;
         glyph_layout.get_pixel_size (out gw, out gh);
         LumenCommon.Draw.draw_layout (s, glyph_layout, PAD, (h - gh) / 2, _is_connected ? CcStyle.label () : dim_fg);
@@ -122,25 +122,25 @@ public class BluetoothRow : Gtk.Widget, CcRow {
         Pango.Layout? batt = null;
         int bw = 0, bh = 0;
         if (_is_connected && battery >= 0) {
-            batt = LumenCommon.Draw.text_layout (this, "%d%%".printf (battery), 13);
+            batt = LumenCommon.Draw.text_layout (this, "%d%%".printf (battery), 10);
             batt.get_pixel_size (out bw, out bh);
         }
 
-        var layout = LumenCommon.Draw.text_layout (this, dev_name, 15, Pango.Weight.MEDIUM);
-        int batt_total = batt != null ? 8 + BATT_W + 2 + 4 + bw : 0;
-        layout.set_width ((w - NAME_X - (PAD + 24) - batt_total) * Pango.SCALE);
+        var layout = LumenCommon.Draw.text_layout (this, dev_name, 12, Pango.Weight.MEDIUM);
+        int batt_total = batt != null ? 6 + BATT_W + 5 + bw : 0;
+        layout.set_width ((w - NAME_X - (PAD + 19) - batt_total) * Pango.SCALE);
         layout.set_ellipsize (Pango.EllipsizeMode.END);
         int tw, th;
         layout.get_pixel_size (out tw, out th);
         LumenCommon.Draw.draw_layout (s, layout, NAME_X, (h - th) / 2, (_is_connected || is_paired) ? CcStyle.label () : dim_fg);
         if (batt != null) {
-            int bx = NAME_X + tw + 8;
+            int bx = NAME_X + tw + 6;
             draw_battery (s, bx, (h - BATT_H) / 2);
-            LumenCommon.Draw.draw_layout (s, batt, bx + BATT_W + 2 + 4, (h - bh) / 2, dim_fg);
+            LumenCommon.Draw.draw_layout (s, batt, bx + BATT_W + 5, (h - bh) / 2, dim_fg);
         }
 
         if (_is_connected) {
-            var check = LumenCommon.Draw.text_layout (this, "✓", 15, Pango.Weight.BOLD);
+            var check = LumenCommon.Draw.text_layout (this, "✓", 12, Pango.Weight.BOLD);
             int cw, ch;
             check.get_pixel_size (out cw, out ch);
             LumenCommon.Draw.draw_layout (s, check, w - PAD - cw, (h - ch) / 2, CcStyle.accent ());

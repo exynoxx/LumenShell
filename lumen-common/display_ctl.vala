@@ -59,6 +59,8 @@ public class DisplayCtl {
         public int    pos_y;
         public int    transform;
         public double scale;
+        public int    w_mm;         // physical size, 0 = unknown
+        public int    h_mm;
         public GenericArray<HeadMode> modes = new GenericArray<HeadMode>();
         public HeadMode? current_mode;
 
@@ -80,6 +82,15 @@ public class DisplayCtl {
         public int width_on_screen(HeadMode m) {
             bool portrait = (transform % 2) != 0;
             return DisplayProfileStore.logical(portrait ? m.height : m.width, scale);
+        }
+
+        // Scale for a head no profile covers: Wayfire's 1.0 (or 0, disabled since
+        // connect) means "never configured",
+        // so the EDID default applies; anything else was chosen on purpose.
+        public double unconfigured_scale() {
+            var m = preferred_mode();
+            if (m == null || (scale > 0 && Math.fabs(scale - 1.0) > 0.001)) return scale;
+            return DisplayProfileStore.default_scale(m.width, m.height, w_mm, h_mm);
         }
 
         public DisplayOutputState to_state() {
@@ -134,6 +145,7 @@ public class DisplayCtl {
             h.pos_x = x; h.pos_y = y;
             h.transform = transform;
             h.scale = scale;
+            WLHooks.output_mgmt_head_physical_size(idx, out h.w_mm, out h.h_mm);
             heads.add(h);
             by_name.set(name, h);
         });

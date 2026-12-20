@@ -70,6 +70,17 @@ public class DisplayProfileStore {
         return scale > 0 ? (int) (px / scale) : px;
     }
 
+    // Output scale for a monitor nobody has configured: 120 PPI per 1.0, in 0.25 steps,
+    // 1.0–3.0 (Dell 24" 1080p 92 PPI → 1.0; 14" 1920×1200 161 PPI → 1.25). Under 100 mm
+    // wide counts as unknown: projectors/TVs report 0 or an aspect ratio in cm.
+    // ponytail: one PPI curve for laptops and desktops; add a viewing-distance factor
+    // (laptops sit closer) if laptop defaults come out too small.
+    public static double default_scale(int w_px, int h_px, int w_mm, int h_mm) {
+        if (w_mm < 100 || h_mm <= 0) return 1.0;
+        double ppi = Math.hypot(w_px, h_px) / (Math.hypot(w_mm, h_mm) / 25.4);
+        return (Math.round(ppi / 120.0 * 4) / 4).clamp(1.0, 3.0);
+    }
+
     // Heads to light when a layout would enable none.
     public static bool[] pick_fallback(string[] connectors, bool lid_closed) {
         bool has_external = false;

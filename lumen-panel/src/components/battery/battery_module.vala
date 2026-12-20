@@ -15,12 +15,12 @@ public class BatteryModule : GLib.Object {
         this.service = service;
         this.pps = pps;
 
-        root = new Gtk.Box (Gtk.Orientation.VERTICAL, 10) {
-            margin_start = 14, margin_end = 14, margin_top = 10, margin_bottom = 12,
+        root = new Gtk.Box (Gtk.Orientation.VERTICAL, 8) {
+            margin_start = 11, margin_end = 11, margin_top = 8, margin_bottom = 10,
         };
 
-        var top = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-        icon_img = new Gtk.Image () { pixel_size = 22, valign = Gtk.Align.CENTER };
+        var top = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 10);
+        icon_img = new Gtk.Image () { pixel_size = 18, valign = Gtk.Align.CENTER };
         top.append (icon_img);
 
         var text = new Gtk.Box (Gtk.Orientation.VERTICAL, 1) { valign = Gtk.Align.CENTER };
