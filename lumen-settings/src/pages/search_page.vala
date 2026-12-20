@@ -48,7 +48,7 @@ namespace LumenSettings {
             foreach (var r in folder_rows) folders.remove(r);
             folder_rows = {};
             foreach (var dir in store.get_string_array("search.boost-dirs")) {
-                var row = new Adw.ActionRow() { title = dir, use_markup = false };
+                var row = new Adw.ActionRow() { use_markup = false, title = dir };
                 var rm = new Gtk.Button.from_icon_name("user-trash-symbolic") {
                     valign = Gtk.Align.CENTER, tooltip_text = "Remove",
                 };

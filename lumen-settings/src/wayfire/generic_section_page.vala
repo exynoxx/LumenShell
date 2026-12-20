@@ -35,7 +35,7 @@ namespace LumenSettings.Wayfire {
         }
 
         Gtk.Widget make_kv_row(string key) {
-            var ar = new Adw.ActionRow() { title = key, use_markup = false };
+            var ar = new Adw.ActionRow() { use_markup = false, title = key };
 
             var entry = new Gtk.Entry() {
                 text = store.get_value(section, key) ?? "",

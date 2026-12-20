@@ -111,12 +111,12 @@ namespace LumenSettings {
             var bind = wf.get_value("command", bkey) ?? "";
 
             var exp = new Adw.ExpanderRow() {
+                use_markup = false, // first: "<super> KEY_P" is not markup
                 title = cmd != "" ? cmd : "New shortcut",
                 subtitle = bind != "" ? bind : "Unset",
-                use_markup = false,
             };
 
-            var cmd_row = new Adw.EntryRow() { title = "Command", text = cmd, use_markup = false };
+            var cmd_row = new Adw.EntryRow() { use_markup = false, title = "Command", text = cmd };
             cmd_row.changed.connect(() => {
                 put(ckey, cmd_row.text);
                 exp.title = cmd_row.text != "" ? cmd_row.text : "New shortcut";

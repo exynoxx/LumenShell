@@ -104,7 +104,7 @@ namespace LumenSettings {
         }
 
         static Adw.ActionRow info_row(string title, string val) {
-            var row = new Adw.ActionRow() { title = title, use_markup = false };
+            var row = new Adw.ActionRow() { use_markup = false, title = title };
             row.add_suffix(new Gtk.Label(val) { valign = Gtk.Align.CENTER });
             return row;
         }

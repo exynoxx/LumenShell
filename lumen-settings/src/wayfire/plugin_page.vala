@@ -69,8 +69,9 @@ namespace LumenSettings.Wayfire {
         Adw.SwitchRow build_bool(OptionDef opt) {
             var raw = store.get_value(plugin.name, opt.name) ?? opt.default_value;
             var row = new Adw.SwitchRow() {
+                use_markup = false,
                 title = opt.short_label, subtitle = opt.long_label,
-                active = parse_bool(raw), use_markup = false,
+                active = parse_bool(raw),
             };
             row.notify["active"].connect(() => {
                 put(opt.name, row.active ? "true" : "false");
@@ -185,7 +186,7 @@ namespace LumenSettings.Wayfire {
         }
 
         Gtk.Widget make_dynamic_row(OptionDef opt, string tail, Adw.PreferencesGroup list) {
-            var ar = new Adw.ActionRow() { title = tail, use_markup = false };
+            var ar = new Adw.ActionRow() { use_markup = false, title = tail };
             var remove_button = new Gtk.Button.from_icon_name("user-trash-symbolic") {
                 valign = Gtk.Align.CENTER,
                 tooltip_text = "Remove",
@@ -222,7 +223,8 @@ namespace LumenSettings.Wayfire {
                     return br;
                 case OptionType.BOOL:
                     var sw = new Adw.SwitchRow() {
-                        title = e.short_label, active = parse_bool(current), use_markup = false,
+                        use_markup = false,
+                        title = e.short_label, active = parse_bool(current),
                     };
                     sw.notify["active"].connect(() => {
                         put(ini_key, sw.active ? "true" : "false");
@@ -230,7 +232,8 @@ namespace LumenSettings.Wayfire {
                     return sw;
                 default:
                     var er = new Adw.EntryRow() {
-                        title = e.short_label, text = current, use_markup = false,
+                        use_markup = false,
+                        title = e.short_label, text = current,
                     };
                     er.changed.connect(() => {
                         put(ini_key, er.text);

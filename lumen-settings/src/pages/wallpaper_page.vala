@@ -104,7 +104,7 @@ namespace LumenSettings {
             var folder_button = new Gtk.Button.with_label(Path.get_basename(folder)) {
                 valign = Gtk.Align.CENTER,
             };
-            var folder_row = new Adw.ActionRow() { title = "Folder", use_markup = false };
+            var folder_row = new Adw.ActionRow() { use_markup = false, title = "Folder" };
             folder_row.add_suffix(folder_button);
             folder_button.clicked.connect(() => pick_folder(folder_button));
             show_group.add(folder_row);
@@ -256,7 +256,7 @@ namespace LumenSettings {
             folder_rows = {};
             var dirs = gallery_folders();
             foreach (var d in dirs) {
-                var row = new Adw.ActionRow() { title = d, use_markup = false };
+                var row = new Adw.ActionRow() { use_markup = false, title = d };
                 var rm = new Gtk.Button.from_icon_name("list-remove-symbolic") {
                     valign = Gtk.Align.CENTER, tooltip_text = "Remove folder",
                 };
