@@ -387,7 +387,7 @@ Scope: `master` @ `1f45c23`, read-only. Three parallel reviewers (panel/drawer/o
 
 ## Bugs / security (fix first)
 
-1. **Password-free unlock over the session bus (verified).** `Lock1.Unlock()` → `manager.unlock_now()`; any same-user process can drop the lock. `lumen-lockctl unlock` is the only caller; logind Unlock has its own path [logind.vala:76]. Delete both. [lumen-lockscreen/src/dbus.vala:24-26; lumen-lockctl/src/main.vala:8,28]
+1. **[DONE: `Lock1.Unlock`, `LockProxy.Unlock` and `lumen-lockctl unlock` removed]** **Password-free unlock over the session bus (verified).** `Lock1.Unlock()` → `manager.unlock_now()`; any same-user process can drop the lock. `lumen-lockctl unlock` is the only caller; logind Unlock has its own path [logind.vala:76]. Delete both. [lumen-lockscreen/src/dbus.vala:24-26; lumen-lockctl/src/main.vala:8,28]
 2. **nmcli locale still open (verified)** — 2026-11-07 "nmcli locale" item. No `run_capture` in nmcli.vala passes an env; `run_connect` uses bare `spawn_sync`. `Proc.run_capture(argv, {"LC_ALL=C"})` like pactl. [lumen-common/nmcli.vala:105,157,190,215,224,267]
 3. **Lockscreen password field hand-rolled.** Plain `Gtk.Text` + own Caps Lock detection; `Gtk.PasswordEntry` (non-pageable buffer, built-in caps warning) is already used by polkit-agent [lumen-polkit-agent/src/dialog.vala:106]. Password copied as immutable strings, never scrubbed. [lumen-lockscreen/src/widgets/password.vala:133,172-180; auth.vala:17; pam_auth.c:31]
 4. **Hung PAM locks the user out.** `authenticating` cleared only in the callback; no timeout/cancel. [lumen-lockscreen/src/manager.vala:210]

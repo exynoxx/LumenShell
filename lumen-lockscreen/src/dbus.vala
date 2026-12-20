@@ -19,13 +19,7 @@ public class LockService : Object {
         manager.lock_now();
     }
 
-    // Drops the lock WITHOUT a password — callers are trusted. The password path
-    // (LockManager.try_auth) is never exposed on the bus.
-    public void Unlock() throws DBusError, IOError {
-        DiagLog.log("trigger: DBus Unlock");
-        manager.unlock_now();
-    }
-
+    // No Unlock method: only PAM (try_auth) or logind's Unlock signal may drop the lock.
     public bool IsLocked() throws DBusError, IOError {
         return manager.is_locked;
     }

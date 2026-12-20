@@ -1,6 +1,6 @@
 # lumen-lockscreen
 
-Invisible-until-locked DBus daemon (`org.lumenshell.Lock`, `/org/lumenshell/Lock`, iface `org.lumenshell.Lock1`: `Lock`/`Unlock`/`IsLocked` + `Locked`/`Unlocked`). Locks via **ext-session-lock-v1** through gtk4-session-lock (compositor-enforced: desktop stays blanked even if the daemon dies), auths with **PAM**, honours logind `Lock`/`Unlock`/`PrepareForSleep`. Built only when `with_lockscreen` resolves (`gtk4-session-lock-0` + `pam`). logind/AccountsService/DiagLog/theme-colour parsing internals: see `lumen-common/CLAUDE.md`.
+Invisible-until-locked DBus daemon (`org.lumenshell.Lock`, `/org/lumenshell/Lock`, iface `org.lumenshell.Lock1`: `Lock`/`IsLocked` + `Locked`/`Unlocked`). Locks via **ext-session-lock-v1** through gtk4-session-lock (compositor-enforced: desktop stays blanked even if the daemon dies), auths with **PAM**, honours logind `Lock`/`Unlock`/`PrepareForSleep`. Built only when `with_lockscreen` resolves (`gtk4-session-lock-0` + `pam`). logind/AccountsService/DiagLog/theme-colour parsing internals: see `lumen-common/CLAUDE.md`.
 
 ## Must / never
 
@@ -9,7 +9,7 @@ Invisible-until-locked DBus daemon (`org.lumenshell.Lock`, `/org/lumenshell/Lock
 - **No upstream vapi** — `vapi/gtk4-session-lock-0.vapi` is hand-maintained. gtk4-session-lock isn't packaged on stock Fedora (build from https://github.com/wmww/gtk4-session-lock); the Vala still type-checks against the vapi.
 - **Lock surfaces are created in the `locked` signal**, never before `instance.lock()` — the protocol only permits `ext_session_lock_surface_v1` after the lock is granted. `failed` (another locker won) tears everything down.
 - **Always pair a lock with an eventual unlock** — `unlock()` destroys the surfaces; on `failed`/teardown drop the instance. A locked instance with no surfaces leaks the compositor lock.
-- DBus `Unlock` (and logind `Unlock`, `lumen-lockctl unlock`) drops the lock **without a password** — trusted callers only (loginctl already authenticated). The password path is never exposed on the bus.
+- **No unlock over the session bus.** The lock drops only via PAM success or logind's `Unlock` signal (loginctl already authenticated; from the system bus, sender is login1). Never add a DBus `Unlock`/password method: any same-user process could call it.
 - **Sole lock-on-suspend owner** (panel no longer reacts to `PrepareForSleep`/`Lock`); honours `power.ini [power] lock-on-suspend` (missing ⇒ on).
 - Sleep **delay-inhibitor** dance (`manager.vala`): held from startup; on `PrepareForSleep(true)` lock, keep holding until the compositor answers (`locked`/`failed`) with a 4 s timeout so a silent compositor can't stall suspend; release immediately if nothing is in flight. On resume release + re-take for the next cycle. An ordinary (non-suspend) lock never drops it.
 - **LockedHint is the crash-relock contract:** `SetLockedHint(true)` in `on_locked`, `false` in `on_unlocked`. At startup a true hint ⇒ `lock_now()` (systemd restarts the daemon after a crash). Wayfire 0.10 `session-lock.cpp`: a locker that dies while locked goes ZOMBIE (outputs stay inhibited, "crashed" fill), `cur_lock` is cleared, so a new client's lock is granted and the zombie is reset on `locked`. Needs `XDG_SESSION_ID` in the service env — `GetSessionByPID` can't resolve a process under `user@.service`.

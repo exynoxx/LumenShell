@@ -172,7 +172,7 @@ public class LockManager : GLib.Object {
 
     // ---- unlock ------------------------------------------------------------
 
-    // External, pre-authenticated unlock (loginctl unlock-session / DBus Unlock).
+    // Pre-authenticated unlock: PAM success or logind Unlock (loginctl unlock-session).
     public void unlock_now() {
         if (!is_locked || instance == null) return;
         instance.unlock();   // → on_unlocked tears everything down

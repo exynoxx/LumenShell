@@ -68,7 +68,7 @@ The Vala binaries are independent processes; they coordinate through DBus, Wayfi
 ## Command-line helpers
 
 - **`lumen-osdctl`** — CLI to trigger OSD events (volume/brightness/mic/caps-lock/custom, plus Win+P display-mode switching).
-- **`lumen-lockctl`** — CLI to lock/unlock/query the lock screen over DBus. *(Built alongside `lumen-lockscreen`.)*
+- **`lumen-lockctl`** — CLI to lock/query the lock screen over DBus. *(Built alongside `lumen-lockscreen`.)*
 
 ## Wayfire plugins (C++)
 
