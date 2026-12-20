@@ -1,5 +1,7 @@
 public class BannerStack : Gtk.Box {
 
+    const int MAX_VISIBLE = 5;
+
     public signal void empty();
     public signal void count_changed(int active_count);
     public signal void close_requested(uint32 id);
@@ -26,6 +28,12 @@ public class BannerStack : Gtk.Box {
 
         by_id.insert(n.id, banner);
         append(rev);
+        // A burst would run off the screen: drop the oldest banners (the
+        // notifications stay in the store, closable and replaceable).
+        for (var w = get_first_child(); w != null && active_count() > MAX_VISIBLE; w = w.get_next_sibling()) {
+            var old = ((Gtk.Revealer) w).get_child() as Banner;
+            if (old != null && by_id.get(old.id) == old) dismiss_banner(old.id);
+        }
         count_changed(active_count());
         return banner;
     }

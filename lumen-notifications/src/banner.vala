@@ -79,6 +79,7 @@ public class Banner : Gtk.Box {
 
     public void update_from(Notification n) {
         title_lbl.set_text(n.summary);
+        title_lbl.set_visible(n.summary != "");
         set_body_markup(n.body);
         body_lbl.set_visible(n.body != "");
 

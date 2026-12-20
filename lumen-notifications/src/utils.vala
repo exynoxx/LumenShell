@@ -19,7 +19,11 @@ public class Utils {
         // '<', '>' or '&'.
         while (i < len) {
             char c = body[i];
-            if (c == '<') {
+            if (c == '<' && !(body[i + 1].isalpha() || body[i + 1] == '/')) {
+                // "< 5 >", "a<b": can't open a tag, so it's text.
+                sb.append("&lt;");
+                i++;
+            } else if (c == '<') {
                 int close = body.index_of_char('>', i + 1);
                 if (close < 0) {
                     // No closing '>' — treat the rest as literal text.
