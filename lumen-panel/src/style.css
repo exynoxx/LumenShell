@@ -165,6 +165,12 @@ button.cc-toggle {
 button.cc-toggle:hover { background: alpha(@cc_button, 2); }
 button.cc-toggle.on { background: @cc_accent; color: @cc_on_accent; }
 button.cc-toggle.on:hover { background: #2B95FF; }
+button.cc-toggle.cc-pill {
+    min-height: 52px;
+    border-radius: 14px;
+    padding: 0 18px;
+}
+button.cc-pill label { font-size: 15px; font-weight: 600; }
 
 button.cc-nav {
     background: transparent;
