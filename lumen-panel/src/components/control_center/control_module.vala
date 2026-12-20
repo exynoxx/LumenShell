@@ -43,8 +43,8 @@ public abstract class CcDetail : Gtk.Box {
     }
 
     protected Gtk.Widget make_header (string title, Gtk.Widget? trailing) {
-        var h = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
-            margin_start = 5, margin_end = 11, margin_top = 10, margin_bottom = 8,
+        var h = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) {
+            margin_start = 6, margin_end = 14, margin_top = 12, margin_bottom = 10,
         };
 
         var back = new Gtk.Button () { valign = Gtk.Align.CENTER };
@@ -96,7 +96,7 @@ public abstract class CcListDetail : CcDetail {
         base ();
         add_css_class (css_class);
 
-        var trailing = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
+        var trailing = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) {
             valign = Gtk.Align.CENTER,
         };
 
@@ -119,8 +119,8 @@ public abstract class CcListDetail : CcDetail {
 
         append (make_header (title, trailing));
 
-        content = new Gtk.Box (Gtk.Orientation.VERTICAL, 6) {
-            margin_start = 11, margin_end = 11, margin_bottom = 11, vexpand = true,
+        content = new Gtk.Box (Gtk.Orientation.VERTICAL, 8) {
+            margin_start = 14, margin_end = 14, margin_bottom = 14, vexpand = true,
         };
         append (content);
 
@@ -137,8 +137,8 @@ public abstract class CcListDetail : CcDetail {
             hscrollbar_policy = Gtk.PolicyType.NEVER,
             vscrollbar_policy = Gtk.PolicyType.AUTOMATIC,
             vexpand = true,
-            min_content_height = 192,
-            max_content_height = 304,
+            min_content_height = 240,
+            max_content_height = 380,
             propagate_natural_height = true,
         };
         list_scroll.add_css_class ("cc-scroll");
@@ -194,14 +194,14 @@ public class CcToggleRow : Gtk.Box {
 
     // Half-width tile: no chevron, ellipsized subtitle.
     public CcToggleRow (string title, string on_icon, string off_icon) {
-        GLib.Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 10);
+        GLib.Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 12);
         add_css_class ("cc-row");
         this.on_icon = on_icon;
         this.off_icon = off_icon;
 
         toggle_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         toggle_btn.add_css_class ("cc-toggle");
-        toggle_img = new Gtk.Image () { pixel_size = 16 };
+        toggle_img = new Gtk.Image () { pixel_size = 20 };
         shown_icon = off_icon;
         toggle_img.set_from_paintable (CcStyle.icon (off_icon));
         toggle_btn.set_child (toggle_img);
@@ -221,7 +221,7 @@ public class CcToggleRow : Gtk.Box {
         text.append (title_lbl);
         text.append (subtitle_lbl);
 
-        var navbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        var navbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
         navbox.append (text);
 
         var nav = new Gtk.Button () { hexpand = true };

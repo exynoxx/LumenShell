@@ -14,13 +14,13 @@ public class SoundModule : GLib.Object {
 
         root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
-        var top = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) {
-            margin_start = 10, margin_end = 11, margin_top = 6, margin_bottom = 6,
+        var top = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 10) {
+            margin_start = 12, margin_end = 14, margin_top = 8, margin_bottom = 8,
         };
 
         var mute_btn = new Gtk.Button () { valign = Gtk.Align.CENTER };
         mute_btn.add_css_class ("cc-icon-btn");
-        mute_img = new Gtk.Image () { pixel_size = 16 };
+        mute_img = new Gtk.Image () { pixel_size = 20 };
         mute_img.set_from_paintable (CcStyle.icon ("sound-max"));
         mute_btn.set_child (mute_img);
         mute_btn.clicked.connect (() => service.toggle_mute ());
@@ -34,13 +34,13 @@ public class SoundModule : GLib.Object {
         root.append (top);
 
         var sep = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0) {
-            height_request = 1, margin_start = 10,
+            height_request = 1, margin_start = 12,
         };
         sep.add_css_class ("cc-row-sep");
         root.append (sep);
 
-        var navbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) { valign = Gtk.Align.CENTER };
-        var out_lbl = new Gtk.Label ("Output") { xalign = 0, margin_start = 6 };
+        var navbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) { valign = Gtk.Align.CENTER };
+        var out_lbl = new Gtk.Label ("Output") { xalign = 0, margin_start = 8 };
         out_lbl.add_css_class ("cc-row-title");
         navbox.append (out_lbl);
         navbox.append (new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0) { hexpand = true });

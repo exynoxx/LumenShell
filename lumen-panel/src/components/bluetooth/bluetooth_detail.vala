@@ -32,8 +32,8 @@ public class BluetoothDetail : CcListDetail {
         content.append (make_list_scroll (list_card));
         content.append (empty_label);
 
-        action_card = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) {
-            margin_start = 10, margin_end = 10, margin_top = 6, margin_bottom = 6,
+        action_card = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 10) {
+            margin_start = 12, margin_end = 12, margin_top = 8, margin_bottom = 8,
             visible = false,
         };
         action_card.add_css_class ("cc-card");

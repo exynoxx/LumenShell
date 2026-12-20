@@ -45,10 +45,10 @@ public class WifiDetail : CcListDetail {
         conn_card.add_css_class ("cc-card");
         content.append (conn_card);
 
-        var lists_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6) { hexpand = true };
+        var lists_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 8) { hexpand = true };
 
         saved_caption = new Gtk.Label ("SAVED NETWORKS") {
-            xalign = 0, margin_start = 3, visible = false,
+            xalign = 0, margin_start = 4, visible = false,
         };
         saved_caption.add_css_class ("cc-caption");
         lists_box.append (saved_caption);
@@ -58,7 +58,7 @@ public class WifiDetail : CcListDetail {
         lists_box.append (saved_card);
 
         others_caption = new Gtk.Label ("OTHER NETWORKS") {
-            xalign = 0, margin_start = 3, visible = false,
+            xalign = 0, margin_start = 4, visible = false,
         };
         others_caption.add_css_class ("cc-caption");
         lists_box.append (others_caption);
@@ -75,12 +75,12 @@ public class WifiDetail : CcListDetail {
     }
 
     void build_pass_card () {
-        pass_card = new Gtk.Box (Gtk.Orientation.VERTICAL, 5) { visible = false };
+        pass_card = new Gtk.Box (Gtk.Orientation.VERTICAL, 6) { visible = false };
         pass_card.add_css_class ("cc-card");
         pass_card.add_css_class ("cc-pass");
 
-        var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
-            margin_start = 8, margin_end = 8, margin_top = 8, margin_bottom = 3,
+        var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) {
+            margin_start = 10, margin_end = 10, margin_top = 10, margin_bottom = 4,
         };
 
         password_field = new LumenTextField () {
@@ -127,7 +127,7 @@ public class WifiDetail : CcListDetail {
         pass_card.append (row);
 
         status_label = new Gtk.Label ("") {
-            xalign = 0, margin_start = 10, margin_bottom = 6, visible = false,
+            xalign = 0, margin_start = 12, margin_bottom = 8, visible = false,
         };
         status_label.add_css_class ("wifi-status");
         pass_card.append (status_label);

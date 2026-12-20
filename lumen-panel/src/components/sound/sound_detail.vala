@@ -12,8 +12,8 @@ public class SoundDetail : CcDetail {
 
         append (make_header ("Output", null));
 
-        var content = new Gtk.Box (Gtk.Orientation.VERTICAL, 6) {
-            margin_start = 11, margin_end = 11, margin_bottom = 11, vexpand = true,
+        var content = new Gtk.Box (Gtk.Orientation.VERTICAL, 8) {
+            margin_start = 14, margin_end = 14, margin_bottom = 14, vexpand = true,
         };
 
         list_card = new Gtk.Box (Gtk.Orientation.VERTICAL, 0) { hexpand = true };
@@ -51,7 +51,7 @@ public class SoundDetail : CcDetail {
             var sink = sinks[i];
             if (i > 0) {
                 var sep = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0) {
-                    height_request = 1, margin_start = 11,
+                    height_request = 1, margin_start = 14,
                 };
                 sep.add_css_class ("cc-row-sep");
                 list_card.append (sep);
@@ -59,8 +59,8 @@ public class SoundDetail : CcDetail {
 
             // margin_start aligns the device name with the row separator (14px):
             // the .cc-nav button adds 4px, so 10 here lands the text at the inset.
-            var rowbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6) {
-                valign = Gtk.Align.CENTER, margin_start = 8,
+            var rowbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8) {
+                valign = Gtk.Align.CENTER, margin_start = 10,
             };
             var name = new Gtk.Label (sink.name) {
                 xalign = 0, hexpand = true, valign = Gtk.Align.CENTER,

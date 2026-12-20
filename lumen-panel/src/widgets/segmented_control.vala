@@ -1,7 +1,7 @@
 public class SegmentedControl : Gtk.Widget {
 
-    public const int CTRL_H = 27;
-    const int INSET = 2; // gap between the selected pill and the track edge
+    public const int CTRL_H = 34;
+    const int INSET = 3; // gap between the selected pill and the track edge
 
     string[] _labels = {};
     int _selected = -1;
@@ -65,7 +65,7 @@ public class SegmentedControl : Gtk.Widget {
                                   out int min_baseline, out int nat_baseline) {
         min_baseline = -1; nat_baseline = -1;
         if (orientation == Gtk.Orientation.HORIZONTAL) {
-            min = 160; nat = 288;
+            min = 200; nat = 360;
         } else {
             min = nat = CTRL_H;
         }
@@ -79,7 +79,7 @@ public class SegmentedControl : Gtk.Widget {
         int h = get_height();
         if (w <= 0 || h <= 0) return;
 
-        LumenCommon.Draw.fill_rounded(s, 0, 0, w, h, 8, track_col);
+        LumenCommon.Draw.fill_rounded(s, 0, 0, w, h, 10, track_col);
 
         float seg_w = (float) w / n;
 
@@ -88,10 +88,10 @@ public class SegmentedControl : Gtk.Widget {
             bool selected = i == _selected;
 
             if (selected || i == _hovered) {
-                LumenCommon.Draw.fill_rounded(s, sx + INSET, INSET, seg_w - INSET * 2, h - INSET * 2, 6, selected ? sel_bg : hov_bg);
+                LumenCommon.Draw.fill_rounded(s, sx + INSET, INSET, seg_w - INSET * 2, h - INSET * 2, 8, selected ? sel_bg : hov_bg);
             }
 
-            var layout = LumenCommon.Draw.text_layout(this, _labels[i], 10, selected ? Pango.Weight.SEMIBOLD : Pango.Weight.NORMAL);
+            var layout = LumenCommon.Draw.text_layout(this, _labels[i], 12, selected ? Pango.Weight.SEMIBOLD : Pango.Weight.NORMAL);
             int tw, th;
             layout.get_pixel_size(out tw, out th);
             LumenCommon.Draw.draw_layout(s, layout, sx + (seg_w - tw) / 2, (h - th) / 2, selected ? sel_fg : norm_fg);

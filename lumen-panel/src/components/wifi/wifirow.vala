@@ -2,12 +2,12 @@
 // selection fill.
 public class WifiRow : Gtk.Widget, CcRow {
 
-    public const int ROW_H = 35;
-    const int PAD = 13;
-    const int NAME_X = PAD + 21;   // text starts past the checkmark column
-    const int ARC_W = 19;
-    const int LOCK_W = 10;
-    const int GAP = 8;
+    public const int ROW_H = 44;
+    const int PAD      = 16;
+    const int NAME_X   = PAD + 26;   // text starts past the checkmark column
+    const int ARC_W    = 24;
+    const int LOCK_W   = 13;
+    const int GAP      = 10;
 
     public string ssid       { get; private set; }
     public int    signal_pct { get; private set; }
@@ -67,7 +67,7 @@ public class WifiRow : Gtk.Widget, CcRow {
                                   out int min, out int nat,
                                   out int min_baseline, out int nat_baseline) {
         min_baseline = -1; nat_baseline = -1;
-        if (orientation == Gtk.Orientation.HORIZONTAL) { min = 176; nat = 384; }
+        if (orientation == Gtk.Orientation.HORIZONTAL) { min = 220; nat = 480; }
         else                                           { min = nat = ROW_H; }
     }
 
@@ -79,13 +79,13 @@ public class WifiRow : Gtk.Widget, CcRow {
             LumenCommon.Draw.fill_rounded (s, 0, 0, w, h, 0, _selected ? CcStyle.row_selected () : CcStyle.row_hover ());
 
         if (_is_connected) {
-            var check = LumenCommon.Draw.text_layout (this, "✓", 12, Pango.Weight.BOLD);
+            var check = LumenCommon.Draw.text_layout (this, "✓", 15, Pango.Weight.BOLD);
             int cw, ch;
             check.get_pixel_size (out cw, out ch);
             LumenCommon.Draw.draw_layout (s, check, PAD - 2, (h - ch) / 2, CcStyle.green);
         }
 
-        var layout = LumenCommon.Draw.text_layout (this, ssid, 12, Pango.Weight.MEDIUM);
+        var layout = LumenCommon.Draw.text_layout (this, ssid, 15, Pango.Weight.MEDIUM);
         int right_reserve = PAD + ARC_W + GAP + (is_secured ? LOCK_W + GAP : 0);
         layout.set_width ((w - NAME_X - right_reserve) * Pango.SCALE);
         layout.set_ellipsize (Pango.EllipsizeMode.END);
@@ -94,7 +94,7 @@ public class WifiRow : Gtk.Widget, CcRow {
         LumenCommon.Draw.draw_layout (s, layout, NAME_X, (h - th) / 2, _is_connected ? CcStyle.green : CcStyle.label ());
 
         float arc_cx = w - PAD - ARC_W / 2.0f;
-        WifiArc.draw (s, arc_cx, h / 2.0f + 5, signal_pct, CcStyle.label ());
+        WifiArc.draw (s, arc_cx, h / 2.0f + 6, signal_pct, CcStyle.label ());
 
         if (is_secured) {
             float lock_x = w - PAD - ARC_W - GAP - LOCK_W;

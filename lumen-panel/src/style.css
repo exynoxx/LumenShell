@@ -27,14 +27,14 @@ button.systray-menu-item label {
 .clock-label {
     color: @tray_text;
     font-weight: 500;
-    font-size: 11px;
+    font-size: 15px;
     font-feature-settings: "tnum" 1;
 }
 
 /* Inline status caption under the password pill (Wi-Fi detail). */
 .wifi-status {
     color: @tray_text_secondary;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 500;
     padding-left: 2px;
 }
@@ -45,7 +45,7 @@ button.systray-menu-item label {
 /* Lumen text field — pill bg + focus state. snapshot() adds the focus halo. */
 .lumen-text-field {
     background: @cc_button;
-    border-radius: 11px;
+    border-radius: 14px;
 }
 .lumen-text-field:hover {
     background: alpha(@cc_button, 1.3);
@@ -75,8 +75,8 @@ button.lumen-button {
     color: @cc_on_accent;
     border: none;
     box-shadow: none;
-    padding: 6px 13px;
-    border-radius: 7px;
+    padding: 7px 16px;
+    border-radius: 9px;
     font-weight: 600;
     transition: background-color 120ms ease-out;
 }
@@ -127,7 +127,7 @@ popover.app-popup button:hover {
 /* Grouped inset card holding rows/tiles. */
 .cc-card {
     background: @cc_card;
-    border-radius: 10px;
+    border-radius: 13px;
 }
 
 .cc-scroll,
@@ -138,8 +138,8 @@ popover.app-popup button:hover {
 .cc-scroll overshoot { background: none; }
 .cc-scroll scrollbar slider {
     background: alpha(@cc_track, 1.375);
-    border-radius: 3px;
-    min-width: 5px;
+    border-radius: 4px;
+    min-width: 6px;
 }
 
 /* Hairline between grouped toggle rows, inset past the round toggle. */
@@ -149,13 +149,13 @@ popover.app-popup button:hover {
 
 /* Connectivity row = round toggle + flat nav area. */
 .cc-row {
-    padding: 5px;
+    padding: 6px;
 }
 button.cc-toggle {
-    min-width: 34px;
-    min-height: 34px;
+    min-width: 42px;
+    min-height: 42px;
     padding: 0;
-    border-radius: 17px;
+    border-radius: 21px;
     border: none;
     box-shadow: none;
     background: alpha(@cc_button, 1.4);
@@ -170,58 +170,58 @@ button.cc-nav {
     background: transparent;
     border: none;
     box-shadow: none;
-    padding: 3px 8px 3px 3px;
-    border-radius: 8px;
+    padding: 4px 10px 4px 4px;
+    border-radius: 10px;
     transition: background-color 120ms ease-out;
 }
 button.cc-nav:hover { background: @cc_row_hover; }
 
 .cc-row-title {
     color: @tray_text;
-    font-size: 12px;
+    font-size: 15px;
     font-weight: 600;
 }
 .cc-row-subtitle {
     color: @tray_text_secondary;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 400;
 }
 .cc-chevron {
     color: alpha(@tray_text_secondary, 0.5);
-    font-size: 15px;
+    font-size: 19px;
     font-weight: 600;
-    margin-right: 3px;
+    margin-right: 4px;
 }
 
 /* Section caption ("OTHER NETWORKS"). */
 .cc-caption {
     color: @tray_text_secondary;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.06em;
 }
 
 .cc-empty {
     color: alpha(@tray_text_secondary, 0.8334);
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 500;
-    margin: 22px 0;
+    margin: 28px 0;
 }
 
 /* Detail header. */
 .cc-detail-title {
     color: @tray_text;
-    font-size: 16px;
+    font-size: 20px;
     font-weight: 700;
 }
 button.cc-back {
     background: transparent;
     border: none;
     box-shadow: none;
-    min-width: 27px;
-    min-height: 27px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0;
-    border-radius: 14px;
+    border-radius: 17px;
     transition: background-color 120ms ease-out;
 }
 button.cc-back:hover { background: @cc_button; }
@@ -229,7 +229,7 @@ button.cc-back:hover { background: @cc_button; }
    breaks the circular hover. */
 .cc-back-chevron {
     color: @cc_accent;
-    font-size: 17px;
+    font-size: 21px;
     font-weight: 700;
     line-height: 1;
     margin-bottom: 2px;
@@ -241,15 +241,15 @@ button.cc-icon-btn {
     color: @tray_text;
     border: none;
     box-shadow: none;
-    min-width: 27px;
-    min-height: 27px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0;
-    border-radius: 14px;
+    border-radius: 17px;
     transition: background-color 120ms ease-out;
 }
 button.cc-icon-btn:hover  { background: alpha(@cc_button, 1.8); }
 button.cc-icon-btn:checked { background: @cc_accent; color: @cc_on_accent; }
-button.cc-icon-btn label { font-size: 12px; }
+button.cc-icon-btn label { font-size: 15px; }
 
 /* Circular accent "go" arrow on the password pill. */
 button.cc-go {
@@ -257,27 +257,27 @@ button.cc-go {
     color: @cc_on_accent;
     border: none;
     box-shadow: none;
-    min-width: 27px;
-    min-height: 27px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0;
-    border-radius: 14px;
+    border-radius: 17px;
     transition: background-color 120ms ease-out;
 }
 button.cc-go:hover { background: #2B95FF; }
 button.cc-go:disabled { opacity: 0.5; }
-button.cc-go label { font-size: 14px; font-weight: 700; }
+button.cc-go label { font-size: 17px; font-weight: 700; }
 
 /* Blue selection check on the active output device / connected network. */
 .cc-check {
     color: @cc_accent;
-    font-size: 13px;
+    font-size: 16px;
     font-weight: 700;
-    margin-right: 5px;
+    margin-right: 6px;
 }
 
 .cc-battery-pct {
     color: @tray_text;
-    font-size: 14px;
+    font-size: 17px;
     font-weight: 600;
     font-feature-settings: "tnum" 1;
 }
@@ -288,10 +288,10 @@ button.cc-power-btn {
     color: @tray_text;
     border: none;
     box-shadow: none;
-    min-width: 27px;
-    min-height: 27px;
+    min-width: 34px;
+    min-height: 34px;
     padding: 0;
-    border-radius: 14px;
+    border-radius: 17px;
     transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 button.cc-power-btn:hover  { background: alpha(@cc_button, 1.6); }
@@ -307,8 +307,8 @@ switch.lumen-switch {
     border-radius: 999px;
     border: none;
     box-shadow: none;
-    min-width: 42px;
-    min-height: 19px;
+    min-width: 52px;
+    min-height: 24px;
     padding: 2px;
 }
 switch.lumen-switch:checked {
@@ -318,8 +318,8 @@ switch.lumen-switch:checked {
 switch.lumen-switch > slider {
     background: white;
     border-radius: 50%;
-    min-width: 14px;
-    min-height: 14px;
+    min-width: 18px;
+    min-height: 18px;
     margin: 1px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
