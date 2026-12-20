@@ -159,8 +159,8 @@ namespace LumenSettings {
             behavior_group.add(store_rows.combo_row("app.active-indicator", "Active app indicator",
                 active_labels, active_values, "underline"));
 
-            string[] ind_labels = { "Bottom shade", "Dot", "Window ticks", "Pip", "Ember", "Segment bar", "Dim closed apps", "Glass (squared)", "Glass (rounded)", "None" };
-            string[] ind_values = { "shade", "dot", "ticks", "pip", "ember", "segments", "dim-closed", "glass", "round", "none" };
+            string[] ind_labels = { "Bottom shade", "Dot", "Window ticks", "Ember", "Segment bar", "Dim closed apps", "Glass (squared)", "Glass (rounded)", "None" };
+            string[] ind_values = { "shade", "dot", "ticks", "ember", "segments", "dim-closed", "glass", "round", "none" };
             behavior_group.add(store_rows.combo_row("app.open-indicator", "Open app indicator",
                 ind_labels, ind_values, "shade"));
 

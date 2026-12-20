@@ -268,12 +268,10 @@ public class AppEntry : Gtk.Button {
     const int OPEN_TICK_ACTIVE_W = 7;  // first tick of the focused app
     const int OPEN_TICK_GAP = 2;
     const int   OPEN_TICK_MAX    = 3;
-    const int OPEN_PIP_D = 3;
     const int OPEN_EMBER_INSET = 14;
     const int OPEN_EMBER_H = 2;
-    const int OPEN_MARK_GAP = 3;  // px from ticks/pip to the bottom edge
+    const int OPEN_MARK_GAP = 3;  // px from ticks to the bottom edge
     static Gdk.RGBA OPEN_TICK_COLOR  = Theme.rgba("app.indicator", 0.80f);
-    static Gdk.RGBA OPEN_PIP_COLOR   = Theme.rgba("app.indicator", 0.75f);
     static Gdk.RGBA OPEN_EMBER_COLOR = Theme.rgba("app.indicator", 0.45f);
     const int OPEN_SEG_INSET = 11;
     const int OPEN_SEG_H = 2;
@@ -351,7 +349,7 @@ public class AppEntry : Gtk.Button {
             push_desaturate(s);
         }
 
-        bool stacked = window_ids.size > 1 && icon_paintable != null;
+        bool stacked = stack_windows && window_ids.size > 1 && icon_paintable != null;
         if (stacked) {
             s.save();
             var r = Graphene.Point();
@@ -398,6 +396,9 @@ public class AppEntry : Gtk.Button {
     IndicatorDraw? active_fg = null;
     IndicatorDraw? open_bg   = null;
     IndicatorDraw? open_fg   = null;
+    // Stacked back copies mark multi-window apps, except where the indicator
+    // already says it (pill by design; ticks/segments/split draw the count).
+    bool stack_windows = true;
 
     // 0..1 linear progress, eased at draw time; one tick callback drives both.
     float lift_t = 0f;
@@ -484,7 +485,6 @@ public class AppEntry : Gtk.Button {
         }
         switch (PanelConfig.open_indicator) {
             case PanelConfig.OpenIndicator.DOT:     open_fg = draw_open_dot;               break;
-            case PanelConfig.OpenIndicator.PIP:     open_fg = draw_open_pip;               break;
             case PanelConfig.OpenIndicator.EMBER:   open_fg = draw_open_ember;             break;
             case PanelConfig.OpenIndicator.SEGMENTS: open_fg = draw_open_segments;         break;
             case PanelConfig.OpenIndicator.DIM_CLOSED:                                     break;
@@ -499,6 +499,10 @@ public class AppEntry : Gtk.Button {
             case PanelConfig.OpenIndicator.SHADE:
             default:                                open_fg = draw_open_shade;             break;
         }
+        var ai = PanelConfig.active_indicator;
+        var oi = PanelConfig.open_indicator;
+        stack_windows = ai != PanelConfig.ActiveIndicator.PILL && ai != PanelConfig.ActiveIndicator.SPLIT
+                        && oi != PanelConfig.OpenIndicator.TICKS && oi != PanelConfig.OpenIndicator.SEGMENTS;
     }
 
     Graphene.Rect circle_rect () {
@@ -745,12 +749,6 @@ public class AppEntry : Gtk.Button {
             LumenCommon.Draw.fill_rounded(s, OPEN_SEG_INSET + i * (seg + OPEN_TICK_GAP),
                                get_height() - OPEN_SEG_H, seg, OPEN_SEG_H,
                                OPEN_SEG_H / 2f, OPEN_SEG_COLOR);
-    }
-
-    void draw_open_pip (Gtk.Snapshot s) {
-        LumenCommon.Draw.fill_rounded(s, (get_width() - OPEN_PIP_D) / 2f,
-                           get_height() - OPEN_MARK_GAP - OPEN_PIP_D,
-                           OPEN_PIP_D, OPEN_PIP_D, OPEN_PIP_D / 2f, OPEN_PIP_COLOR);
     }
 
     void draw_open_ember (Gtk.Snapshot s) {

@@ -2,7 +2,7 @@
 public class PanelConfig {
     public static bool at_top = false;
 
-    public enum OpenIndicator { SHADE, DOT, TICKS, PIP, EMBER, SEGMENTS, DIM_CLOSED, GLASS, ROUND, NONE }
+    public enum OpenIndicator { SHADE, DOT, TICKS, EMBER, SEGMENTS, DIM_CLOSED, GLASS, ROUND, NONE }
     public static OpenIndicator open_indicator = OpenIndicator.SHADE;
 
     public enum ActiveIndicator { UNDERLINE, PILL, TINT, CARET, COLUMN, SPLIT, SUNSHINE, GLASS, CIRCLE }
@@ -85,7 +85,6 @@ public class PanelConfig {
         switch (s) {
             case "dot":     return OpenIndicator.DOT;
             case "ticks":   return OpenIndicator.TICKS;
-            case "pip":     return OpenIndicator.PIP;
             case "ember":   return OpenIndicator.EMBER;
             case "segments":   return OpenIndicator.SEGMENTS;
             case "dim-closed": return OpenIndicator.DIM_CLOSED;
