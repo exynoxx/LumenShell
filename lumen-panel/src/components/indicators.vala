@@ -144,9 +144,10 @@ public class AppIndicators : GLib.Object {
         return true;
     }
 
-    // y of a `size`-tall mark `gap` px from the panel-side edge (top or bottom).
+    // y of a `size`-tall mark `gap` px above the bottom edge. Always the bottom,
+    // even with `position: top` (marks sit below the icon by design).
     float edge_y (float gap, float size) {
-        return PanelConfig.at_top ? gap : e.get_height() - gap - size;
+        return e.get_height() - gap - size;
     }
 
     Graphene.Rect circle_rect () {
@@ -176,16 +177,14 @@ public class AppIndicators : GLib.Object {
         if (clipped) s.pop();
     }
 
-    // Rounded clip with only the corners away from the panel edge rounded:
-    // the top ones normally, the bottom ones when the panel sits at the top.
+    // Rounded clip with only the top corners rounded.
     static void push_edge_clip (Gtk.Snapshot s, Graphene.Rect area, float radius) {
         var r = Graphene.Size();
         r.init(radius, radius);
         var z = Graphene.Size();
         z.init(0, 0);
         var rr = Gsk.RoundedRect();
-        if (PanelConfig.at_top) rr.init(area, z, z, r, r);
-        else                    rr.init(area, r, r, z, z);
+        rr.init(area, r, r, z, z);
         s.push_rounded_clip(rr);
     }
 
@@ -198,7 +197,7 @@ public class AppIndicators : GLib.Object {
     void draw_caret (Gtk.Snapshot s) {
         float cx = e.get_width() / 2f;
         float base_y = edge_y(0, 0);
-        float tip_y  = PanelConfig.at_top ? CARET_H : e.get_height() - CARET_H;
+        float tip_y  = e.get_height() - CARET_H;
         var pb = new Gsk.PathBuilder();
         pb.move_to(cx - CARET_W / 2f, base_y);
         pb.line_to(cx, tip_y);
@@ -214,9 +213,9 @@ public class AppIndicators : GLib.Object {
         var clear = tint_color(); clear.alpha = 0f;
         var glow  = tint_color(); glow.alpha = COLUMN_ALPHA;
         var from = Graphene.Point();
-        from.init(0, PanelConfig.at_top ? h : 0);
+        from.init(0, 0);
         var to = Graphene.Point();
-        to.init(0, PanelConfig.at_top ? 0 : h);
+        to.init(0, h);
         Gsk.ColorStop[] stops = { { 0.0f, clear }, { 1.0f, glow } };
         push_edge_clip(s, area, COLUMN_RADIUS);
         s.append_linear_gradient(area, from, to, stops);
@@ -300,14 +299,13 @@ public class AppIndicators : GLib.Object {
             LumenCommon.Draw.fill_rounded(s, OPEN_SEG_INSET + i * (seg + OPEN_TICK_GAP), edge_y(0, OPEN_SEG_H), seg, OPEN_SEG_H, OPEN_SEG_H / 2f, OPEN_SEG_COLOR);
     }
 
-    // Fades from the panel-side edge inward.
+    // Fades up from the bottom edge.
     void draw_shade (Gtk.Snapshot s) {
         var bounds = Graphene.Rect();
         bounds.init(0, edge_y(0, OPEN_SHADE_H), e.get_width(), OPEN_SHADE_H);
         var clear = OPEN; clear.alpha = 0f;
         var edge  = OPEN; edge.alpha = OPEN_SHADE_ALPHA;
-        if (PanelConfig.at_top) sheen(s, bounds, 0, edge, clear);
-        else                    sheen(s, bounds, 0, clear, edge);
+        sheen(s, bounds, 0, clear, edge);
     }
 
     void draw_glass (Gtk.Snapshot s) {
