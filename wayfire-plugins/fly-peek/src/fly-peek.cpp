@@ -172,7 +172,7 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
     // IDLE     drawer node disabled; no backdrop or tiles; no frame hook.
     // OPENING  backdrop + tiles in the scene, drawer node still disabled (the tiles
     //          draw its frame), frame hook on, progress 0 -> 1.
-    // OPEN     drawer node enabled and focused: the real, interactive drawer. Tiles
+    // OPEN     drawer node enabled (focused since OPENING): the real, interactive drawer. Tiles
     //          draw nothing, frame hook off, so an idle open drawer costs nothing.
     // CLOSING  as OPENING with progress -> 0; ends in hard_reset() -> IDLE.
     // Toggle: IDLE -> OPENING, OPENING/OPEN -> CLOSING; ignored while CLOSING.
@@ -241,7 +241,6 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
             tiles_node->tex = {};
             drawer_buf.free();
             show_drawer(true);
-            lumen::focus_view(drawer_view);
             state = state_t::OPEN;
             output->render->rem_effect(&on_frame);
         } else if (state == state_t::CLOSING)
@@ -348,6 +347,13 @@ class wayfire_fly_peek_t : public wf::per_output_plugin_instance_t
         output->render->add_effect(&on_frame, wf::OUTPUT_EFFECT_PRE);
         state = state_t::OPENING;
         anim.animate(0.0, 1.0);
+        // Focus now, not on landing, so typing can start mid-flight. set_active_node
+        // only re-runs keyboard_refocus(), which skips disabled nodes: enable for the
+        // pick, then disable again. Keys still route to a disabled focused node, and
+        // capture_drawer() shows the typed text in the flying frame.
+        show_drawer(true);
+        lumen::focus_view(drawer_view);
+        show_drawer(false);
         return true;
     }
 
