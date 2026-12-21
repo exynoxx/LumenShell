@@ -424,6 +424,12 @@ search_core_source = files(
   'lumen-search/src/rank.vala',
 )
 
+test('binding-text', executable('test-binding-text',
+  files('tests/binding_text.vala', 'lumen-settings/src/widgets/binding_text.vala'),
+  vala_args: ['--vapidir=' + vapi_dir, '--pkg=libevdev'],
+  dependencies: [glib_dep, dependency('libevdev')],
+))
+
 test('search-core', executable('test-search-core',
   files('tests/search_core.vala') + search_core_source,
   dependencies: [glib_dep, gio_dep],

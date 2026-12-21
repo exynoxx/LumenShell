@@ -10,6 +10,7 @@ namespace LumenSettings {
         // commits a modifier-only binding such as "<super>".
         string[] pending_mods = {};
         Gtk.EventControllerKey key_ctl;
+        Gtk.Entry entry;
 
         public BindingRow(string title, string initial, string subtitle = "") {
             Object(title: title, subtitle: subtitle, use_markup: false);
@@ -19,6 +20,36 @@ namespace LumenSettings {
             button.clicked.connect(start_grab);
             button.valign = Gtk.Align.CENTER;
             add_suffix(button);
+
+            // Typed fallback for what can't be pressed, e.g. a combo the
+            // compositor itself still eats.
+            var edit = new Gtk.Button.from_icon_name("document-edit-symbolic") {
+                valign = Gtk.Align.CENTER, tooltip_text = "Type binding",
+            };
+            edit.add_css_class("flat");
+            add_suffix(edit);
+            entry = new Gtk.Entry() {
+                visible = false, valign = Gtk.Align.CENTER,
+                placeholder_text = "super+shift+lclick",
+            };
+            add_suffix(entry);
+            edit.clicked.connect(() => {
+                entry.visible = !entry.visible;
+                if (!entry.visible) return;
+                entry.text = current ?? "";
+                entry.remove_css_class("error");
+                entry.grab_focus();
+            });
+            entry.changed.connect(() => entry.remove_css_class("error"));
+            entry.activate.connect(() => {
+                var v = BindingText.normalize(entry.text);
+                if (v == null) {
+                    entry.add_css_class("error");
+                    return;
+                }
+                entry.visible = false;
+                commit(v);
+            });
 
             key_ctl = new Gtk.EventControllerKey();
             key_ctl.key_pressed.connect(on_key_pressed);
@@ -32,20 +63,72 @@ namespace LumenSettings {
                 value_changed(current);
             });
             button.add_controller(rclick);
+
+            // Mouse buttons during a grab. Capture phase + claim, so the
+            // click doesn't re-trigger the button or the right-click clear.
+            var mouse = new Gtk.GestureClick() { button = 0 };
+            mouse.propagation_phase = Gtk.PropagationPhase.CAPTURE;
+            mouse.pressed.connect((n, x, y) => {
+                if (!grabbing) return;
+                mouse.set_state(Gtk.EventSequenceState.CLAIMED);
+                string? btn = button_token(mouse.get_current_button());
+                if (btn == null) return;
+                commit(mods_from_state(mouse.get_current_event_state()) + btn);
+            });
+            button.add_controller(mouse);
         }
 
         void start_grab() {
             grabbing = true;
             pending_mods = {};
-            button.label = "Press a key...";
+            button.label = "Press a key or click...";
             button.grab_focus();
+            // Otherwise Wayfire keeps its own bindings (e.g. toggle=<super>)
+            // and swallows the events before they reach us.
+            toplevel()?.inhibit_system_shortcuts(null);
+        }
+
+        void end_grab() {
+            grabbing = false;
+            toplevel()?.restore_system_shortcuts();
+            button.label = display_for(current);
+        }
+
+        void commit(string v) {
+            current = v;
+            end_grab();
+            value_changed(current);
+        }
+
+        Gdk.Toplevel? toplevel() {
+            return button.get_native()?.get_surface() as Gdk.Toplevel;
+        }
+
+        static string mods_from_state(Gdk.ModifierType state) {
+            var sb = new StringBuilder();
+            if ((state & Gdk.ModifierType.SHIFT_MASK)   != 0) sb.append("<shift> ");
+            if ((state & Gdk.ModifierType.CONTROL_MASK) != 0) sb.append("<ctrl> ");
+            if ((state & Gdk.ModifierType.ALT_MASK)     != 0) sb.append("<alt> ");
+            if ((state & Gdk.ModifierType.SUPER_MASK)   != 0) sb.append("<super> ");
+            if ((state & Gdk.ModifierType.META_MASK)    != 0) sb.append("<meta> ");
+            return sb.str;
+        }
+
+        static string? button_token(uint b) {
+            switch (b) {
+                case 1: return "BTN_LEFT";
+                case 2: return "BTN_MIDDLE";
+                case 3: return "BTN_RIGHT";
+                case 8: return "BTN_SIDE";
+                case 9: return "BTN_EXTRA";
+                default: return null;
+            }
         }
 
         bool on_key_pressed(uint keyval, uint keycode, Gdk.ModifierType state) {
             if (!grabbing) return false;
             if (keyval == Gdk.Key.Escape) {
-                grabbing = false;
-                button.label = display_for(current);
+                end_grab();
                 return true;
             }
             if (is_modifier_only(keyval)) {
@@ -55,12 +138,7 @@ namespace LumenSettings {
             }
             pending_mods = {};
 
-            var sb = new StringBuilder();
-            if ((state & Gdk.ModifierType.SHIFT_MASK)   != 0) sb.append("<shift> ");
-            if ((state & Gdk.ModifierType.CONTROL_MASK) != 0) sb.append("<ctrl> ");
-            if ((state & Gdk.ModifierType.ALT_MASK)     != 0) sb.append("<alt> ");
-            if ((state & Gdk.ModifierType.SUPER_MASK)   != 0) sb.append("<super> ");
-            if ((state & Gdk.ModifierType.META_MASK)    != 0) sb.append("<meta> ");
+            var sb = new StringBuilder(mods_from_state(state));
 
             // Wayfire matches evdev codes, not keysyms: PrtSc is keysym Print
             // but evdev KEY_SYSRQ, so name the hardware key (xkb keycode - 8).
@@ -75,10 +153,7 @@ namespace LumenSettings {
             }
 
             sb.append(token);
-            current = sb.str;
-            grabbing = false;
-            button.label = display_for(current);
-            value_changed(current);
+            commit(sb.str);
             return true;
         }
 
@@ -90,10 +165,7 @@ namespace LumenSettings {
                 if (m in pending_mods) sb.append(m).append(" ");
             }
             pending_mods = {};
-            current = sb.str.strip();
-            grabbing = false;
-            button.label = display_for(current);
-            value_changed(current);
+            commit(sb.str.strip());
         }
 
         static string? modifier_token(uint keyval) {

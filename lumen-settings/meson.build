@@ -49,6 +49,7 @@ settings_sources = files(
   'src/widgets/color_row.vala',
   'src/widgets/file_row.vala',
   'src/widgets/binding_row.vala',
+  'src/widgets/binding_text.vala',
   'src/widgets/display_arranger.vala',
   'src/widgets/crop_miniature.vala',
   'src/widgets/reorder_list.vala',
