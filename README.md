@@ -55,15 +55,15 @@ The Vala binaries are independent processes; they coordinate through DBus, Wayfi
 
 ## Shell apps (GTK4 / Vala)
 
-- **`lumen-panel`** — bottom (or top) bar. Left half lists running/pinned app windows; right half is a floating tray area (system tray, WiFi, Bluetooth, Battery, Sound, Clock, Exit) that expands into control center like view
-- **`lumen-drawer`** — always-open, bottom-layer app drawer (search bar + paginated tile grid). Hidden by default. it is revealed by a Wayfire peek plugin.
-- **`lumen-osd`** — DBus-driven on-screen display pill (volume, brightness, mic, caps-lock, display, custom). Also self-watches sysfs for hardware key changes.
-- **`lumen-notifications`** — `org.freedesktop.Notifications` server. Top-right banner stack with click-to-dismiss and "Clear all".
-- **`lumen-lockscreen`** — invisible-until-locked daemon. Locks the session via `ext-session-lock-v1`, authenticates with PAM, respects logind lock/sleep, and auto-locks on idle. macOS-style blurred-desktop card. *(Built only when `gtk4-session-lock` + `pam` are present.)*
+- **`lumen-panel`** — bottom (or top) bar. Left: running apps; right: floating tray area that expands into control center like view.
+- **`lumen-drawer`** — hidden app grid revealed by a Wayfire peek plugin.
+- **`lumen-osd`** — DBus-driven on-screen display pill (volume, brightness, etc).
+- **`lumen-notifications`** — `org.freedesktop.Notifications` Top-right banner stack with click-to-dismiss and "Clear all".
+- **`lumen-lockscreen`** — invisible-until-locked daemon. Locks the session via `ext-session-lock-v1`, authenticates with PAM, respects logind lock/sleep, and auto-locks on idle.
 - **`lumen-session`** — headless session daemon. Re-applies a remembered monitor layout on output hotplug via `wlr-output-management-v1`.
 - **`lumen-settings`** — GTK4/Adwaita config app. Edits the shared config files and restarts the affected binary.
-- **`lumen-search`** — Spotlight-style launcher and file search over the LocalSearch index (Win+Space). *(Built only when `tinysparql` is present.)*
-- **`lumen-polkit-agent`** — polkit authentication agent (password prompt for `pkexec` and friends). *(Built only when the polkit agent libraries are present.)*
+- **`lumen-search`** — Spotlight-style launcher and file search over the LocalSearch index (Win+Space).
+- **`lumen-polkit-agent`** — polkit authentication agent (password prompt for `pkexec` and friends). 
 
 ## Command-line helpers
 
