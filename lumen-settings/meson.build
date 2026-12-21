@@ -50,6 +50,7 @@ settings_sources = files(
   'src/widgets/file_row.vala',
   'src/widgets/binding_row.vala',
   'src/widgets/display_arranger.vala',
+  'src/widgets/crop_miniature.vala',
   'src/widgets/reorder_list.vala',
   'src/stores/json_store.vala',
   'src/stores/ini_store.vala',
@@ -75,7 +76,7 @@ settings_sources = files(
   'src/pages/users_page.vala',
 )
 
-settings_sources += common_base + common_gtk + common_system + common_net
+settings_sources += wallpaper_crop_source + common_base + common_gtk + common_system + common_net
 settings_deps += net_deps
 
 libxml_settings_dep = dependency('libxml-2.0', required: false)

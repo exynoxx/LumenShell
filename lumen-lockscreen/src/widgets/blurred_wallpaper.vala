@@ -25,14 +25,9 @@ public class BlurredWallpaper : GLib.Object {
         return tex;
     }
 
-    // wallpaper.ini → wf-shell.ini (what wf-background renders) → theme image.
+    // wallpaper.ini (what lumen-background draws) → theme image.
     private static string resolve_path() {
-        string? p;
-
-        p = LumenCommon.Ini.get_str(LumenCommon.Paths.wallpaper_ini(), "wallpaper", "image");
-        if (usable(p)) return (!) p;
-
-        p = LumenCommon.Ini.get_str(LumenCommon.Paths.wf_shell_ini(), "background", "image");
+        var p = LumenCommon.Ini.get_str(LumenCommon.Paths.wallpaper_ini(), "wallpaper", "image");
         if (usable(p)) return (!) p;
 
         if (usable(Theme.background_image)) return Theme.background_image;

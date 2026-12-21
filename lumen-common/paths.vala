@@ -31,11 +31,6 @@ namespace LumenCommon {
                 ?? Environment.get_user_config_dir() + "/wayfire.ini";
         }
 
-        // wf-background's config, also beside ours rather than inside.
-        public static string wf_shell_ini() {
-            return Environment.get_user_config_dir() + "/wf-shell.ini";
-        }
-
         // Regional formats (LC_TIME, ...) for the Users page. environment.d is
         // what reaches the session: GDM imports the systemd user environment,
         // while profile.d (and so Fedora's ~/.i18n) is never sourced.

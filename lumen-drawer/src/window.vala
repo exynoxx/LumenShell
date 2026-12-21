@@ -133,7 +133,7 @@ public class DrawerWindow : Gtk.ApplicationWindow {
         GtkLayerShell.init_for_window(this);
         GtkLayerShell.set_namespace(this, "lumen-drawer");
         if (monitor != null) GtkLayerShell.set_monitor(this, monitor);
-        // BOTTOM, not BACKGROUND: wf-background lives on BACKGROUND and tends
+        // BOTTOM, not BACKGROUND: lumen-background lives on BACKGROUND and tends
         // to map after us, which would hide the grid.
         GtkLayerShell.set_layer(this, GtkLayerShell.Layer.BOTTOM);
         GtkLayerShell.set_anchor(this, GtkLayerShell.Edge.LEFT,   true);

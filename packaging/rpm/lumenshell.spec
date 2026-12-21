@@ -49,7 +49,6 @@ BuildRequires:  pkgconfig(tinysparql-3.0)
 # without a Wayfire session to host them.
 # Plugins are ABI-tied to Wayfire's minor version.
 Requires:       (wayfire >= 0.10 with wayfire < 0.11)
-Requires:       wf-shell
 Requires:       gtk4-layer-shell
 Requires:       xdg-desktop-portal
 Requires:       xdg-desktop-portal-wlr
@@ -94,6 +93,7 @@ cp -p subprojects/pixdecor/LICENSE LICENSE.pixdecor
 %files
 %license LICENSE LICENSE.pixdecor
 %doc README.md
+%{_bindir}/lumen-background
 %{_bindir}/lumen-osd
 %{_bindir}/lumen-osdctl
 %{_bindir}/lumen-panel

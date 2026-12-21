@@ -1,34 +1,20 @@
 public class LockBackdrop : Gtk.Widget {
 
-    private Gtk.Picture pic;
+    private Gdk.Texture? blurred;   // null (no usable wallpaper): just the scrim
+    // Same crop as lumen-background, so the blur sits over what the desktop showed.
+    private LumenCommon.WallpaperView view = new LumenCommon.WallpaperView(LumenCommon.Paths.wallpaper_ini());
 
     public LockBackdrop(Gdk.Texture? blurred) {
-        layout_manager = new Gtk.BinLayout();
+        this.blurred = blurred;
         add_css_class("lockscreen-backdrop");
-
-        pic = new Gtk.Picture() {
-            content_fit = Gtk.ContentFit.COVER,
-            hexpand = true,
-            vexpand = true,
-        };
-        pic.set_paintable(blurred);   // null (no usable wallpaper): just the scrim
-        pic.set_parent(this);
-    }
-
-    ~LockBackdrop() {
-        if (pic != null) pic.unparent();
+        hexpand = true;
+        vexpand = true;
     }
 
     public override void snapshot(Gtk.Snapshot s) {
-        int w = get_width();
-        int h = get_height();
-
-        Graphene.Rect bounds = {};
-        bounds.init(0, 0, (float) w, (float) h);
-
+        float w = get_width(), h = get_height();
         // The texture is already blurred (BlurredWallpaper); paint it as-is.
-        snapshot_child(pic, s);
-
-        s.append_color(Theme.scrim, bounds);
+        if (blurred != null) view.draw(s, blurred, w, h);
+        s.append_color(Theme.scrim, Graphene.Rect().init(0, 0, w, h));
     }
 }

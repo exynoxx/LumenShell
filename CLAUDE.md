@@ -63,7 +63,7 @@ The Vala binaries are independent processes. Cross-binary coordination is only D
 
 ## Build targets (meson.build)
 
-Always-on executables: `lumen-osd`, `lumen-panel`, `lumen-notifications`, `lumen-drawer`, `lumen-osdctl`, `lumen-session`, `lumen-screenpicker`, `lumen-settings` (via `subdir`). Feature-gated: `lumen-polkit-agent`, `lumen-lockscreen` + `lumen-lockctl`, `lumen-search`. Plus C++ `shared_module` Wayfire plugins (liblumen-ext/extensions only on branch `extensions`) under `wayfire-plugins/`, each behind a `with_<name>` option. `add_languages('cpp')` is pulled in lazily only when a plugin option is on, so the Vala-only tree builds without Wayfire/C++ headers.
+Always-on executables: `lumen-background`, `lumen-osd`, `lumen-panel`, `lumen-notifications`, `lumen-drawer`, `lumen-osdctl`, `lumen-session`, `lumen-screenpicker`, `lumen-settings` (via `subdir`). Feature-gated: `lumen-polkit-agent`, `lumen-lockscreen` + `lumen-lockctl`, `lumen-search`. Plus C++ `shared_module` Wayfire plugins (liblumen-ext/extensions only on branch `extensions`) under `wayfire-plugins/`, each behind a `with_<name>` option. `add_languages('cpp')` is pulled in lazily only when a plugin option is on, so the Vala-only tree builds without Wayfire/C++ headers.
 
 Options (`meson_options.txt`; booleans default `true`):
 

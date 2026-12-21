@@ -77,6 +77,9 @@ display_ctl_source = files(
   'lumen-common/display_ctl.vala',
 )
 
+# + gtk4. Background, settings, lock screen and its test share the crop rule.
+wallpaper_crop_source = files('lumen-common/wallpaper_crop.vala')
+
 # --- lumen-osd ---
 gtk4_dep             = dependency('gtk4')
 gtk4_layer_shell_dep = dependency('gtk4-layer-shell-0')
@@ -390,6 +393,23 @@ executable('lumen-session',
   install: true,
 )
 
+test('wallpaper-crop', executable('test-wallpaper-crop',
+  files('tests/wallpaper_crop.vala') + wallpaper_crop_source,
+  vala_args: ['--pkg=gtk4'],
+  dependencies: [gtk4_dep, m_dep],
+))
+
+# --- lumen-background ---
+executable('lumen-background',
+  files('lumen-background/src/main.vala') + wallpaper_crop_source + common_base + common_gtk,
+  vala_args: ['--vapidir=' + vapi_dir, '--pkg=gtk4', '--pkg=gtk4-layer-shell-0', '--pkg=json-glib-1.0'],
+  c_args: lumen_datadir_c_args,
+  # gtk4-layer-shell MUST precede gtk4 (same rule as lumen-panel).
+  dependencies: [gtk4_layer_shell_dep, gtk4_dep, glib_dep, gio_dep, json_dep, m_dep],
+  link_args: ['-Wl,--no-as-needed'],
+  install: true,
+)
+
 test('display-identity', executable('test-display-identity',
   files('tests/display_identity.vala') + common_base,
   c_args: lumen_datadir_c_args,
@@ -599,7 +619,7 @@ if get_option('with_lockscreen').allowed() and gtk4_session_lock_dep.found() and
     'lumen-lockscreen/src/widgets/password.vala',
     'lumen-lockscreen/src/widgets/power_menu.vala',
     'lumen-lockscreen/src/pam_auth.c',
-  )
+  ) + wallpaper_crop_source
 
   executable('lumen-lockscreen',
     lockscreen_sources + lockscreen_resources + common_base + common_gtk + common_system,

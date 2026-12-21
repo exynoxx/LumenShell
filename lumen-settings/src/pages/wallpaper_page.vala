@@ -2,11 +2,9 @@ using LumenCommon;
 
 namespace LumenSettings {
 
-    // The desktop is drawn by wf-background, which reads wf-shell.ini
-    // [background] live (image = file or directory, fill_mode, cycle_timeout
-    // in seconds, randomize). wallpaper.ini [wallpaper] `image` (the lock
-    // screen's) is always a FILE, even while wf-shell.ini points at a
-    // slideshow folder; `gallery-folders` is the gallery's KeyFile string list.
+    // wallpaper.ini [wallpaper] is read live by lumen-background and by the lock
+    // screen: image, fill-mode, focus-x/y, zoom (LumenCommon.WallpaperView).
+    // `gallery-folders` is the gallery's KeyFile string list.
     public class WallpaperPage : GLib.Object, SettingsPage {
         public string id        { owned get { return "wallpaper"; } }
         public string title     { owned get { return "Wallpaper"; } }
@@ -17,32 +15,30 @@ namespace LumenSettings {
         const int THUMB_W = 160;
         const int THUMB_H = 100;
 
-        IniRows wf;   // wf-shell.ini [background]
         IniRows wp;   // wallpaper.ini [wallpaper]
         JsonStore theme;   // theme.json (Appearance)
-        Gtk.Picture preview;
+        WallpaperView view;
+        CropMiniature preview;
+        CropMiniature picker;
+        Gtk.AspectFrame picker_frame;
+        Adw.PreferencesGroup picker_group;
+        Adw.SpinRow zoom;
         Gtk.FlowBox gallery;
         Adw.PreferencesGroup folders_group;
         Gtk.Widget[] folder_rows = {};
-        Adw.SwitchRow slideshow;
         FileRow file_row;
-        string folder;
         bool gallery_started = false;
         uint gallery_gen = 0;   // only the newest scan may add tiles
 
         public Gtk.Widget build() {
-            wf = new IniRows(Paths.wf_shell_ini(), "background");
             wp = new IniRows(Paths.wallpaper_ini(), "wallpaper");
-
-            var wf_image = wf.get_str("image") ?? "";
-            bool wf_is_dir = wf_image != "" && FileUtils.test(wf_image, FileTest.IS_DIR);
-            folder = wf_is_dir ? wf_image : (wp.get_str("slideshow-folder") ?? default_folder());
+            view = new WallpaperView(Paths.wallpaper_ini());
 
             var page = new Adw.PreferencesPage();
             page.add(appearance_group());
 
             // ── Preview ───────────────────────────────────────────────
-            preview = new Gtk.Picture() { can_shrink = true };
+            preview = new CropMiniature(view, monitor_ratio(), false);
             var frame = new Gtk.AspectFrame(0.5f, 0.5f, monitor_ratio(), false) {
                 child = preview, height_request = 240, overflow = Gtk.Overflow.HIDDEN,
             };
@@ -57,14 +53,28 @@ namespace LumenSettings {
             file_row.value_changed.connect(apply_image);
             group.add(file_row);
 
-            var fill = wf.combo_row("fill_mode", "Fill mode",
+            var fill = wp.combo_row("fill-mode", "Fill mode",
                                     { "Fill and crop", "Fit", "Stretch" },
-                                    { "fill_and_crop", "preserve_aspect", "stretch" },
-                                    "stretch");
-            fill.value_changed.connect(set_fit);
+                                    { "cover", "contain", "stretch" }, "cover");
+            fill.value_changed.connect((v) => { view.mode = v; refresh(); });
             group.add(fill);
+            zoom = wp.double_row("zoom", "Zoom", 1, 4, 0.1, 1, 1);
+            zoom.notify["value"].connect(() => { view.zoom = zoom.value; refresh(); });
+            group.add(zoom);
             page.add(group);
-            set_fit(wf.get_str("fill_mode") ?? "stretch");
+
+            // ── Visible part (cover, when the picture's shape isn't the screen's) ──
+            picker = new CropMiniature(view, monitor_ratio(), true);
+            picker.moved.connect(() => save_focus());
+            picker_frame = new Gtk.AspectFrame(0.5f, 0.5f, 1, false) {
+                child = picker, height_request = 200,
+            };
+            picker_group = new Adw.PreferencesGroup() {
+                title = "Visible part", description = "Drag the outline to choose what the screen shows",
+                visible = false,   // refresh() decides once the picture loads
+            };
+            picker_group.add(picker_frame);
+            page.add(picker_group);
 
             // ── Gallery ───────────────────────────────────────────────
             var gallery_group = new Adw.PreferencesGroup() { title = "Gallery" };
@@ -91,28 +101,6 @@ namespace LumenSettings {
             folders_group = new Adw.PreferencesGroup() { title = "Gallery folders" };
             page.add(folders_group);
             rebuild_folder_rows();
-
-            // ── Slideshow ─────────────────────────────────────────────
-            var show_group = new Adw.PreferencesGroup() { title = "Slideshow" };
-            slideshow = new Adw.SwitchRow() {
-                title = "Slideshow", subtitle = "Cycle through a folder",
-                active = wf_is_dir,
-            };
-            slideshow.notify["active"].connect(on_slideshow_toggled);
-            show_group.add(slideshow);
-
-            var folder_button = new Gtk.Button.with_label(Path.get_basename(folder)) {
-                valign = Gtk.Align.CENTER,
-            };
-            var folder_row = new Adw.ActionRow() { use_markup = false, title = "Folder" };
-            folder_row.add_suffix(folder_button);
-            folder_button.clicked.connect(() => pick_folder(folder_button));
-            show_group.add(folder_row);
-
-            show_group.add(wf.int_row("cycle_timeout", "Change every", 5, 86400, 5, 150,
-                                      "seconds"));
-            show_group.add(wf.bool_row("randomize", "Shuffle", false));
-            page.add(show_group);
 
             show_preview();
             return page;
@@ -178,10 +166,26 @@ namespace LumenSettings {
             return wp.get_str("image") ?? "";
         }
 
-        void set_fit(string mode) {
-            preview.content_fit = mode == "fill_and_crop" ? Gtk.ContentFit.COVER
-                                : mode == "preserve_aspect" ? Gtk.ContentFit.CONTAIN
-                                : Gtk.ContentFit.FILL;
+        void refresh() {
+            var tex = preview.tex;
+            zoom.visible = view.mode == "cover";
+            picker_group.visible = tex != null && view.mode == "cover" && (view.zoom > 1
+                || ((float) tex.width / tex.height - monitor_ratio()).abs() > 0.01f);
+            if (tex != null) picker_frame.ratio = (float) tex.width / tex.height;
+            preview.queue_draw();
+            picker.queue_draw();
+        }
+
+        // One save for all keys: lumen-background redraws on each.
+        void save_focus(string? image = null) {
+            var store = new IniStore(Paths.wallpaper_ini());
+            var buf = new char[double.DTOSTR_BUF_SIZE];
+            store.edit(() => {
+                if (image != null) store.set_value("wallpaper", "image", image);
+                store.set_value("wallpaper", "focus-x", view.fx.format(buf, "%.4f"));
+                store.set_value("wallpaper", "focus-y", view.fy.format(buf, "%.4f"));
+            });
+            preview.queue_draw();
         }
 
         static string default_folder() {
@@ -199,31 +203,13 @@ namespace LumenSettings {
             return 16.0f / 9.0f;
         }
 
-        // A single image always ends the slideshow; the toggle handler then
-        // copies wallpaper.ini's image (set first) into wf-shell.ini.
+        // A focus belongs to one picture: a new one starts centred.
         void apply_image(string path) {
-            wp.put("image", path);
-            if (slideshow.active) slideshow.active = false;
-            else wf.put("image", path);
+            view.fx = view.fy = 0.5;
+            zoom.value = 1;
+            save_focus(path);
             show_preview();
             select_current();
-        }
-
-        void on_slideshow_toggled() {
-            if (!slideshow.active) {
-                wf.put("image", current_image());
-                return;
-            }
-            wf.put("image", folder);
-            var cur = current_image();
-            if (cur == "" || Path.get_dirname(cur) != folder) {
-                var first = first_image(folder);
-                if (first != null) {
-                    wp.put("image", first);
-                    show_preview();
-                    select_current();
-                }
-            }
         }
 
         // ── Gallery folders ───────────────────────────────────────────
@@ -287,29 +273,15 @@ namespace LumenSettings {
             folder_rows += add;
         }
 
-        void pick_folder(Gtk.Button button) {
-            var dlg = new Gtk.FileDialog() { title = "Choose a folder", modal = true };
-            dlg.initial_folder = File.new_for_path(folder);
-            dlg.select_folder.begin((Gtk.Window) button.get_root(), null, (obj, res) => {
-                try {
-                    var p = dlg.select_folder.end(res).get_path();
-                    if (p == null) return;
-                    folder = p;
-                    button.label = Path.get_basename(p);
-                    wp.put("slideshow-folder", p);
-                    if (slideshow.active) on_slideshow_toggled();
-                    else slideshow.active = true;
-                } catch (Error e) { /* cancel */ }
-            });
-        }
-
         void show_preview() {
             var path = current_image();
-            if (path == "") { preview.paintable = null; return; }
+            if (path == "") { preview.tex = picker.tex = null; refresh(); return; }
             new Thread<void*>("wallpaper-preview", () => {
                 var tex = load_scaled(path, 1280, 1280);   // unreadable: blank preview
                 Idle.add(() => {
-                    if (path == current_image()) preview.paintable = tex;
+                    if (path != current_image()) return Source.REMOVE;
+                    preview.tex = picker.tex = tex;
+                    refresh();
                     return Source.REMOVE;
                 });
                 return null;
@@ -331,7 +303,7 @@ namespace LumenSettings {
             var roots = gallery_folders();
             new Thread<void*>("wallpaper-gallery", () => {
                 var paths = new GenericArray<string>();
-                foreach (var r in roots) collect_images(r, paths, true);
+                foreach (var r in roots) collect_images(r, paths);
                 foreach (var p in paths) {
                     if (gen != gallery_gen) break;   // superseded by a newer scan
                     var tex = load_scaled(p, THUMB_W * 2, THUMB_H * 2);
@@ -360,7 +332,7 @@ namespace LumenSettings {
             if (path == current_image()) gallery.select_child(child);
         }
 
-        static void collect_images(string dir, GenericArray<string> out_paths, bool recurse) {
+        static void collect_images(string dir, GenericArray<string> out_paths) {
             if (out_paths.length >= MAX_THUMBS) return;
             var names = new Gee.ArrayList<string>();
             var dirs = new Gee.ArrayList<string>();
@@ -387,15 +359,8 @@ namespace LumenSettings {
                 if (out_paths.length >= MAX_THUMBS) return;
                 out_paths.add(p);
             }
-            if (!recurse) return;
             dirs.sort();
-            foreach (var d in dirs) collect_images(d, out_paths, true);
-        }
-
-        static string? first_image(string dir) {
-            var paths = new GenericArray<string>();
-            collect_images(dir, paths, false);
-            return paths.length > 0 ? paths[0] : null;
+            foreach (var d in dirs) collect_images(d, out_paths);
         }
 
         // Decoded at reduced size (gdk-pixbuf scales while loading), safe off
