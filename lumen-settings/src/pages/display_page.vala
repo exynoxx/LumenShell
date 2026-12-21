@@ -355,6 +355,8 @@ namespace LumenSettings {
                 }
                 wf.set_value(sect, "position", "%d,%d".printf(o.pos_x, o.pos_y));
                 wf.set_value(sect, "transform", o.transform.to_arg());
+                // Wayfire re-reads the ini on save; without this it falls back to [output] scale=1.
+                wf.set_value(sect, "scale", o.scale.format(new char[double.DTOSTR_BUF_SIZE], "%g"));
                 DiagLog.log("persist: [%s] mode=%s position=%d,%d transform=%s", sect,
                     o.current_mode != null ? o.current_mode.to_wayfire_arg() : "(none)",
                     o.pos_x, o.pos_y, o.transform.to_arg());
