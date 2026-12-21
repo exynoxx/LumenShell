@@ -11,6 +11,8 @@ namespace LumenSettings {
         string[] pending_mods = {};
         Gtk.EventControllerKey key_ctl;
         Gtk.Entry entry;
+        Gtk.GestureClick mouse;
+        Gtk.Widget? mouse_host = null;
 
         public BindingRow(string title, string initial, string subtitle = "") {
             Object(title: title, subtitle: subtitle, use_markup: false);
@@ -64,9 +66,10 @@ namespace LumenSettings {
             });
             button.add_controller(rclick);
 
-            // Mouse buttons during a grab. Capture phase + claim, so the
-            // click doesn't re-trigger the button or the right-click clear.
-            var mouse = new Gtk.GestureClick() { button = 0 };
+            // Mouse buttons during a grab: on the window root, capture phase, so a
+            // click anywhere is seen first and claiming it cancels the button's own
+            // click (which would otherwise restart the grab on release).
+            mouse = new Gtk.GestureClick() { button = 0 };
             mouse.propagation_phase = Gtk.PropagationPhase.CAPTURE;
             mouse.pressed.connect((n, x, y) => {
                 if (!grabbing) return;
@@ -75,7 +78,6 @@ namespace LumenSettings {
                 if (btn == null) return;
                 commit(mods_from_state(mouse.get_current_event_state()) + btn);
             });
-            button.add_controller(mouse);
         }
 
         void start_grab() {
@@ -83,6 +85,10 @@ namespace LumenSettings {
             pending_mods = {};
             button.label = "Press a key or click...";
             button.grab_focus();
+            if (mouse_host == null) {
+                mouse_host = button.get_root() as Gtk.Widget;
+                mouse_host?.add_controller(mouse);
+            }
             // Otherwise Wayfire keeps its own bindings (e.g. toggle=<super>)
             // and swallows the events before they reach us.
             toplevel()?.inhibit_system_shortcuts(null);
@@ -91,6 +97,11 @@ namespace LumenSettings {
         void end_grab() {
             grabbing = false;
             toplevel()?.restore_system_shortcuts();
+            // Detach after the current event: we may be inside mouse.pressed.
+            if (mouse_host != null) Idle.add(() => {
+                if (!grabbing && mouse_host != null) { mouse_host.remove_controller(mouse); mouse_host = null; }
+                return Source.REMOVE;
+            });
             button.label = display_for(current);
         }
 
