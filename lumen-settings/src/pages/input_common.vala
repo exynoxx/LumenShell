@@ -89,7 +89,7 @@ namespace LumenSettings {
     }
 
     public class IniRows : SettingsRows {
-        protected IniStore store;
+        public IniStore store;   // public: a page saving several keys in one edit() must use this snapshot, or get_str() goes stale
         protected string section;
 
         public IniRows(string path, string section) {

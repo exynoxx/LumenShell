@@ -178,7 +178,7 @@ namespace LumenSettings {
 
         // One save for all keys: lumen-background redraws on each.
         void save_focus(string? image = null) {
-            var store = new IniStore(Paths.wallpaper_ini());
+            var store = wp.store;   // not a second IniStore: wp.get_str("image") would keep the old path
             var buf = new char[double.DTOSTR_BUF_SIZE];
             store.edit(() => {
                 if (image != null) store.set_value("wallpaper", "image", image);
