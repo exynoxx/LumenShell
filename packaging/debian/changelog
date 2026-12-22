@@ -1,3 +1,19 @@
+lumenshell (1.0.6) unstable; urgency=medium
+
+  * New wallpaper daemon, lumen-background, with fill modes and drag-to-crop;
+    replaces wf-background. The wallpaper slideshow is gone for now.
+  * Wi-Fi, Ethernet and sound use libnm and libpulse instead of nmcli/pactl.
+  * Per-screen scale in Settings, with a default picked from the screen's size.
+  * Panel is a fixed 48 px; Caffeine and Do Not Disturb get their own row.
+  * Shortcuts can use mouse buttons or be typed in.
+  * Lock screen: remove the password-free D-Bus Unlock and
+    "lumen-lockctl unlock".
+  * Launched apps run in their own systemd scope.
+  * Fixes for the drawer at fractional scales, fly-peek, OSD, notifications
+    and logout cleanup.
+
+ -- LumenShell <noreply@lumenshell>  Tue, 22 Dec 2026 00:00:00 +0000
+
 lumenshell (1.0.5) unstable; urgency=medium
 
   * New default look: pixdecor title bars (rounded, buttons on the left),

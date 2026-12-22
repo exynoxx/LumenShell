@@ -29,7 +29,7 @@ Build-Depends: debhelper-compat (= 13),
                wayfire-dev (>= 0.10),
                libwlroots-0.19-dev
 Standards-Version: 4.6.2
-Homepage: https://github.com/nicholas/LumenShell
+Homepage: https://github.com/exynoxx/LumenShell
 Rules-Requires-Root: no
 
 Package: lumenshell

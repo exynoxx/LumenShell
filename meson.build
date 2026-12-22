@@ -1,5 +1,5 @@
 project('lumenshell', ['c', 'vala'],
-  version: '1.0.5',
+  version: '1.0.6',
   default_options: ['buildtype=release']
 )
 
