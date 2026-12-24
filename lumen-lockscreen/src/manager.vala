@@ -17,6 +17,7 @@ public class LockManager : GLib.Object {
     private HashTable<Gdk.Monitor, LockWindow> windows;
     private Gdk.Monitor? primary_monitor = null;
     private ulong monitors_handler = 0;
+    private uint reconcile_id = 0;
 
     private bool authenticating = false;
     private int  failures = 0;
@@ -146,12 +147,11 @@ public class LockManager : GLib.Object {
         DiagLog.log("locked: compositor granted lock; building surfaces");
         idle.disarm();   // already locked — don't let idle re-fire
 
-        reconcile_monitors();
-
         // Track hotplug while locked: the protocol requires a surface per
         // output, so a newly-attached monitor needs a lock window immediately.
         monitors_handler = Gdk.Display.get_default().get_monitors().items_changed.connect(
-            (pos, removed, added) => reconcile_monitors());
+            (pos, removed, added) => queue_reconcile());
+        reconcile_monitors();
 
         focus_primary();
         logind.set_locked_hint(true);
@@ -199,6 +199,7 @@ public class LockManager : GLib.Object {
             SignalHandler.disconnect(Gdk.Display.get_default().get_monitors(), monitors_handler);
             monitors_handler = 0;
         }
+        if (reconcile_id != 0) { Source.remove(reconcile_id); reconcile_id = 0; }
         windows.remove_all();
         primary_monitor = null;
         if (backoff_id != 0) { Source.remove(backoff_id); backoff_id = 0; }
@@ -268,6 +269,17 @@ public class LockManager : GLib.Object {
     }
 
     // ---- per-output windows -------------------------------------------------
+
+    // Deferred: mapping a lock surface roundtrips, so items_changed can fire inside
+    // make_window(); reconciling there would give one output two lock surfaces.
+    private void queue_reconcile() {
+        if (reconcile_id != 0) return;
+        reconcile_id = Idle.add(() => {
+            reconcile_id = 0;
+            reconcile_monitors();
+            return Source.REMOVE;
+        });
+    }
 
     // Idempotent: exactly one window per output, the card on a single primary.
     private void reconcile_monitors() {
