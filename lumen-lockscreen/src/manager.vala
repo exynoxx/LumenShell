@@ -137,21 +137,23 @@ public class LockManager : GLib.Object {
         if (!instance.@lock()) {
             warning("lumen-lockscreen: lock request could not be sent");
             on_failed();
+            return;
         }
-    }
 
-    // Compositor granted the lock — NOW we may create lock surfaces.
-    private void on_locked() {
-        is_locked = true;
-        failures = 0;
-        DiagLog.log("locked: compositor granted lock; building surfaces");
-        idle.disarm();   // already locked — don't let idle re-fire
-
-        // Track hotplug while locked: the protocol requires a surface per
-        // output, so a newly-attached monitor needs a lock window immediately.
+        // Don't wait for `locked`: Wayfire withholds it, desktop still live, until
+        // every output has a lock surface or 1 s has passed. Track hotplug from
+        // here on, since the protocol requires a surface per output.
         monitors_handler = Gdk.Display.get_default().get_monitors().items_changed.connect(
             (pos, removed, added) => queue_reconcile());
         reconcile_monitors();
+    }
+
+    // May run inside make_window(), whose roundtrip can deliver the verdict.
+    private void on_locked() {
+        is_locked = true;
+        failures = 0;
+        DiagLog.log("locked: compositor granted lock");
+        idle.disarm();   // already locked — don't let idle re-fire
 
         focus_primary();
         logind.set_locked_hint(true);
@@ -160,12 +162,12 @@ public class LockManager : GLib.Object {
     }
 
     // Idempotent: `failed` may fire inside lock() before begin_lock's own
-    // failure path runs.
+    // failure path runs. The library destroys the lock surfaces after the signal.
     private void on_failed() {
         if (instance == null) return;
         warning("lumen-lockscreen: lock not granted (another locker, or request failed); aborting");
-        teardown_windows();
-        instance = null;
+        release_bookkeeping();
+        drop_instance();
         is_locked = false;
         release_sleep_inhibitor();
     }
@@ -183,7 +185,7 @@ public class LockManager : GLib.Object {
         // Destroying the windows here leaves Wayfire locked with no surface (a
         // stale-frame flash); the library destroys them afterwards. Bookkeeping only.
         release_bookkeeping();
-        instance = null;
+        drop_instance();
         is_locked = false;
         failures = 0;
         idle.arm();      // re-arm idle auto-lock for the unlocked session
@@ -206,10 +208,12 @@ public class LockManager : GLib.Object {
         backdrop = null;        // release the blurred-wallpaper texture
     }
 
-    // `failed` path: the lock was never granted, so the library destroys nothing.
-    private void teardown_windows() {
-        windows.foreach((mon, win) => win.destroy());
-        release_bookkeeping();
+    // The library still uses the instance after emitting `failed`/`unlocked`, so
+    // the last reference must outlive the signal.
+    private void drop_instance() {
+        GtkSessionLock.Instance? keep = instance;
+        instance = null;
+        Idle.add(() => { keep = null; return Source.REMOVE; });
     }
 
     // ---- auth --------------------------------------------------------------
@@ -301,6 +305,7 @@ public class LockManager : GLib.Object {
                 windows.remove(mon);
                 make_window(mon, want_primary);
             }
+            if (instance == null) return;   // refused while mapping
         }
         focus_primary();
     }
@@ -311,6 +316,7 @@ public class LockManager : GLib.Object {
         // Assign to the output BEFORE present() so gtk4-session-lock makes it a
         // lock surface on that monitor.
         instance.assign_window_to_monitor(win, mon);
+        if (instance == null) return;   // refused while mapping; the library destroyed win
         if (is_primary) {
             win.password.submitted.connect((pw) => try_auth(pw));
             // A replacement primary (old one unplugged) inherits the lockout.

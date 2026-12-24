@@ -7,7 +7,7 @@ Invisible-until-locked DBus daemon (`org.lumenshell.Lock`, `/org/lumenshell/Lock
 - **Never log the password buffer** anywhere (`auth.vala`, `pam_auth.c`).
 - **Link order:** `gtk4_session_lock_dep` MUST precede `gtk4_dep`/`wayland_dep` (same rule/reason as gtk4-layer-shell: otherwise the lib silently no-ops at runtime).
 - **No upstream vapi** — `vapi/gtk4-session-lock-0.vapi` is hand-maintained. gtk4-session-lock isn't packaged on stock Fedora (build from https://github.com/wmww/gtk4-session-lock); the Vala still type-checks against the vapi.
-- **Lock surfaces are created in the `locked` signal**, never before `instance.lock()` — the protocol only permits `ext_session_lock_surface_v1` after the lock is granted. `failed` (another locker won) tears everything down.
+- **Lock surfaces are created right after `instance.lock()`**, not in `locked`: Wayfire withholds `locked` (desktop still visible and usable) until every output has a surface or 1 s has passed. Mapping one roundtrips, so `locked`/`failed` can fire inside `make_window()`. On `failed` (another locker won) the library destroys the surfaces; drop our bookkeeping only.
 - **Always pair a lock with an eventual unlock** — `unlock()` destroys the surfaces; on `failed`/teardown drop the instance. A locked instance with no surfaces leaks the compositor lock.
 - **No unlock over the session bus.** The lock drops only via PAM success or logind's `Unlock` signal (loginctl already authenticated; from the system bus, sender is login1). Never add a DBus `Unlock`/password method: any same-user process could call it.
 - **Sole lock-on-suspend owner** (panel no longer reacts to `PrepareForSleep`/`Lock`); honours `power.ini [power] lock-on-suspend` (missing ⇒ on).
